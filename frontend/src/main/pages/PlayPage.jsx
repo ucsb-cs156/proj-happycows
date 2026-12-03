@@ -6,18 +6,27 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import GameOverview from "main/components/Game/GameOverview";
 import GamePlay from "main/components/Game/GamePlay";
 import FarmStats from "main/components/Game/FarmStats";
+import HerdList from "main/components/Game/HerdList";
+import { useQueryClient } from "react-query";
 import ManageCows from "main/components/Game/ManageCows";
 import Profits from "main/components/Game/Profits";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { hasRole } from "main/utils/currentUser";
 import { useCurrentUser } from "main/utils/currentUser";
-import Background from "../../assets/PlayPageBackground.jpg";
+import {
+  getPlayPageBackground,
+  PLAY_PAGE_GRASS_GREEN,
+} from "main/utils/playPageBackgroundUtils";
 import ChatPanel from "main/components/Chat/ChatPanel";
 import ManageCowsModal from "main/components/Game/ManageCowsModal";
+import SellHerdsModal from "main/components/Game/SellHerdsModal";
 
 export default function PlayPage() {
   const { gameId } = useParams();
+  const queryClient = useQueryClient();
   const { data: currentUser } = useCurrentUser();
+  // Both windows also need a buy/sell message before they open, so starting with this true would show nothing either.
+  // Stryker disable next-line BooleanLiteral
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [message, setMessage] = useState();
   const [numCows, setNumCows] = useState(1);
@@ -30,18 +39,29 @@ export default function PlayPage() {
     setIsModalOpen(false);
   };
 
+  // Same interval as the herds query below, so Farm Stats and the cow
+  // picture pick up background health updates along with the herd table.
+  const PLAY_PAGE_REFRESH_MS = 10000;
+
   // Stryker disable all
+  const farmerAxiosParams = {
+    method: "GET",
+    url: "/api/farmer/forcurrentuser",
+    params: {
+      gameId: gameId,
+    },
+  };
+  // Stryker restore all
   const { data: farmer, error: farmerError } = useBackend(
     [`/api/farmer/forcurrentuser?gameId=${gameId}`],
+    farmerAxiosParams,
+    undefined,
     {
-      method: "GET",
-      url: "/api/farmer/forcurrentuser",
-      params: {
-        gameId: gameId,
-      },
+      // Only poll once the farmer has loaded, so a failed load (e.g. not
+      // enrolled) doesn't repeat its error toast every 10 seconds.
+      refetchInterval: (data) => Boolean(data) && PLAY_PAGE_REFRESH_MS,
     },
   );
-  // Stryker restore all
 
   // Stryker disable all
   const { data: gamePlus } = useBackend([`/api/game/plus?id=${gameId}`], {
@@ -111,6 +131,31 @@ export default function PlayPage() {
   const notallowed = gamePlusExists && !matched && !deniedAccess;
   const hidden = gamePlusExists && gamePlus.game.hidden;
 
+  const herdsQueryKey = [`/api/herds/forcurrentuser?gameId=${gameId}`];
+  const {
+    data: herds,
+    isLoading: herdsLoading,
+    isError: herdsError,
+    refetch: refetchHerds,
+  } = useBackend(
+    herdsQueryKey,
+    {
+      // Stryker disable next-line StringLiteral: Axios treats an empty method as GET too.
+      method: "GET",
+      url: "/api/herds/forcurrentuser",
+      params: { gameId },
+    },
+    undefined,
+    {
+      enabled: Boolean(allowed && farmer),
+      retry: false,
+      // Keep daily health updates visible while the play page is open.
+      refetchInterval: PLAY_PAGE_REFRESH_MS,
+    },
+  );
+
+  const refreshHerds = () => queryClient.invalidateQueries(herdsQueryKey);
+
   // Stryker disable all
   const { data: farmerProfits } = useBackend(
     [`/api/profits/all/gameid?gameId=${gameId}`],
@@ -137,25 +182,25 @@ export default function PlayPage() {
   // Stryker restore all
 
   // Stryker disable all
-  const mutationbuy = useBackendMutation(objectToAxiosParamsBuy, null, [
-    `/api/farmer/forcurrentuser?gameId=${gameId}`,
-  ]);
+  const mutationbuy = useBackendMutation(
+    objectToAxiosParamsBuy,
+    { onSuccess: refreshHerds },
+    [`/api/farmer/forcurrentuser?gameId=${gameId}`],
+  );
   // Stryker restore all
 
   const onBuy = (farmer, numCows) => {
     mutationbuy.mutate(farmer, numCows);
   };
 
-  const onSuccessSell = () => {};
-
   // Stryker disable all
-  const objectToAxiosParamsSell = (newFarmer) => ({
+  // herdCounts maps each herd id to the number of cows to sell from it.
+  const objectToAxiosParamsSell = (herdCounts) => ({
     url: "/api/farmer/sell",
     method: "PUT",
-    data: newFarmer,
+    data: herdCounts,
     params: {
       gameId: gameId,
-      numCows: numCows,
     },
   });
   // Stryker restore all
@@ -163,13 +208,13 @@ export default function PlayPage() {
   // Stryker disable all
   const mutationsell = useBackendMutation(
     objectToAxiosParamsSell,
-    { onSuccess: onSuccessSell },
+    { onSuccess: refreshHerds },
     [`/api/farmer/forcurrentuser?gameId=${gameId}`],
   );
   // Stryker restore all
 
-  const onSell = (farmer, numCows) => {
-    mutationsell.mutate(farmer, numCows);
+  const onSell = (herdCounts) => {
+    mutationsell.mutate(herdCounts);
   };
 
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -204,8 +249,15 @@ export default function PlayPage() {
   return (
     <div
       style={{
-        backgroundSize: "cover",
-        backgroundImage: `url(${Background})`,
+        // The picture keeps its size at the top of the page; as the herd list
+        // grows, the page below it is filled with the same green as the grass
+        // at the bottom of the picture instead of zooming the picture in.
+        backgroundColor: PLAY_PAGE_GRASS_GREEN,
+        backgroundImage: `url(${getPlayPageBackground(farmer?.cowHealth)})`,
+        backgroundSize: "100%", // full width, height keeps the picture's shape
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "center top",
+        minHeight: "100vh",
       }}
       data-testid="playpage-div"
     >
@@ -249,13 +301,28 @@ export default function PlayPage() {
                 number={numCows}
                 setNumber={setNumCows}
                 farmer={farmer}
-                isOpen={isModalOpen}
+                game={gamePlus.game}
+                isOpen={isModalOpen && message === "buy"}
                 message={message}
                 onClose={closeModal}
                 onBuy={onBuy}
+              />
+              <SellHerdsModal
+                isOpen={isModalOpen && message === "sell"}
+                onClose={closeModal}
+                herds={herds}
+                game={gamePlus.game}
                 onSell={onSell}
               />
             </CardGroup>
+          )}
+          {allowed && !!farmer && (
+            <HerdList
+              herds={herds}
+              isLoading={herdsLoading}
+              isError={herdsError}
+              onRetry={refetchHerds}
+            />
           )}
         </Container>
       </BasicLayout>

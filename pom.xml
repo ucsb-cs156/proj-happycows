@@ -18,6 +18,8 @@
     <properties>
         <java.version>25</java.version>
         <app.frontend.nodeVersion>v24.21.0</app.frontend.nodeVersion>
+        <frontend.installDirectory>${project.build.directory}</frontend.installDirectory>
+        <cache.use>false</cache.use>
         <targetClasses>${targetClasses:edu.ucsb.cs156.*}</targetClasses>
     </properties>
     <dependencies>
@@ -220,6 +222,7 @@
                     </execution>
                 </executions>
                 <configuration>
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
                     <includeOnlyProperties>
                         <includeOnlyProperty>^git.build.(time|version)$</includeOnlyProperty>
                         <includeOnlyProperty>^git.commit.id.(abbrev|full)$</includeOnlyProperty>
@@ -435,20 +438,21 @@
                 <version>1.12.1</version>
                 <configuration>
                     <workingDirectory>frontend</workingDirectory>
-                    <installDirectory>${project.build.directory}</installDirectory>
+                    <installDirectory>${frontend.installDirectory}</installDirectory>
                 </configuration>
                 <executions>
                 <execution>
-                    <id>install node and npm</id>
+                    <id>install-node-and-npm</id>
                     <goals>
                     <goal>install-node-and-npm</goal>
                     </goals>
                     <configuration>
                     <nodeVersion>${app.frontend.nodeVersion}</nodeVersion>
+                    <skip>${cache.use}</skip>
                     </configuration>
                 </execution>
                 <execution>
-                    <id>npm install</id>
+                    <id>npm-install</id>
                     <goals>
                     <goal>npm</goal>
                     </goals>
@@ -458,7 +462,7 @@
                     </configuration>
                 </execution>
                 <execution>
-                    <id>npm run build</id>
+                    <id>npm-run-build</id>
                     <goals>
                     <goal>npm</goal>
                     </goals>
@@ -483,12 +487,15 @@
                             <exportAntProperties>true</exportAntProperties>
                             <target>
                                 <condition property="frontend.dependency.skip" value="true" else="false">
-                                    <and>
-                                        <uptodate>
-                                            <srcfiles dir="${project.basedir}/frontend" includes="package.json,package-lock.json"/>
-                                            <mapper type="merge" to="${project.build.directory}/frontend-deps.marker"/>
-                                        </uptodate>
-                                    </and>
+                                    <or>
+                                        <equals arg1="${cache.use}" arg2="true"/>
+                                        <and>
+                                            <uptodate>
+                                                <srcfiles dir="${project.basedir}/frontend" includes="package.json,package-lock.json"/>
+                                                <mapper type="merge" to="${project.build.directory}/frontend-deps.marker"/>
+                                            </uptodate>
+                                        </and>
+                                    </or>
                                 </condition>
                                 <condition property="frontend.build.skip" value="true" else="false">
                                     <and>
@@ -563,20 +570,21 @@
                         <version>1.12.1</version>
                         <configuration>
                             <workingDirectory>frontend</workingDirectory>
-                            <installDirectory>${project.build.directory}</installDirectory>
+                            <installDirectory>${frontend.installDirectory}</installDirectory>
                         </configuration>
                         <executions>
                             <execution>
-                                <id>install node and npm</id>
+                                <id>install-node-and-npm</id>
                                 <goals>
                                     <goal>install-node-and-npm</goal>
                                 </goals>
                                 <configuration>
                                     <nodeVersion>${app.frontend.nodeVersion}</nodeVersion>
+                                    <skip>${cache.use}</skip>
                                 </configuration>
                             </execution>
                             <execution>
-                                <id>npm install</id>
+                                <id>npm-install</id>
                                 <goals>
                                     <goal>npm</goal>
                                 </goals>
@@ -586,7 +594,7 @@
                                 </configuration>
                             </execution>
                             <execution>
-                                <id>npm run build</id>
+                                <id>npm-run-build</id>
                                 <goals>
                                     <goal>npm</goal>
                                 </goals>
@@ -611,12 +619,15 @@
                                     <exportAntProperties>true</exportAntProperties>
                                     <target>
                                         <condition property="frontend.dependency.skip" value="true" else="false">
-                                            <and>
-                                                <uptodate>
-                                                    <srcfiles dir="${project.basedir}/frontend" includes="package.json,package-lock.json"/>
-                                                    <mapper type="merge" to="${project.build.directory}/frontend-deps.marker"/>
-                                                </uptodate>
-                                            </and>
+                                            <or>
+                                                <equals arg1="${cache.use}" arg2="true"/>
+                                                <and>
+                                                    <uptodate>
+                                                        <srcfiles dir="${project.basedir}/frontend" includes="package.json,package-lock.json"/>
+                                                        <mapper type="merge" to="${project.build.directory}/frontend-deps.marker"/>
+                                                    </uptodate>
+                                                </and>
+                                            </or>
                                         </condition>
                                         <condition property="frontend.build.skip" value="true" else="false">
                                             <and>

@@ -10,14 +10,20 @@ const ManageCowsModal = ({
   onClose,
   message,
   farmer,
+  game,
   onBuy,
   onSell,
 }) => {
   const handleInputChange = (e) => {
-    if (e.target.value < 0) {
+    const value = e.target.value;
+    if (value < 0) {
       toast.warn(`Warning: You cannot ${message} a negative number of cows!`);
+    } else if (!Number.isInteger(Number(value))) {
+      toast.warn(
+        `Warning: You cannot ${message} a fractional number of cows! Please enter a whole number.`,
+      );
     }
-    setNumber(e.target.value);
+    setNumber(value);
   };
 
   const handleSubmit = (e) => {
@@ -26,6 +32,14 @@ const ManageCowsModal = ({
       window.alert(
         `You cannot ${message} a negative number of cows! Please enter a non-negative number.`,
       );
+    } else if (!Number.isInteger(Number(number))) {
+      window.alert(
+        `You cannot ${message} a fractional number of cows! Please enter a whole number.`,
+      );
+    } else if (message.includes("buy") && Number(number) < 1) {
+      toast.error("You must buy at least 1 cow.");
+      setNumber(1);
+      onClose();
     } else {
       if (message.includes("buy")) {
         onBuy(farmer, number);
@@ -88,6 +102,15 @@ const ManageCowsModal = ({
               min="1"
             />
           </Form.Group>
+          {message.includes("buy") && game && (
+            <Form.Text data-testid={"buy-sell-cow-modal-total-cost"}>
+              Total cost: $
+              {(
+                (Number(number) || 0) *
+                (game.cowPrice + (game.purchaseFee ?? 0))
+              ).toFixed(2)}
+            </Form.Text>
+          )}
         </Form>
       </Modal.Body>
       <Modal.Footer
