@@ -28,7 +28,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
-
+import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -94,6 +94,11 @@ public class GameController extends ApiController {
         Game defaultGame = Game.builder()
                 .startingBalance(defaultStartingBalance)
                 .cowPrice(defaultCowPrice)
+
+                // Default fees
+                .purchaseFee(0.0)
+                .sellingFee(0.0)
+
                 .milkPrice(defaultMilkPrice)
                 .degradationRate(defaultDegradationRate)
                 .carryingCapacity(defaultCarryingCapacity)
@@ -165,6 +170,8 @@ public class GameController extends ApiController {
 
         updated.setName(params.getName());
         updated.setCowPrice(params.getCowPrice());
+        updated.setPurchaseFee(params.getPurchaseFee());
+        updated.setSellingFee(params.getSellingFee());
         updated.setMilkPrice(params.getMilkPrice());
         updated.setStartingBalance(params.getStartingBalance());
         updated.setStartingDate(params.getStartingDate());
@@ -237,6 +244,11 @@ public class GameController extends ApiController {
         var builder = Game.builder()
                 .name(params.getName())
                 .cowPrice(params.getCowPrice())
+
+                //added
+                .purchaseFee(params.getPurchaseFee())
+                .sellingFee(params.getSellingFee())
+
                 .milkPrice(params.getMilkPrice())
                 .startingBalance(params.getStartingBalance())
                 .startingDate(params.getStartingDate())
@@ -343,6 +355,10 @@ public class GameController extends ApiController {
 
         Game joinedGame = gameRepository.findById(gameId)
                 .orElseThrow(() -> new EntityNotFoundException("Game", gameId));
+
+        if (joinedGame.isHidden()) {
+            throw new GameHiddenException(gameId);
+            }
 
         if (joinedGame.getCourseId() != null && !courseAccessService.isEligibleForGame(u, joinedGame)) {
             throw new CourseAccessDeniedException(gameId);

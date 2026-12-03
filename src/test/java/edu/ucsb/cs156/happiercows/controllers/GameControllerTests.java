@@ -481,6 +481,8 @@ public class GameControllerTests extends ControllerTestCase {
         CreateGameParams parameters = CreateGameParams.builder()
                 .name("Jackson's Game")
                 .cowPrice(500.99)
+                .purchaseFee(2.50)
+                .sellingFee(1.25)
                 .milkPrice(8.99)
                 .startingBalance(1020.10)
                 .startingDate(someTime)
@@ -498,6 +500,8 @@ public class GameControllerTests extends ControllerTestCase {
         Game game = Game.builder()
                 .name("Jackson's Game")
                 .cowPrice(500.99)
+                .purchaseFee(2.50)
+                .sellingFee(1.25)
                 .milkPrice(8.99)
                 .startingBalance(1020.10)
                 .startingDate(someTime)
@@ -525,6 +529,8 @@ public class GameControllerTests extends ControllerTestCase {
                 .andExpect(status().isCreated());
 
         verify(gameRepository, times(1)).save(game);
+        assertEquals(2.50, game.getPurchaseFee());
+        assertEquals(1.25, game.getSellingFee());
                 when(gameRepository.findById(0L))
                 .thenReturn(Optional.of(game));
 
@@ -987,6 +993,37 @@ public class GameControllerTests extends ControllerTestCase {
 
         assertEquals(responseString, cAsJson);
     }
+
+
+@WithMockUser(roles = {"USER"})
+@Test
+public void join_hidden_game_is_denied() throws Exception {
+
+    Game hiddenGame = Game.builder()
+            .id(2L)
+            .name("Hidden Game")
+            .hidden(true)
+            .build();
+
+    when(gameRepository.findById(eq(2L)))
+            .thenReturn(Optional.of(hiddenGame));
+
+    MvcResult response = mockMvc
+            .perform(post("/api/game/join?gameId=2").with(csrf()))
+            .andExpect(status().isBadRequest())
+            .andReturn();
+
+    verify(gameRepository, times(1)).findById(eq(2L));
+    verify(farmerRepository, times(0)).save(any());
+
+    Map<String, Object> responseMap = responseToJson(response);
+
+    assertEquals("GameHiddenException", responseMap.get("type"));
+    assertEquals("Game with id 2 is hidden", responseMap.get("message"));
+}
+
+
+
 
     @WithMockUser(roles = {"USER"})
     @Test
