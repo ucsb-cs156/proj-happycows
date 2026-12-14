@@ -1,7 +1,7 @@
 {
   "total": 127,
   "passes": 57,
-  "notChecked": 0,
+  "notChecked": 1,
   "rules": [
     {
       "code": "color-contrast",
@@ -10,8 +10,8 @@
       "criteria": [
         "1.4.3"
       ],
-      "elements": 67,
-      "stories": 36
+      "elements": 64,
+      "stories": 35
     },
     {
       "code": "aria-required-children",
