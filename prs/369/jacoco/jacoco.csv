@@ -37,7 +37,7 @@ happycows,edu.ucsb.cs156.happiercows.utilities,CanonicalFormConverter,0,17,0,0,0
 happycows,edu.ucsb.cs156.happiercows.jobs,TestJob,0,31,0,4,0,10,0,3,0,1
 happycows,edu.ucsb.cs156.happiercows.jobs,SetCowHealthJobFactory,0,34,0,0,0,5,0,3,0,3
 happycows,edu.ucsb.cs156.happiercows.jobs,InstructorReportJobSingleGameFactory,0,12,0,0,0,2,0,2,0,2
-happycows,edu.ucsb.cs156.happiercows.jobs,SetCowHealthJob,0,124,0,8,0,22,0,5,0,1
+happycows,edu.ucsb.cs156.happiercows.jobs,SetCowHealthJob,0,142,0,10,0,26,0,6,0,1
 happycows,edu.ucsb.cs156.happiercows.jobs,RecordGameStatsJobFactory,0,11,0,0,0,2,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.jobs,MilkTheCowsJobFactoryInd,0,17,0,0,0,3,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.jobs,MilkTheCowsJob,0,155,0,6,0,40,0,7,0,4

@@ -19,6 +19,9 @@ import java.util.Optional;
 @AllArgsConstructor
 public class SetCowHealthJob implements JobContextConsumer {
 
+    // The cow health of a farmer who has no cows.
+    public static final double EMPTY_FARM_HEALTH = 100.0;
+
     private long gameID;
     private double newCowHealth;
 
@@ -33,36 +36,46 @@ public class SetCowHealthJob implements JobContextConsumer {
 
     @Override
     public void accept(JobContext ctx) throws Exception {
-<span class="fc" id="L36">        ctx.log(&quot;Setting cow health...&quot;);</span>
+<span class="fc" id="L39">        ctx.log(&quot;Setting cow health...&quot;);</span>
 
-<span class="fc" id="L38">        Optional&lt;Game&gt; game = gameRepository.findById(gameID);</span>
+<span class="fc" id="L41">        Optional&lt;Game&gt; game = gameRepository.findById(gameID);</span>
 
 
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (game.isPresent()) {</span>
-<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (!GameGate.shouldProcess(game.get(), gameRepository, ctx)) {</span>
-<span class="fc" id="L43">                return;</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (game.isPresent()) {</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (!GameGate.shouldProcess(game.get(), gameRepository, ctx)) {</span>
+<span class="fc" id="L46">                return;</span>
             }
-<span class="fc" id="L45">            ctx.log(&quot;Game &quot; + game.get().getName());</span>
+<span class="fc" id="L48">            ctx.log(&quot;Game &quot; + game.get().getName());</span>
 
-<span class="fc" id="L47">            Iterable&lt;Farmer&gt; allFarmer = farmerRepository.findByGameId(game.get().getId());</span>
+<span class="fc" id="L50">            Iterable&lt;Farmer&gt; allFarmer = farmerRepository.findByGameId(game.get().getId());</span>
 
-<span class="fc bfc" id="L49" title="All 2 branches covered.">            for (Farmer farmer : allFarmer) {</span>
-<span class="fc" id="L50">                User user = farmer.getUser();</span>
-<span class="fc" id="L51">                ctx.log(&quot;User: &quot; + user.getFullName() + &quot;, numCows: &quot; + farmer.getNumOfCows() + &quot;, cowHealth: &quot; + farmer.getCowHealth());</span>
-<span class="fc" id="L52">                ctx.log(&quot; old cow health: &quot; + farmer.getCowHealth() + &quot;, new cow health: &quot; + newCowHealth);</span>
-<span class="fc" id="L53">                farmer.setCowHealth(newCowHealth);</span>
-<span class="fc" id="L54">                farmerRepository.save(farmer);</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">                for (Herd herd : herdRepository.findByGameIdAndUserId(game.get().getId(), farmer.getUserId())) {</span>
-<span class="fc" id="L56">                    herd.setHealth(newCowHealth);</span>
-<span class="fc" id="L57">                    herdRepository.save(herd);</span>
-<span class="fc" id="L58">                }</span>
-<span class="fc" id="L59">            }</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">            for (Farmer farmer : allFarmer) {</span>
+<span class="fc" id="L53">                User user = farmer.getUser();</span>
+<span class="fc" id="L54">                ctx.log(&quot;User: &quot; + user.getFullName() + &quot;, numCows: &quot; + farmer.getNumOfCows() + &quot;, cowHealth: &quot; + farmer.getCowHealth());</span>
 
-<span class="fc" id="L61">            ctx.log(&quot;Cow health has been set!&quot;);</span>
-<span class="fc" id="L62">        } else {</span>
-<span class="fc" id="L63">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameID));</span>
+<span class="fc" id="L56">                boolean hasHerds = false;</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">                for (Herd herd : herdRepository.findByGameIdAndUserId(game.get().getId(), farmer.getUserId())) {</span>
+<span class="fc" id="L58">                    hasHerds = true;</span>
+<span class="fc" id="L59">                    ctx.log(&quot; Herd #&quot; + herd.getHerdNumber() + &quot;: old health: &quot; + herd.getHealth() + &quot;, new health: &quot; + newCowHealth);</span>
+<span class="fc" id="L60">                    herd.setHealth(newCowHealth);</span>
+<span class="fc" id="L61">                    herdRepository.save(herd);</span>
+<span class="fc" id="L62">                }</span>
+
+                // The farmer's cow health is the average over their herds, so
+                // it is the new health when they have any. A farmer with no
+                // cows stays at 100 (the health a newly bought herd starts
+                // at), as in UpdateCowHealthJob and when buying and selling.
+<span class="fc bfc" id="L68" title="All 2 branches covered.">                double newFarmerHealth = hasHerds ? newCowHealth : EMPTY_FARM_HEALTH;</span>
+<span class="fc" id="L69">                ctx.log(&quot; old cow health: &quot; + farmer.getCowHealth() + &quot;, new cow health: &quot; + newFarmerHealth);</span>
+<span class="fc" id="L70">                farmer.setCowHealth(newFarmerHealth);</span>
+<span class="fc" id="L71">                farmerRepository.save(farmer);</span>
+<span class="fc" id="L72">            }</span>
+
+<span class="fc" id="L74">            ctx.log(&quot;Cow health has been set!&quot;);</span>
+<span class="fc" id="L75">        } else {</span>
+<span class="fc" id="L76">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameID));</span>
         }
 
-<span class="fc" id="L66">    }</span>
+<span class="fc" id="L79">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
