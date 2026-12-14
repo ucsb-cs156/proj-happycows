@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+	<meta charset="utf-8" />
+	<title>Pa11y CI Accessibility Report Summary</title>
+	<style>
+		:root {
+			/* stylelint-disable order/custom-properties-alphabetical-order --
+			   group by issue type */
+
+			/* Fallback */
+			--color-background-page: #ffffff;
+			--color-text-page: #333333;
+			--color-border-page: #cccccc;
+
+			/* Default */
+			--color-background-default: #e8e8e8;
+			--color-text-default: #2d2d2d;
+			--color-sidebar-default: #7c7c7c;
+			--color-border-default: #c9c9c9;
+
+			/* Error */
+			--color-background-error: #f8d7da;
+			--color-text-error: #67191f;
+			--color-sidebar-error: #d53447;
+			--color-border-error: #f2bbc1;
+
+			/* Warning */
+			--color-background-warning: #fff3cd;
+			--color-text-warning: #544003;
+			--color-sidebar-warning: #c79500;
+			--color-border-warning: #ffd761;
+
+			/* Notice */
+			--color-background-notice: #cfe2ff;
+			--color-text-notice: #062c65;
+			--color-sidebar-notice: #015cda;
+			--color-border-notice: #a9cefe;
+
+			/* Failure */
+			--color-background-failure: #f8e5d7;
+			--color-text-failure: #673a19;
+			--color-sidebar-failure: #d57234;
+			--color-border-failure: #f2d0bb;
+
+			/* Hidden */
+			--color-background-hidden: #f6f6f6;
+			--color-text-hidden: #323232;
+			--color-sidebar-hidden: #c0c0c0;
+			--color-border-hidden: #e9e9e9;
+
+			/* stylelint-enable order/custom-properties-alphabetical-order --
+			   group by issue type */
+		}
+
+		body {
+			background-color: var(--color-background-page);
+			color: var(--color-text-page);
+			display: flex;
+			font-family: system-ui, sans-serif;
+			font-size: 16px;
+			line-height: 1.3rem;
+			margin: 0;
+			padding: 0;
+		}
+
+		main {
+			margin-block: 0;
+			margin-inline: auto;
+			min-inline-size: 1000px;
+			padding: 0.75rem;
+			text-align: center;
+		}
+
+		h1 {
+			font-size: 1.5rem;
+			line-height: 1.5rem;
+			margin: 0;
+			margin-block-end: 0.75rem;
+		}
+
+		h2 {
+			font-size: 1.15rem;
+			font-weight: normal;
+			margin-block: 0 0.75rem;
+			margin-inline: 0;
+		}
+
+		p {
+			margin: 0;
+		}
+
+		.counts {
+			display: inline-grid;
+			grid-template-columns: repeat(3, 1fr);
+			inline-size: 27rem;
+			margin-block: 0.75rem;
+			margin-inline: 0;
+		}
+
+		.page-error .counts {
+			grid-template-columns: 1fr;
+		}
+
+		.count {
+			background-color: var(--color-background-default);
+			box-shadow: 0.1rem 0.25rem 0.5rem rgb(0 0 0 / 15%);
+			color: var(--color-text-default);
+			display: inline-grid;
+			font-size: 1rem;
+			grid-template-columns: 0.35rem 1fr;
+			margin-inline-end: 0.75rem;
+		}
+
+		.count .left-bar {
+			background-color: var(--color-sidebar-default);
+		}
+
+		.count .body {
+			border-color: var(--color-border-default);
+			border-style: solid;
+			border-width: 1px 1px 1px 0;
+			overflow-inline: hidden;
+			padding-block: 0.35rem;
+			padding-inline: 0.7rem;
+		}
+
+		.error {
+			background-color: var(--color-background-error);
+			color: var(--color-text-error);
+		}
+
+		.warning {
+			background-color: var(--color-background-warning);
+			color: var(--color-text-warning);
+		}
+
+		.notice {
+			background-color: var(--color-background-notice);
+			color: var(--color-text-notice);
+		}
+
+		.failure {
+			background-color: var(--color-background-failure);
+			color: var(--color-text-failure);
+		}
+
+		.error>.left-bar {
+			background-color: var(--color-sidebar-error);
+		}
+
+		.error>.body {
+			border-color: var(--color-border-error);
+		}
+
+		.warning>.left-bar {
+			background-color: var(--color-sidebar-warning);
+		}
+
+		.warning>.body {
+			border-color: var(--color-border-warning);
+		}
+
+		.notice>.left-bar {
+			background-color: var(--color-sidebar-notice);
+		}
+
+		.notice>.body {
+			border-color: var(--color-border-notice);
+		}
+
+		.failure>.left-bar {
+			background-color: var(--color-sidebar-failure);
+		}
+
+		.failure>.body {
+			border-color: var(--color-border-failure);
+		}
+
+		.count.hidden {
+			background-color: var(--color-background-hidden);
+			color: var(--color-text-hidden);
+		}
+
+		.count.hidden .left-bar {
+			background-color: var(--color-sidebar-hidden);
+		}
+
+		.count.hidden .body {
+			border-color: var(--color-border-hidden);
+		}
+
+		.pages {
+			list-style-type: none;
+			margin-block: 0.5rem 1rem;
+			margin-inline: 0;
+			padding: 0;
+		}
+
+		.page {
+			background-color: var(--color-background-page);
+			border: 1px solid var(--color-border-page);
+			border-radius: 0;
+			box-shadow: 0.1rem 0.25rem 0.5rem rgb(0 0 0 / 15%);
+			display: grid;
+			gap: 0.5rem;
+			grid-template-columns: 1.5fr auto;
+			margin: 0;
+			margin-block-end: 1.5rem;
+			padding-block: 0.25rem;
+			padding-inline: 0.5rem;
+		}
+
+		.page.hidden {
+			display: none;
+		}
+
+		.page-link {
+			align-self: center;
+			display: inline-block;
+			font-size: 1.05rem;
+			min-inline-size: 0;
+			overflow: hidden;
+			padding-block: 0;
+			padding-inline: 0.75rem 0.3rem;
+			text-align: start;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.filter {
+			display: inline-grid;
+			grid-template-columns: repeat(4, 1fr);
+			margin-block: 0.75rem;
+			margin-inline: 0;
+		}
+
+		.label {
+			align-self: center;
+			display: inline-block;
+			font-size: 1.15em;
+			overflow: hidden;
+			padding-inline-end: 1rem;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.button:hover {
+			cursor: pointer;
+		}
+
+		@media (width <= 1024px) {
+			main {
+				min-inline-size: auto;
+			}
+
+			.page {
+				grid-template-columns: 1fr;
+				justify-items: center;
+				padding: 0.5rem;
+			}
+
+			.page-link {
+				max-inline-size: 100%;
+				padding: 0;
+			}
+
+			.counts {
+				margin-block: 0.5rem;
+			}
+
+			.counts .count:last-child {
+				margin-inline-end: 0;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<main>
+		<h1>Pa11y CI Accessibility Report Summary</h1>
+		<h2>Generated at: Mon Dec 14 2026 23:38:10 GMT+0000 (Coordinated Universal Time)</h2>
+		<h2>Summary: 158 pages (78 passed / 80
+			failed), 149 accessibility issues</h2>
+		<style>
+.about { margin: 1rem auto; max-inline-size: 60rem; text-align: start; }
+.about h2 { font-weight: bold; margin-block: 1rem 0.5rem; }
+.about p { margin-block-end: 0.75rem; }
+.about table { border-collapse: collapse; }
+.about th, .about td { border: 1px solid #767676; padding: 0.3rem 0.6rem; text-align: start; }
+</style>
+<section class="about" aria-label="About this report">
+<p>Every story in this project's Storybook, checked against the rules of <a href="https://www.w3.org/TR/WCAG21/">WCAG 2.1</a>, Levels A and AA, that axe-core 4.13.0 can test. WCAG 2.1 AA is the standard that <a href="https://digitalaccessibility.ucop.edu/frequently-asked-questions/index.html">UC policy</a> requires. Each "page" below is one story.</p>
+<p>A report without issues does not show that the application conforms to WCAG. Automated checks find only some kinds of problems: a person still has to judge, for example, whether alternative text makes sense, whether everything works with the keyboard alone, and what a screen reader says. A page or a state that has no story is not checked at all, and what axe could not decide is not listed.</p>
+<p><strong>1 of the stories could not be checked</strong>, because they did not render in time. They are first in the list below.</p>
+<h2>Rules that were broken</h2>
+<table><thead><tr><th scope="col">Rule</th><th scope="col">WCAG criteria</th><th scope="col">Stories</th><th scope="col">Elements</th></tr></thead>
+<tbody>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/aria-required-children?application=axeAPI">Certain ARIA roles must contain particular children</a> (aria-required-children)</td><td>1.3.1</td><td>39</td><td>45</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI">Elements must meet minimum color contrast ratio thresholds</a> (color-contrast)</td><td>1.4.3</td><td>36</td><td>74</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/label?application=axeAPI">Form elements must have labels</a> (label)</td><td>4.1.2</td><td>9</td><td>11</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/scrollable-region-focusable?application=axeAPI">Scrollable region must have keyboard access</a> (scrollable-region-focusable)</td><td>2.1.1, 2.1.3</td><td>5</td><td>5</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/listitem?application=axeAPI">&lt;li&gt; elements must be contained in a &lt;ul&gt; or &lt;ol&gt;</a> (listitem)</td><td>1.3.1</td><td>2</td><td>11</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/aria-required-parent?application=axeAPI">Certain ARIA roles must be contained by particular parents</a> (aria-required-parent)</td><td>1.3.1</td><td>2</td><td>2</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/aria-progressbar-name?application=axeAPI">ARIA progressbar nodes must have an accessible name</a> (aria-progressbar-name)</td><td>1.1.1</td><td>1</td><td>1</td></tr>
+</tbody></table>
+</section>
+<div class="filter">
+			<span class="label">Filter page results: </span>
+			<span class="count error button" id="pa11y-issues" tabindex="0" role="button" aria-label="Toggle pages with issues" title="Pa11y analyzed page and found issues">
+				<span class="left-bar" aria-hidden="true"></span>
+				<span class="body">Pa11y Issues</span>
+			</span>
+			<span class="count button" id="no-issues" tabindex="0" role="button" aria-label="Toggle pages with no issues" title="Pa11y analyzed page and found no issues">
+				<span class="left-bar" aria-hidden="true"></span>
+				<span class="body">No Issues</span>
+			</span>
+			<span class="count failure button" id="page-errors" tabindex="0" role="button" aria-label="Toggle page errors" title="Pa11y failed to analyze page">
+				<span class="left-bar" aria-hidden="true"></span>
+				<span class="body">Page Errors</span>
+			</span>
+		</div>
+		<ul class="pages">
+<li class="page page-error">
+				<span class="page-link">pages/HomePage: Night</span>
+				<p class="counts">
+					<span class="count failure">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">Axe is already running. Use &#x60;await axe.run()&#x60; to wait for the previous run to finish before starting a new run.
+Ji (http://127.0.0.1:55855/assets/axe-Bl3QMbpf.js:8:12725)</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-ourtable-pagesize-test.html">components/OurTable: Pagesize Test</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">11 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-adminlistgamepagev2-admin-list-page.html">pages/AdminListGamePageV2: Admin List Page</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">10 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-ourtable-large-table-test.html">components/OurTable: Large Table Test</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">8 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-dashboardpage-admin-view.html">pages/DashboardPage: Admin View</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">7 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-dashboardpage-student-view-all-sections-shown.html">pages/DashboardPage: Student View All Sections Shown</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">7 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-adminviewreportpage-default.html">pages/AdminViewReportPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">5 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-gameselect-three-games.html">components/Game/GameSelect: Three Games</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-day.html">pages/HomePage: Day</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-default.html">pages/HomePage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-evening.html">pages/HomePage: Evening</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-morning.html">pages/HomePage: Morning</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-no-user.html">pages/HomePage: No User</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-normal.html">pages/HomePage: Normal</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-user-with-no-given-name.html">pages/HomePage: User With No Given Name</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">3 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-chat-chatpanel-twelve-messages.html">components/Chat/ChatPanel: Twelve Messages</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-gamelist-null-button.html">components/Game/GameList: Null Button</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-gamelist-text-button.html">components/Game/GameList: Text Button</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-managecows-uncontrolled.html">components/Game/ManageCows: Uncontrolled</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-nav-appnavbar-localhost-127-0-0-1-3000.html">components/Nav/AppNavbar: Localhost 127 0 0 1 3000</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-nav-appnavbar-localhost-3000.html">components/Nav/AppNavbar: Localhost 3000</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-reports-reportheadertable-one-report.html">components/Reports/ReportHeaderTable: One Report</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-reports-reportlinetable-one-report.html">components/Reports/ReportLineTable: One Report</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-admincoursesindexpage-admin-three-courses-index-page.html">pages/AdminCoursesIndexPage: Admin Three Courses Index Page</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-adminjobspage-default.html">pages/AdminJobsPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-adminreportspage-default.html">pages/AdminReportsPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-dashboardpage-student-view-some-sections-shown.html">pages/DashboardPage: Student View Some Sections Shown</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">2 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-announcement-announcementtable-empty.html">components/Announcement/AnnouncementTable: Empty</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-announcement-announcementtable-three-items-admin-user.html">components/Announcement/AnnouncementTable: Three Items Admin User</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-announcement-announcementtable-three-items-ordinary-user.html">components/Announcement/AnnouncementTable: Three Items Ordinary User</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-chat-chatdisplay-twelve-messages.html">components/Chat/ChatDisplay: Twelve Messages</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-chat-chatmessagecreate-message.html">components/Chat/ChatMessageCreate: Message</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-chat-chatpanel-empty.html">components/Chat/ChatPanel: Empty</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-chat-chatpanel-one-message.html">components/Chat/ChatPanel: One Message</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-chat-chatpanel-three-messages.html">components/Chat/ChatPanel: Three Messages</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-courses-coursestable-empty.html">components/Courses/CoursesTable: Empty</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-courses-coursestable-one-course-admin.html">components/Courses/CoursesTable: One Course Admin</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-courses-coursestable-three-courses.html">components/Courses/CoursesTable: Three Courses</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-courses-coursestable-three-courses-admin.html">components/Courses/CoursesTable: Three Courses Admin</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-farmeractivitytable-empty-table.html">components/Game/FarmerActivityTable: Empty Table</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-farmeractivitytable-for-single-farmer.html">components/Game/FarmerActivityTable: For Single Farmer</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-farmeractivitytable-for-whole-game.html">components/Game/FarmerActivityTable: For Whole Game</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-farmstats-uncontrolled.html">components/Game/FarmStats: Uncontrolled</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-herdlist-error.html">components/Game/HerdList: Error</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-managecowsmodal-buy-cows.html">components/Game/ManageCowsModal: Buy Cows</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-managecowsmodal-sell-cows.html">components/Game/ManageCowsModal: Sell Cows</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-pagedprofitstable-empty-table.html">components/Game/PagedProfitsTable: Empty Table</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-pagedprofitstable-first-page.html">components/Game/PagedProfitsTable: First Page</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-pagedprofitstable-second-page.html">components/Game/PagedProfitsTable: Second Page</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-profits-uncontrolled.html">components/Game/Profits: Uncontrolled</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-profitstable-emptytable.html">components/Game/ProfitsTable: Emptytable</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-jobs-jobstable-emptytable.html">components/Jobs/JobsTable: Emptytable</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-jobs-jobstable-six-jobs.html">components/Jobs/JobsTable: Six Jobs</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-jobs-pagedjobstable-empty.html">components/Jobs/PagedJobsTable: Empty</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-jobs-pagedjobstable-six-jobs.html">components/Jobs/PagedJobsTable: Six Jobs</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-jobs-updatecowhealthform-uncontrolled.html">components/Jobs/UpdateCowHealthForm: Uncontrolled</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-leaderboard-leaderboardtable-empty.html">components/Leaderboard/LeaderboardTable: Empty</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-leaderboard-leaderboardtable-five-farmer.html">components/Leaderboard/LeaderboardTable: Five Farmer</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-leaderboard-leaderboardtable-five-farmer-admin.html">components/Leaderboard/LeaderboardTable: Five Farmer Admin</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-leaderboard-leaderboardtable-one-farmer.html">components/Leaderboard/LeaderboardTable: One Farmer</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-leaderboard-leaderboardtable-ten-farmer.html">components/Leaderboard/LeaderboardTable: Ten Farmer</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-leaderboard-leaderboardtable-three-farmer.html">components/Leaderboard/LeaderboardTable: Three Farmer</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-leaderboard-leaderboardtable-three-farmer-admin.html">components/Leaderboard/LeaderboardTable: Three Farmer Admin</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-ourtable-small-table-test.html">components/OurTable: Small Table Test</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-reports-reporttable-three-reports.html">components/Reports/ReportTable: Three Reports</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="layouts-basiclayout-basiclayout-default.html">layouts/BasicLayout/BasicLayout: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="layouts-basiclayout-footer-default.html">layouts/BasicLayout/Footer: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-admincoursescreatepage-default.html">pages/AdminCoursesCreatePage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-admincourseseditpage-default.html">pages/AdminCoursesEditPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-admincreateannouncementspage-default.html">pages/AdminCreateAnnouncementsPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-admincreategamepage-default.html">pages/AdminCreateGamePage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-admineditannouncementspage-default.html">pages/AdminEditAnnouncementsPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-adminjoblogpage-default.html">pages/AdminJobLogPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-adminlistgamepagev2-admin-list-page-empty.html">pages/AdminListGamePageV2: Admin List Page Empty</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-dashboardpage-loading.html">pages/DashboardPage: Loading</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-dashboardpage-student-view-not-authorized.html">pages/DashboardPage: Student View Not Authorized</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-developerpage-default.html">pages/DeveloperPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-loginpage-default.html">pages/LoginPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-notfoundpage-default.html">pages/NotFoundPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-playpage-default.html">pages/PlayPage: Default</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Announcement/AnnouncementForm: Create</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Announcement/AnnouncementForm: Update</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Announcement/CurrentAnnouncements: Expandable Announcement</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Announcement/CurrentAnnouncements: Short Announcement</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Chat/ChatCooldownModal: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Chat/ChatDisplay: Empty</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Chat/ChatDisplay: One Message</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Chat/ChatDisplay: Three Messages</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Chat/ChatMessageDisplay: Empty</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Chat/ChatMessageDisplay: One Message</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Chat/ChatMessageDisplay: One Message No User</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Courses/CourseSelectDropdown: Optional Course</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Courses/CourseSelectDropdown: Required Course</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Courses/CoursesForm: Create</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Courses/CoursesForm: Update</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Courses/ParticipationGradeTabComponent: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Admin Hidden</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Admin Visible</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Student Hidden</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Student Visible</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/AdminGameCard: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/GameCard: Null Button</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/GameCard: Text Button</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/GameFeaturesForm: Single Feature</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/GameFeaturesForm: Three Features</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/GameForm: Uncontrolled</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/GameOverview: Uncontrolled</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/GamePlay: Uncontrolled</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/HealthStrategiesUpdateDropdown: Real Strategies</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/HealthStrategiesUpdateDropdown: Simple Strategies</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/HerdList: Empty</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/HerdList: Loading</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/HerdList: One Herd</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/HerdList: Several Herds</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/SellHerdsModal: No Herds</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/SellHerdsModal: One Herd</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Game/SellHerdsModal: Several Herds</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Jobs/InstructorReportForm: Uncontrolled</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Jobs/TestJobForm: Uncontrolled</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Basic Logged In Admin User</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Basic Logged In Regular User</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Basic Not Logged In</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Extra Links Both H 2 And Swagger</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Extra Links H 2 Only</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Extra Links Neither H 2 Nor Swagger</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Extra Links Swagger Only</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Nav/AppNavbar: Localhost 8080</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Profile/RoleBadge: Admin</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Profile/RoleBadge: User</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/UserProfileTable: Sample</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/BinSizeSelector: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/BinSizeSelector: Large Bin Size</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/BinSizeSelector: Small Bin Size</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Bin Size 5</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Custom Both Labels</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Custom Dimensions</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Custom X Label</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Custom Y Label</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Empty</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Highly Skewed</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Large Bin Size</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Simple Bin Size 10</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Skewed Distribution</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Small Values</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Uniform Distribution</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/PageSizeSelector: Custom Options</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/PageSizeSelector: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/PageSizeSelector: Large Page Size</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/Plaintext: Empty</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/Plaintext: Three Lines Of Text</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/TimeSeries: All Toggleable</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/TimeSeries: Different Colors</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/TimeSeries: Just One Toggleable</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/TimeSeries: Mixed Standard And Percentage</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/TimeSeries: Multiple Series</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/TimeSeries: Percentage Series</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/TimeSeries: Single Series</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">layouts/BasicLayout/AppNavbar: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li>		</ul>
+	</main>
+	<script>
+		const togglePages = (btn, pageQuery) => {
+			const className = 'hidden';
+			document.getElementById(btn).classList.toggle(className);
+			document.querySelectorAll(pageQuery).forEach(page => {
+				page.classList.toggle(className);
+			});
+		};
+
+		const pa11yIssuesFilter = document.getElementById('pa11y-issues');
+		pa11yIssuesFilter.addEventListener('click', () => togglePages('pa11y-issues', '.page.has-errors, .page.has-warnings, .page.has-notices'));
+		pa11yIssuesFilter.addEventListener('keydown', (event) => event.key === "Enter" && togglePages('pa11y-issues', '.page.has-errors, .page.has-warnings, .page.has-notices'));
+
+		const pageErrorsFilter = document.getElementById('page-errors');
+		pageErrorsFilter.addEventListener('click', () => togglePages('page-errors', '.page.page-error'));
+		pageErrorsFilter.addEventListener('keydown', (event) => event.key === "Enter" && togglePages('page-errors', '.page.page-error'));
+
+		const noIssuesFilter = document.getElementById('no-issues');
+		noIssuesFilter.addEventListener('click', () => togglePages('no-issues', '.page:not(.has-errors, .has-warnings, .has-notices, .page-error)'));
+		noIssuesFilter.addEventListener('keydown', (event) => event.key === "Enter" && togglePages('no-issues', '.page:not(.has-errors, .has-warnings, .has-notices, .page-error)'));
+	</script>
+</body>
+
+</html>
