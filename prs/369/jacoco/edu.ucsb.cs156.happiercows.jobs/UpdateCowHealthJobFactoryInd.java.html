@@ -9,12 +9,13 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
-<span class="fc" id="L16">@Slf4j</span>
-<span class="fc" id="L17">public class UpdateCowHealthJobFactoryInd  {</span>
+<span class="fc" id="L17">@Slf4j</span>
+<span class="fc" id="L18">public class UpdateCowHealthJobFactoryInd  {</span>
 
     @Autowired 
     private GameRepository gameRepository;
@@ -31,10 +32,13 @@ import lombok.extern.slf4j.Slf4j;
     @Autowired
     private HerdRepository herdRepository;
 
+    @Autowired
+    private FarmLock farmLock;
+
     public JobContextConsumer create(Long gameID) {
-<span class="fc" id="L35">        log.info(&quot;gameRepository = &quot; + gameRepository);</span>
-<span class="fc" id="L36">        log.info(&quot;farmerRepository = &quot; + farmerRepository);</span>
-<span class="fc" id="L37">        return new UpdateCowHealthJobInd(gameRepository, farmerRepository, userRepository, gamePlusBuilderService, herdRepository, Math::random, gameID);</span>
+<span class="fc" id="L39">        log.info(&quot;gameRepository = &quot; + gameRepository);</span>
+<span class="fc" id="L40">        log.info(&quot;farmerRepository = &quot; + farmerRepository);</span>
+<span class="fc" id="L41">        return new UpdateCowHealthJobInd(gameRepository, farmerRepository, userRepository, gamePlusBuilderService, herdRepository, farmLock, Math::random, gameID);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

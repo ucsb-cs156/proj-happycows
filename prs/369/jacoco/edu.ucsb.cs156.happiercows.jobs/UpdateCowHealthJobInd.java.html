@@ -9,6 +9,7 @@ import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import edu.ucsb.cs156.jobs.services.JobContextConsumer;
@@ -28,6 +29,9 @@ public class UpdateCowHealthJobInd implements JobContextConsumer {
     private GamePlusBuilderService gamePlusBuilderService;
     @Getter
     private HerdRepository herdRepository;
+
+    @Getter
+    private FarmLock farmLock;
     @Getter
     private DoubleSupplier random;
     @Getter
@@ -35,23 +39,23 @@ public class UpdateCowHealthJobInd implements JobContextConsumer {
 
     @Override
     public void accept(JobContext ctx) throws Exception {
-<span class="fc" id="L38">        ctx.log(&quot;Updating cow health...&quot;);</span>
+<span class="fc" id="L42">        ctx.log(&quot;Updating cow health...&quot;);</span>
 
-<span class="fc" id="L40">       Optional&lt;Game&gt; commonUpdatedOpt = gameRepository.findById(gameID);</span>
+<span class="fc" id="L44">       Optional&lt;Game&gt; commonUpdatedOpt = gameRepository.findById(gameID);</span>
 
 
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        if(commonUpdatedOpt.isPresent()){</span>
-<span class="fc" id="L44">            Game gameUpdated = commonUpdatedOpt.get();</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (!GameGate.shouldProcess(gameUpdated, gameRepository, ctx)) {</span>
-<span class="fc" id="L46">                return;</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if(commonUpdatedOpt.isPresent()){</span>
+<span class="fc" id="L48">            Game gameUpdated = commonUpdatedOpt.get();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            if (!GameGate.shouldProcess(gameUpdated, gameRepository, ctx)) {</span>
+<span class="fc" id="L50">                return;</span>
             }
-<span class="fc" id="L48">            GamePlus gamePlus = gamePlusBuilderService.toGamePlus(gameUpdated);</span>
-<span class="fc" id="L49">            UpdateCowHealthJob.runUpdateJobInGame(gameUpdated, gamePlus, gamePlusBuilderService, gameRepository, farmerRepository, herdRepository, random, ctx); </span>
-<span class="fc" id="L50">            ctx.log(&quot;Cow health has been updated!&quot;);</span>
-<span class="fc" id="L51">        } else {</span>
-<span class="fc" id="L52">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameID));</span>
+<span class="fc" id="L52">            GamePlus gamePlus = gamePlusBuilderService.toGamePlus(gameUpdated);</span>
+<span class="fc" id="L53">            UpdateCowHealthJob.runUpdateJobInGame(gameUpdated, gamePlus, gamePlusBuilderService, gameRepository, farmerRepository, herdRepository, farmLock, random, ctx); </span>
+<span class="fc" id="L54">            ctx.log(&quot;Cow health has been updated!&quot;);</span>
+<span class="fc" id="L55">        } else {</span>
+<span class="fc" id="L56">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameID));</span>
         }
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L58">    }</span>
     
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
