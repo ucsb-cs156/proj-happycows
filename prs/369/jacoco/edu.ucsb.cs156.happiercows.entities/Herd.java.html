@@ -35,7 +35,9 @@ public class Herd {
     private Farmer farmer;
 
     // Shown to players as &quot;Herd #1&quot;, &quot;Herd #2&quot;, ... Numbered separately for
-    // each farmer in each game, starting at 1, and never changes.
+    // each farmer in each game, starting at 1. A herd's number never changes,
+    // and is not given to another herd after this one is gone (see
+    // Farmer.lastHerdNumber).
     private int herdNumber;
 
     private int numCows;
@@ -44,12 +46,12 @@ public class Herd {
 
     @JsonInclude
     public long getUserId() {
-<span class="fc" id="L47">        return farmer.getUserId();</span>
+<span class="fc" id="L49">        return farmer.getUserId();</span>
     }
 
     @JsonInclude
     public long getGameId() {
-<span class="fc" id="L52">        return farmer.getGameId();</span>
+<span class="fc" id="L54">        return farmer.getGameId();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
