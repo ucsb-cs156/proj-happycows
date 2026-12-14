@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";var t;function n(){return(n=e((()=>{t=new Intl.NumberFormat(`en-US`,{style:`currency`,currency:`USD`})})))()}export{n,t};
