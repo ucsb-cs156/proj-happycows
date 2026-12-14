@@ -10,6 +10,7 @@ import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.happiercows.utilities.PacificTimeUtils;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import edu.ucsb.cs156.jobs.services.JobContextConsumer;
@@ -27,6 +28,9 @@ public class MilkTheCowsJob implements JobContextConsumer {
     private UserRepository userRepository;
     @Getter
     private ProfitRepository profitRepository;
+    // Each farm is changed in a transaction of its own; see FarmLock.
+    @Getter
+    private FarmLock farmLock;
 
     public static String formatDollars(double amount) {
         return  String.format("$%.2f", amount);
@@ -48,8 +52,12 @@ public class MilkTheCowsJob implements JobContextConsumer {
 
             Iterable<Farmer> allFarmer = farmerRepository.findByGameId(game.getId());
 
-            for (Farmer farmer : allFarmer) {
-                milkCows(ctx, game, farmer, profitRepository, farmerRepository);
+            // The farmers were listed a moment ago, and may have bought or
+            // sold cows since. Each one is read again, locked, and milked in
+            // a transaction of its own, so that their purchase or sale is kept.
+            for (Farmer listedFarmer : allFarmer) {
+                farmLock.withLockedFarmer(listedFarmer,
+                        farmer -> milkCows(ctx, game, farmer, profitRepository, farmerRepository));
             }
         }
 

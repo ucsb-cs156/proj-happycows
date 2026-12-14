@@ -1,0 +1,45 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "021-add-last-herd-number-to-farmer",
+        "author": "pconrad",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          {
+            "not": [
+              {
+                "columnExists": {
+                  "tableName": "farmer",
+                  "columnName": "last_herd_number"
+                }
+              }
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "addColumn": {
+              "tableName": "farmer",
+              "columns": [
+                {
+                  "column": {
+                    "name": "last_herd_number",
+                    "type": "INT",
+                    "defaultValueNumeric": 0,
+                    "constraints": { "nullable": false }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "sql": {
+              "sql": "UPDATE farmer SET last_herd_number = (SELECT COALESCE(MAX(h.herd_number), 0) FROM herds h WHERE h.user_id = farmer.user_id AND h.game_id = farmer.game_id)"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

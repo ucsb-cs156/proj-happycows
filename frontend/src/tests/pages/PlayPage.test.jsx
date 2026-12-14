@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter } from "react-router";
 import axios from "axios";
@@ -57,6 +63,7 @@ describe("PlayPage tests", () => {
     systemInfo = systemInfoFixtures.showingNeither,
     farmerResponse = { status: 200, body: defaultFarmer },
     gamePlus = defaultGamePlus,
+    herds = [],
     gameAll = [
       {
         id: 1,
@@ -96,6 +103,9 @@ describe("PlayPage tests", () => {
       .reply(() => [200, currentAnnouncements]);
 
     axiosMock.onGet("/api/profits/all/gameid").reply(200, []);
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+      .reply(200, herds);
 
     axiosMock.onPut("/api/farmer/sell").reply(200, farmerResponse.body);
     axiosMock.onPut("/api/farmer/buy").reply(200, farmerResponse.body);
@@ -104,7 +114,7 @@ describe("PlayPage tests", () => {
   };
 
   const renderPage = () => {
-    render(
+    return render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
           <PlayPage />
@@ -125,6 +135,274 @@ describe("PlayPage tests", () => {
     currentAnnouncements = [];
     mockParams = { gameId: 1 };
     setupDefaultMocks();
+  });
+
+  test("loads herds for the current game", async () => {
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+      .reply(200, [{ id: 8, herdNumber: 8, numCows: 4, health: 72.5 }]);
+    renderPage();
+    expect(
+      await screen.findByText("Herd #8", {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Total cows in herds: 4")).toBeInTheDocument();
+    expect(screen.getByText("72.50%")).toBeInTheDocument();
+    expect(
+      axiosMock.history.get.find(
+        (call) => call.url === "/api/herds/forcurrentuser",
+      ).params,
+    ).toEqual({ gameId: 1 });
+  });
+
+  test("keeps different games' herds in separate caches", async () => {
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+      .reply(200, [{ id: 8, herdNumber: 8, numCows: 4, health: 72 }]);
+    const view = renderPage();
+    expect(await screen.findByText("Herd #8")).toBeInTheDocument();
+    mockParams = { gameId: 0 };
+    axiosMock
+      .onGet("/api/farmer/forcurrentuser", { params: { gameId: 0 } })
+      .reply(200, { ...defaultFarmer, gameId: 0 });
+    axiosMock.onGet("/api/game/plus", { params: { id: 0 } }).reply(200, {
+      ...defaultGamePlus,
+      game: { ...defaultGamePlus.game, id: 0 },
+    });
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 0 } })
+      .reply(200, [{ id: 9, herdNumber: 9, numCows: 6, health: 88 }]);
+    view.rerender(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <PlayPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Herd #9")).toBeInTheDocument();
+    expect(screen.queryByText("Herd #8")).not.toBeInTheDocument();
+    expect(screen.getByText("Total cows in herds: 6")).toBeInTheDocument();
+    // Navigating must retain two independent cached lists, not overwrite one
+    // shared entry even if the new game happens to trigger another fetch.
+    expect(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map((query) => query.state.data),
+    ).toEqual(
+      expect.arrayContaining([
+        [{ id: 8, herdNumber: 8, numCows: 4, health: 72 }],
+        [{ id: 9, herdNumber: 9, numCows: 6, health: 88 }],
+      ]),
+    );
+    expect(
+      axiosMock.history.get
+        .filter((call) => call.url === "/api/herds/forcurrentuser")
+        .map((call) => call.params.gameId),
+    ).toContain(0);
+  });
+
+  test("shows a loading state until the herd request completes", async () => {
+    let respond;
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+      .reply(
+        () =>
+          new Promise((resolve) => {
+            respond = resolve;
+          }),
+      );
+    renderPage();
+    expect(await screen.findByText("Loading herds...")).toBeInTheDocument();
+    expect(
+      screen.queryByText("You have no herds yet."),
+    ).not.toBeInTheDocument();
+    await waitFor(() => expect(respond).toBeTypeOf("function"));
+    await act(async () => {
+      respond([200, []]);
+    });
+    expect(
+      await screen.findByText("You have no herds yet."),
+    ).toBeInTheDocument();
+  });
+
+  test("can retry a failed herd request", async () => {
+    queryClient.setDefaultOptions({ queries: { retry: 2, retryDelay: 0 } });
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+      .reply(500, {});
+    renderPage();
+    expect(
+      await screen.findByText("Unable to load your herds."),
+    ).toBeInTheDocument();
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+      .reply(200, [{ id: 9, herdNumber: 9, numCows: 2, health: 80 }]);
+    expect(
+      axiosMock.history.get.filter(
+        (call) => call.url === "/api/herds/forcurrentuser",
+      ),
+    ).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Herd #9")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Unable to load your herds."),
+    ).not.toBeInTheDocument();
+  });
+
+  const submitSell = async () => {
+    fireEvent.change(await screen.findByTestId("sell-herds-modal-input-1"), {
+      target: { value: "1" },
+    });
+    fireEvent.click(screen.getByTestId("sell-herds-modal-submit"));
+  };
+
+  test.each(["buy", "sell"])(
+    "refreshes herds and money after %s",
+    async (action) => {
+      axiosMock
+        .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+        .reply(200, [{ id: 1, herdNumber: 1, numCows: 2, health: 80 }]);
+      renderPage();
+      expect(
+        await screen.findByText("Total cows in herds: 2"),
+      ).toBeInTheDocument();
+      axiosMock
+        .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+        .reply(200, [{ id: 1, herdNumber: 1, numCows: 3, health: 90 }]);
+      axiosMock
+        .onGet("/api/farmer/forcurrentuser", { params: { gameId: 1 } })
+        .reply(200, { ...defaultFarmer, totalWealth: 123 });
+      fireEvent.click(screen.getByTestId(`${action}-cow-button`));
+      if (action === "sell") {
+        await submitSell();
+      } else {
+        fireEvent.click(await screen.findByTestId("buy-sell-cow-modal-submit"));
+      }
+      expect(
+        await screen.findByText("Total cows in herds: 3"),
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Total Wealth: \$123.00/),
+      ).toBeInTheDocument();
+    },
+  );
+
+  test("refreshes herd health while the page stays open", async () => {
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        renderPage();
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByText("You have no herds yet.")).toBeInTheDocument();
+      axiosMock
+        .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+        .reply(200, [{ id: 5, herdNumber: 5, numCows: 3, health: 41 }]);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10000);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(screen.getByText("41.00%")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("refreshes Farm Stats and the cow picture after a background health update", async () => {
+    const farmerAt = (cowHealth) => ({
+      ...defaultFarmer,
+      cowHealth,
+      numOfCows: 3,
+      cowsBought: 3,
+      cowsSold: 0,
+      cowDeaths: 0,
+    });
+    setupDefaultMocks({
+      farmerResponse: { status: 200, body: farmerAt(100) },
+      herds: [{ id: 5, herdNumber: 1, numCows: 3, health: 100 }],
+    });
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        renderPage();
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByText("❤️ Cow Health: 100%")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("playpage-div").style.backgroundImage,
+      ).toContain("PlayPageBackground-Smiling");
+
+      // The daily health job runs while the page stays open: no buy, sell,
+      // or reload happens before the next poll.
+      axiosMock
+        .onGet("/api/farmer/forcurrentuser", { params: { gameId: 1 } })
+        .reply(200, farmerAt(10));
+      axiosMock
+        .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+        .reply(200, [{ id: 5, herdNumber: 1, numCows: 3, health: 10 }]);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10000);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+
+      expect(screen.getByText("10.00%")).toBeInTheDocument();
+      expect(screen.getByText("❤️ Cow Health: 10%")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("playpage-div").style.backgroundImage,
+      ).toContain("PlayPageBackground-Dead");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("does not keep re-requesting the farmer after it fails to load", async () => {
+    setupDefaultMocks({ farmerResponse: { status: 500, body: {} } });
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        renderPage();
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30000);
+      });
+      expect(
+        axiosMock.history.get.filter(
+          (call) => call.url === "/api/farmer/forcurrentuser",
+        ),
+      ).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("does not request or display herds for a game the user has not joined", async () => {
+    setupDefaultMocks({
+      currentUser: {
+        ...apiCurrentUserFixtures.userOnly,
+        user: { ...apiCurrentUserFixtures.userOnly.user, game: [] },
+      },
+    });
+    renderPage();
+    expect(
+      await screen.findByText("You have yet to join this game!"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("HerdList")).not.toBeInTheDocument();
+    expect(
+      axiosMock.history.get.filter(
+        (call) => call.url === "/api/herds/forcurrentuser",
+      ),
+    ).toHaveLength(0);
   });
 
   test("renders without crashing", async () => {
@@ -246,21 +524,66 @@ describe("PlayPage tests", () => {
     await waitFor(() => expect(axiosMock.history.put.length).toBe(1));
   });
 
-  test("click sell button", async () => {
+  test("click sell button opens the herd sell window and sends per-herd counts", async () => {
+    setupDefaultMocks({
+      gamePlus: {
+        ...defaultGamePlus,
+        game: { ...defaultGamePlus.game, cowPrice: 10, sellingFee: 1 },
+      },
+    });
+    axiosMock
+      .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
+      .reply(200, [{ id: 1, herdNumber: 1, numCows: 2, health: 80 }]);
     renderPage();
 
-    expect(await screen.findByTestId("sell-cow-button")).toBeInTheDocument();
+    fireEvent.click(await screen.findByTestId("sell-cow-button"));
 
-    const sellCowButton = screen.getByTestId("sell-cow-button");
-    fireEvent.click(sellCowButton);
+    expect(await screen.findByTestId("sell-herds-modal")).toBeInTheDocument();
+    expect(screen.queryByTestId("buy-sell-cow-modal")).not.toBeInTheDocument();
+    expect(screen.getByTestId("sell-herds-modal-total")).toHaveTextContent(
+      "Total sale value: $0.00",
+    );
 
-    const modalSell = await screen.findByTestId("buy-sell-cow-modal");
-    expect(modalSell).toBeInTheDocument();
-
-    const submitModalButton = screen.getByTestId("buy-sell-cow-modal-submit");
-    fireEvent.click(submitModalButton);
+    fireEvent.change(screen.getByTestId("sell-herds-modal-input-1"), {
+      target: { value: "1" },
+    });
+    // 1 cow * ($10 * 80% health - $1 selling fee)
+    expect(screen.getByTestId("sell-herds-modal-total")).toHaveTextContent(
+      "Total sale value: $7.00",
+    );
+    fireEvent.click(screen.getByTestId("sell-herds-modal-submit"));
 
     await waitFor(() => expect(axiosMock.history.put.length).toBe(1));
+    const put = axiosMock.history.put[0];
+    expect(put.url).toBe("/api/farmer/sell");
+    expect(put.params).toEqual({ gameId: 1 });
+    expect(JSON.parse(put.data)).toEqual({ 1: 1 });
+    await waitFor(() =>
+      expect(screen.queryByTestId("sell-herds-modal")).not.toBeInTheDocument(),
+    );
+  });
+
+  test("sell window closes when cancel is clicked", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByTestId("sell-cow-button"));
+    expect(await screen.findByTestId("sell-herds-modal")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("sell-herds-modal-cancel"));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("sell-herds-modal")).not.toBeInTheDocument(),
+    );
+    expect(axiosMock.history.put.length).toBe(0);
+  });
+
+  test("buy window does not show the herd sell window", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByTestId("buy-cow-button"));
+
+    expect(await screen.findByTestId("buy-sell-cow-modal")).toBeInTheDocument();
+    expect(screen.queryByTestId("sell-herds-modal")).not.toBeInTheDocument();
   });
 
   test("Make sure that both the Announcements and Welcome Farmer components show up", async () => {
@@ -274,9 +597,92 @@ describe("PlayPage tests", () => {
     renderPage();
 
     const div = screen.getByTestId("playpage-div");
-    expect(div).toHaveStyle("background-size: cover");
+    // The picture stays its normal size at the top and grass green fills the
+    // rest of the page, so a long herd list doesn't zoom the picture in.
+    expect(div.style.backgroundColor).toBe("rgb(106, 174, 118)");
+    expect(div.style.backgroundSize).toBe("100%");
+    expect(div.style.backgroundRepeat).toBe("no-repeat");
+    expect(div.style.backgroundPosition).toBe("center top");
+    expect(div.style.minHeight).toBe("100vh");
     expect(div.style.backgroundImage).toContain(
       "/src/assets/PlayPageBackground.jpg",
+    );
+  });
+
+  test.each([
+    [98, "PlayPageBackground-Smiling"],
+    [60, "PlayPageBackground-Neutral"],
+    [30, "PlayPageBackground-Frowning"],
+    [10, "PlayPageBackground-Dead"],
+  ])(
+    "Background changes with cow health (%p -> %s)",
+    async (cowHealth, expectedName) => {
+      setupDefaultMocks({
+        farmerResponse: {
+          status: 200,
+          body: { ...defaultFarmer, cowHealth, numOfCows: 1 },
+        },
+      });
+      renderPage();
+
+      await waitFor(() => {
+        expect(
+          screen.getByTestId("playpage-div").style.backgroundImage,
+        ).toContain(expectedName);
+      });
+    },
+  );
+
+  test("with herds at different health, the background follows the Farm Stats average", async () => {
+    // Herd #1 alone would be Dead and Herd #2 alone Smiling; the farm's
+    // average (shown in Farm Stats) is 60%, so the page uses Neutral.
+    setupDefaultMocks({
+      farmerResponse: {
+        status: 200,
+        body: {
+          ...defaultFarmer,
+          cowHealth: 60,
+          numOfCows: 3,
+          cowsBought: 3,
+          cowsSold: 0,
+          cowDeaths: 0,
+        },
+      },
+      herds: [
+        { id: 11, herdNumber: 1, numCows: 1, health: 20 },
+        { id: 12, herdNumber: 2, numCows: 2, health: 80 },
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByText("Herd #2")).toBeInTheDocument();
+    expect(screen.getByText("❤️ Cow Health: 60%")).toBeInTheDocument();
+    expect(screen.getByTestId("playpage-div").style.backgroundImage).toContain(
+      "PlayPageBackground-Neutral",
+    );
+  });
+
+  test("a farmer with no cows sees the page without crashing", async () => {
+    setupDefaultMocks({
+      farmerResponse: {
+        status: 200,
+        body: {
+          ...defaultFarmer,
+          cowHealth: 100,
+          numOfCows: 0,
+          cowsBought: 0,
+          cowsSold: 0,
+          cowDeaths: 0,
+        },
+      },
+    });
+    renderPage();
+
+    expect(
+      await screen.findByText("You have no herds yet."),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("playpage-div").style.backgroundImage).toContain(
+      "PlayPageBackground-Smiling",
     );
   });
 
