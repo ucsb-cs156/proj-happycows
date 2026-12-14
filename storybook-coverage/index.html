@@ -14,21 +14,22 @@ tbody tr:nth-child(even) { background: #f7f7f7; }
 code { font-size: 0.95em; }
 .ok { color: #1a7f37; }
 .missing { color: #b35900; }
+.below { color: #b30000; font-weight: bold; }
 .meta { color: #555; font-size: 0.9em; }
 </style>
 </head>
 <body>
 <h1>Storybook coverage report for ucsb-cs156/proj-happycows (main)</h1>
-<p class="meta">Generated 2026-12-03 19:16 UTC by <a href="https://github.com/ucsb-cs156/proj-happycows/actions/runs/47182923725">this GitHub Actions run</a>. A component is covered when a story with the same relative path exists under the stories directory (one-to-one mirroring convention).</p>
-<p><strong>Overall: 54 of 92 components have a story (58.7%). Missing: 38.</strong></p>
+<p class="meta">Generated 2026-12-14 20:47 UTC by <a href="https://github.com/ucsb-cs156/proj-happycows/actions/runs/49389002128">this GitHub Actions run</a>. A component is covered when a story with the same relative path exists under the stories directory (one-to-one mirroring convention).</p>
+<p><strong>Overall: 62 of 96 components have a story (64.6%). Missing: 34.</strong></p>
 <table>
 <thead><tr><th>Directory</th><th>Covered</th><th>Missing</th><th>Coverage</th></tr></thead>
 <tbody>
-<tr><td><code>frontend/src/main/components</code></td><td class="num">37</td><td class="num">27</td><td class="num">57.8%</td></tr>
-<tr><td><code>frontend/src/main/pages</code></td><td class="num">17</td><td class="num">11</td><td class="num">60.7%</td></tr>
+<tr><td><code>frontend/src/main/components</code></td><td class="num">45</td><td class="num">22</td><td class="num">67.2%</td></tr>
+<tr><td><code>frontend/src/main/pages</code></td><td class="num">17</td><td class="num">12</td><td class="num">58.6%</td></tr>
 </tbody></table>
 <h2>main/components</h2>
-<h3 class="missing">Missing stories (27)</h3>
+<h3 class="missing">Missing stories (22)</h3>
 <table>
 <thead><tr><th>Component</th><th>Expected story</th></tr></thead>
 <tbody>
@@ -36,11 +37,6 @@ code { font-size: 0.95em; }
 <tr><td><code>frontend/src/main/components/Courses/CourseSelectDropdown.jsx</code></td><td><code>frontend/src/stories/components/Courses/CourseSelectDropdown.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/components/Courses/SchoolSelectDropdown.jsx</code></td><td><code>frontend/src/stories/components/Courses/SchoolSelectDropdown.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/components/Dashboard/DashboardSectionCard.jsx</code></td><td><code>frontend/src/stories/components/Dashboard/DashboardSectionCard.stories.jsx</code></td></tr>
-<tr><td><code>frontend/src/main/components/Game/FarmerActivityTable.jsx</code></td><td><code>frontend/src/stories/components/Game/FarmerActivityTable.stories.jsx</code></td></tr>
-<tr><td><code>frontend/src/main/components/Game/GameSelect.jsx</code></td><td><code>frontend/src/stories/components/Game/GameSelect.stories.jsx</code></td></tr>
-<tr><td><code>frontend/src/main/components/Game/HealthStrategiesUpdateDropdown.jsx</code></td><td><code>frontend/src/stories/components/Game/HealthStrategiesUpdateDropdown.stories.jsx</code></td></tr>
-<tr><td><code>frontend/src/main/components/Game/ManageCowsModal.jsx</code></td><td><code>frontend/src/stories/components/Game/ManageCowsModal.stories.jsx</code></td></tr>
-<tr><td><code>frontend/src/main/components/Game/PagedProfitsTable.jsx</code></td><td><code>frontend/src/stories/components/Game/PagedProfitsTable.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/components/Jobs/InstructorReportSpecificGameForm.jsx</code></td><td><code>frontend/src/stories/components/Jobs/InstructorReportSpecificGameForm.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/components/Jobs/MilkCowsJobForm.jsx</code></td><td><code>frontend/src/stories/components/Jobs/MilkCowsJobForm.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/components/Jobs/RecordGameStatsForm.jsx</code></td><td><code>frontend/src/stories/components/Jobs/RecordGameStatsForm.stories.jsx</code></td></tr>
@@ -61,11 +57,12 @@ code { font-size: 0.95em; }
 <tr><td><code>frontend/src/main/components/Utils/PageSizeSelector.jsx</code></td><td><code>frontend/src/stories/components/Utils/PageSizeSelector.stories.jsx</code></td></tr>
 </tbody></table>
 <h2>main/pages</h2>
-<h3 class="missing">Missing stories (11)</h3>
+<h3 class="missing">Missing stories (12)</h3>
 <table>
 <thead><tr><th>Component</th><th>Expected story</th></tr></thead>
 <tbody>
 <tr><td><code>frontend/src/main/pages/AdminAnnouncementsPage.jsx</code></td><td><code>frontend/src/stories/pages/AdminAnnouncementsPage.stories.jsx</code></td></tr>
+<tr><td><code>frontend/src/main/pages/AdminBannedWordsPage.jsx</code></td><td><code>frontend/src/stories/pages/AdminBannedWordsPage.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/pages/AdminChatPage.jsx</code></td><td><code>frontend/src/stories/pages/AdminChatPage.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/pages/AdminEditGamePage.jsx</code></td><td><code>frontend/src/stories/pages/AdminEditGamePage.stories.jsx</code></td></tr>
 <tr><td><code>frontend/src/main/pages/AdminFarmerActivityPage.jsx</code></td><td><code>frontend/src/stories/pages/AdminFarmerActivityPage.stories.jsx</code></td></tr>
