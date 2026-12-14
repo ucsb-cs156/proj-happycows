@@ -8,6 +8,7 @@ import axios from "axios";
 import { vi } from "vitest";
 
 const mockToastWarn = vi.fn();
+const mockToastError = vi.fn();
 vi.mock("react-toastify", async (importOriginal) => {
   const originalModule = await importOriginal();
   return {
@@ -16,6 +17,7 @@ vi.mock("react-toastify", async (importOriginal) => {
     toast: {
       ...originalModule.toast,
       warn: (message) => mockToastWarn(message),
+      error: (message) => mockToastError(message),
     },
   };
 });
@@ -28,6 +30,7 @@ describe("ChatMessageCreate", () => {
 
   beforeEach(() => {
     mockToastWarn.mockClear();
+    mockToastError.mockClear();
     axiosMock.reset();
     axiosMock.resetHistory();
     axiosMock
@@ -146,6 +149,7 @@ describe("ChatMessageCreate", () => {
 
     await waitFor(() => expect(messageInput.value).toEqual(""));
     expect(mockToastWarn).not.toHaveBeenCalled();
+    expect(mockToastError).not.toHaveBeenCalled();
   });
 
   test("shows a cooldown toast when the message contained a banned word", async () => {
@@ -171,5 +175,72 @@ describe("ChatMessageCreate", () => {
     expect(mockToastWarn).toHaveBeenCalledWith(
       'Your chat message included a banned word ("darn"). You have been placed on chat cooldown for the next 300 seconds.',
     );
+  });
+  describe("send errors", () => {
+    const postUrl = "/api/chat/post?gameId=1&content=Hello%20World";
+
+    const sendHello = async () => {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ChatMessageCreate gameId={gameId} />
+        </QueryClientProvider>,
+      );
+      const messageInput = screen.getByTestId("ChatMessageCreate-Message");
+      fireEvent.change(messageInput, { target: { value: "Hello World" } });
+      fireEvent.click(screen.getByTestId("ChatMessageCreate-Send"));
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      return messageInput;
+    };
+
+    test("shows a cooldown popup with the remaining time and keeps the typed message", async () => {
+      axiosMock.onPost(postUrl).reply(403, {
+        message: "You are on a chat cooldown for 125 more seconds",
+      });
+
+      const messageInput = await sendHello();
+
+      await waitFor(() =>
+        expect(mockToastError).toHaveBeenCalledWith(
+          "You are on a chat cooldown. You can send messages again in 2 minutes 5 seconds.",
+        ),
+      );
+      expect(mockToastError).toHaveBeenCalledTimes(1);
+      expect(mockToastWarn).not.toHaveBeenCalled();
+      expect(messageInput.value).toEqual("Hello World");
+    });
+
+    test("shows the backend message for other errors and keeps the typed message", async () => {
+      axiosMock.onPost(postUrl).reply(403, {
+        message: "User is not in this game",
+      });
+
+      const messageInput = await sendHello();
+
+      await waitFor(() =>
+        expect(mockToastError).toHaveBeenCalledWith("User is not in this game"),
+      );
+      expect(mockToastError).toHaveBeenCalledTimes(1);
+      expect(messageInput.value).toEqual("Hello World");
+    });
+
+    test("shows a generic message when the error response has no message", async () => {
+      axiosMock.onPost(postUrl).reply(403);
+
+      await sendHello();
+
+      await waitFor(() =>
+        expect(mockToastError).toHaveBeenCalledWith("Unable to send message."),
+      );
+    });
+
+    test("shows a generic message on a network error with no response", async () => {
+      axiosMock.onPost(postUrl).networkError();
+
+      await sendHello();
+
+      await waitFor(() =>
+        expect(mockToastError).toHaveBeenCalledWith("Unable to send message."),
+      );
+    });
   });
 });
