@@ -3,6 +3,11 @@ import { Modal, Button, Form } from "react-bootstrap";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
+// Only a string of digits is a valid cow quantity. Number.isInteger alone
+// would accept "1e2", "1.0" and "" (all of which Number() converts to an
+// integer), and the backend cannot read those as an int.
+const isWholeNumber = (value) => /^\d+$/.test(String(value));
+
 const BuyCowsModal = ({
   number,
   setNumber,
@@ -20,6 +25,10 @@ const BuyCowsModal = ({
       toast.warn(
         "Warning: You cannot buy a fractional number of cows! Please enter a whole number.",
       );
+    } else if (value !== "" && !isWholeNumber(value)) {
+      toast.warn(
+        "Warning: You must buy a whole number of cows! Please enter digits only.",
+      );
     }
     setNumber(value);
   };
@@ -33,6 +42,10 @@ const BuyCowsModal = ({
     } else if (!Number.isInteger(Number(number))) {
       window.alert(
         "You cannot buy a fractional number of cows! Please enter a whole number.",
+      );
+    } else if (!isWholeNumber(number)) {
+      window.alert(
+        "You must buy a whole number of cows! Please enter digits only.",
       );
     } else if (Number(number) < 1) {
       toast.error("You must buy at least 1 cow.");
@@ -56,8 +69,8 @@ const BuyCowsModal = ({
 
   return (
     <Modal data-testid={"buy-cows-modal"} show={isOpen} onHide={handleClose}>
-      <Modal.Body>
-        <Form onSubmit={handleSubmit}>
+      <Form noValidate onSubmit={handleSubmit}>
+        <Modal.Body>
           <Form.Group
             data-testid={"buy-cows-modal-closeGroup"}
             style={{ display: "flex", justifyContent: "right" }}
@@ -101,27 +114,28 @@ const BuyCowsModal = ({
               ).toFixed(2)}
             </Form.Text>
           )}
-        </Form>
-      </Modal.Body>
-      <Modal.Footer
-        data-testid={"buy-cows-modal-footer"}
-        style={{ borderTop: "0px" }}
-      >
-        <Button
-          data-testid={"buy-cows-modal-cancel"}
-          variant="secondary"
-          onClick={handleClose}
+        </Modal.Body>
+        <Modal.Footer
+          data-testid={"buy-cows-modal-footer"}
+          style={{ borderTop: "0px" }}
         >
-          Cancel
-        </Button>
-        <Button
-          data-testid={"buy-cows-modal-submit"}
-          variant="primary"
-          onClick={handleSubmit}
-        >
-          Buy
-        </Button>
-      </Modal.Footer>
+          <Button
+            data-testid={"buy-cows-modal-cancel"}
+            variant="secondary"
+            type="button"
+            onClick={handleClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            data-testid={"buy-cows-modal-submit"}
+            variant="primary"
+            type="submit"
+          >
+            Buy
+          </Button>
+        </Modal.Footer>
+      </Form>
     </Modal>
   );
 };
