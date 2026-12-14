@@ -97,56 +97,61 @@ import org.springframework.transaction.annotation.Transactional;
 <span class="fc" id="L97">    return farmer;</span>
   }
 
+  /**
+   * Buys one new herd of numCows cows. The farmer and the new herd are saved
+   * in one transaction, so a farmer never pays for cows that are in no herd.
+   */
   @Operation(summary = &quot;Buy a herd of numCows cows (starting at 100 health), totalWealth updated&quot;)
   @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
   @PutMapping(&quot;/buy&quot;)
+  @Transactional
   public ResponseEntity&lt;String&gt; putFarmerByIdBuy(
           @Parameter(name=&quot;gameId&quot;) @RequestParam Long gameId,
           @Parameter(name=&quot;numCows&quot;) @RequestParam int numCows) throws NotEnoughMoneyException, InvalidNumberOfCowsException, JsonProcessingException{
 
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (numCows &lt; 1) {</span>
-<span class="fc" id="L108">          throw new InvalidNumberOfCowsException(&quot;You must buy at least 1 cow!&quot;);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (numCows &lt; 1) {</span>
+<span class="fc" id="L113">          throw new InvalidNumberOfCowsException(&quot;You must buy at least 1 cow!&quot;);</span>
         }
 
-<span class="fc" id="L111">        User u = getCurrentUser().getUser();</span>
-<span class="fc" id="L112">        Long userId = u.getId();</span>
+<span class="fc" id="L116">        User u = getCurrentUser().getUser();</span>
+<span class="fc" id="L117">        Long userId = u.getId();</span>
 
-<span class="fc" id="L114">        Game game = gameRepository.findById(gameId).orElseThrow( </span>
-<span class="fc" id="L115">          ()-&gt;new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc" id="L119">        Game game = gameRepository.findById(gameId).orElseThrow( </span>
+<span class="fc" id="L120">          ()-&gt;new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
 
-<span class="fc" id="L117">        ensureUserCanAccessCourseLinkedGame(u, game);</span>
+<span class="fc" id="L122">        ensureUserCanAccessCourseLinkedGame(u, game);</span>
 
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (game.isHidden()) {</span>
-<span class="fc" id="L120">          throw new GameHiddenException(gameId);</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (game.isHidden()) {</span>
+<span class="fc" id="L125">          throw new GameHiddenException(gameId);</span>
         }
 
-<span class="fc" id="L123">        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
-<span class="fc" id="L124">        .orElseThrow(</span>
-<span class="fc" id="L125">            () -&gt; new EntityNotFoundException(Farmer.class, &quot;gameId&quot;, gameId, &quot;userId&quot;, userId));</span>
+<span class="fc" id="L128">        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
+<span class="fc" id="L129">        .orElseThrow(</span>
+<span class="fc" id="L130">            () -&gt; new EntityNotFoundException(Farmer.class, &quot;gameId&quot;, gameId, &quot;userId&quot;, userId));</span>
 
-<span class="fc" id="L127">        double costPerCow = game.getCowPrice() + game.getPurchaseFee();</span>
-<span class="fc bfc" id="L128" title="All 2 branches covered.">        if(farmer.getTotalWealth() &gt;= (costPerCow * numCows)){</span>
-<span class="fc" id="L129">          farmer.setTotalWealth(farmer.getTotalWealth() - (costPerCow * numCows));</span>
-<span class="fc" id="L130">          farmer.setNumOfCows(farmer.getNumOfCows() + numCows);</span>
-<span class="fc" id="L131">          farmer.setCowsBought(farmer.getCowsBought() + numCows);</span>
+<span class="fc" id="L132">        double costPerCow = game.getCowPrice() + game.getPurchaseFee();</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if(farmer.getTotalWealth() &gt;= (costPerCow * numCows)){</span>
+<span class="fc" id="L134">          farmer.setTotalWealth(farmer.getTotalWealth() - (costPerCow * numCows));</span>
+<span class="fc" id="L135">          farmer.setNumOfCows(farmer.getNumOfCows() + numCows);</span>
+<span class="fc" id="L136">          farmer.setCowsBought(farmer.getCowsBought() + numCows);</span>
         }
         else{
-<span class="fc" id="L134">          throw new NotEnoughMoneyException(&quot;You need more money!&quot;);</span>
+<span class="fc" id="L139">          throw new NotEnoughMoneyException(&quot;You need more money!&quot;);</span>
         }
-<span class="fc" id="L136">        int herdNumber = herdRepository.findMaxHerdNumber(gameId, userId) + 1;</span>
-<span class="fc" id="L137">        Herd newHerd = Herd.builder().farmer(farmer).herdNumber(herdNumber).numCows(numCows).health(100).build();</span>
-<span class="fc" id="L138">        List&lt;Herd&gt; herds = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L139">        herdRepository.findByGameIdAndUserId(gameId, userId).forEach(herds::add);</span>
-<span class="fc" id="L140">        herds.add(newHerd);</span>
-<span class="fc" id="L141">        farmer.setCowHealth(averageHealth(herds));</span>
-<span class="fc" id="L142">        farmerRepository.save(farmer);</span>
-<span class="fc" id="L143">        herdRepository.save(newHerd);</span>
+<span class="fc" id="L141">        int herdNumber = herdRepository.findMaxHerdNumber(gameId, userId) + 1;</span>
+<span class="fc" id="L142">        Herd newHerd = Herd.builder().farmer(farmer).herdNumber(herdNumber).numCows(numCows).health(100).build();</span>
+<span class="fc" id="L143">        List&lt;Herd&gt; herds = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L144">        herdRepository.findByGameIdAndUserId(gameId, userId).forEach(herds::add);</span>
+<span class="fc" id="L145">        herds.add(newHerd);</span>
+<span class="fc" id="L146">        farmer.setCowHealth(averageHealth(herds));</span>
+<span class="fc" id="L147">        farmerRepository.save(farmer);</span>
+<span class="fc" id="L148">        herdRepository.save(newHerd);</span>
 
-<span class="fc" id="L145">        farmerActivityService.recordActivityIfStudentMatch(</span>
+<span class="fc" id="L150">        farmerActivityService.recordActivityIfStudentMatch(</span>
             u, game, farmer, FarmerActivity.ACTIVITY_TYPE_BUY, numCows);
 
-<span class="fc" id="L148">        String body = mapper.writeValueAsString(farmer);</span>
-<span class="fc" id="L149">        return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L153">        String body = mapper.writeValueAsString(farmer);</span>
+<span class="fc" id="L154">        return ResponseEntity.ok().body(body);</span>
     }
 
   /**
@@ -164,75 +169,75 @@ import org.springframework.transaction.annotation.Transactional;
   public ResponseEntity&lt;String&gt; putFarmerByIdSell(
           @Parameter(name=&quot;gameId&quot;) @RequestParam Long gameId,
           @RequestBody Map&lt;Long, Integer&gt; herdCounts) throws NoCowsException, InvalidNumberOfCowsException, JsonProcessingException {
-<span class="fc" id="L167">        User u = getCurrentUser().getUser();</span>
-<span class="fc" id="L168">        Long userId = u.getId();</span>
+<span class="fc" id="L172">        User u = getCurrentUser().getUser();</span>
+<span class="fc" id="L173">        Long userId = u.getId();</span>
 
-<span class="fc" id="L170">        Game game = gameRepository.findById(gameId).orElseThrow( </span>
-<span class="fc" id="L171">          ()-&gt;new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc" id="L175">        Game game = gameRepository.findById(gameId).orElseThrow( </span>
+<span class="fc" id="L176">          ()-&gt;new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
 
-<span class="fc" id="L173">        ensureUserCanAccessCourseLinkedGame(u, game);</span>
+<span class="fc" id="L178">        ensureUserCanAccessCourseLinkedGame(u, game);</span>
 
-<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (game.isHidden()) {</span>
-<span class="fc" id="L176">          throw new GameHiddenException(gameId);</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (game.isHidden()) {</span>
+<span class="fc" id="L181">          throw new GameHiddenException(gameId);</span>
         }
 
-<span class="fc" id="L179">        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
-<span class="fc" id="L180">        .orElseThrow(</span>
-<span class="fc" id="L181">            () -&gt; new EntityNotFoundException(Farmer.class, &quot;gameId&quot;, gameId, &quot;userId&quot;, userId));</span>
+<span class="fc" id="L184">        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
+<span class="fc" id="L185">        .orElseThrow(</span>
+<span class="fc" id="L186">            () -&gt; new EntityNotFoundException(Farmer.class, &quot;gameId&quot;, gameId, &quot;userId&quot;, userId));</span>
 
         // Only the current user's herds in this game can be sold from.
-<span class="fc" id="L184">        Map&lt;Long, Herd&gt; herdsById = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L185" title="All 2 branches covered.">        for (Herd herd : herdRepository.findByGameIdAndUserId(gameId, userId)) {</span>
-<span class="fc" id="L186">          herdsById.put(herd.getId(), herd);</span>
-<span class="fc" id="L187">        }</span>
+<span class="fc" id="L189">        Map&lt;Long, Herd&gt; herdsById = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        for (Herd herd : herdRepository.findByGameIdAndUserId(gameId, userId)) {</span>
+<span class="fc" id="L191">          herdsById.put(herd.getId(), herd);</span>
+<span class="fc" id="L192">        }</span>
 
         // Validate every requested count before changing anything.
-<span class="fc" id="L190">        int totalCows = 0;</span>
-<span class="fc" id="L191">        double totalValue = 0;</span>
-<span class="fc bfc" id="L192" title="All 2 branches covered.">        for (Map.Entry&lt;Long, Integer&gt; entry : herdCounts.entrySet()) {</span>
-<span class="fc" id="L193">          Herd herd = herdsById.get(entry.getKey());</span>
-<span class="fc bfc" id="L194" title="All 2 branches covered.">          if (herd == null) {</span>
-<span class="fc" id="L195">            throw new EntityNotFoundException(Herd.class, entry.getKey());</span>
+<span class="fc" id="L195">        int totalCows = 0;</span>
+<span class="fc" id="L196">        double totalValue = 0;</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (Map.Entry&lt;Long, Integer&gt; entry : herdCounts.entrySet()) {</span>
+<span class="fc" id="L198">          Herd herd = herdsById.get(entry.getKey());</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">          if (herd == null) {</span>
+<span class="fc" id="L200">            throw new EntityNotFoundException(Herd.class, entry.getKey());</span>
           }
-<span class="fc" id="L197">          Integer count = entry.getValue();</span>
-<span class="fc bfc" id="L198" title="All 4 branches covered.">          if (count == null || count &lt; 0) {</span>
-<span class="fc" id="L199">            throw new InvalidNumberOfCowsException(&quot;You cannot sell a negative number of cows!&quot;);</span>
+<span class="fc" id="L202">          Integer count = entry.getValue();</span>
+<span class="fc bfc" id="L203" title="All 4 branches covered.">          if (count == null || count &lt; 0) {</span>
+<span class="fc" id="L204">            throw new InvalidNumberOfCowsException(&quot;You cannot sell a negative number of cows!&quot;);</span>
           }
-<span class="fc bfc" id="L201" title="All 2 branches covered.">          if (count &gt; herd.getNumCows()) {</span>
-<span class="fc" id="L202">            throw new NoCowsException(&quot;You do not have enough cows in that herd to sell!&quot;);</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">          if (count &gt; herd.getNumCows()) {</span>
+<span class="fc" id="L207">            throw new NoCowsException(&quot;You do not have enough cows in that herd to sell!&quot;);</span>
           }
-<span class="fc" id="L204">          double cowValue = game.getCowPrice() * herd.getHealth() / 100</span>
-<span class="fc" id="L205">              - game.getSellingFee();</span>
-<span class="fc" id="L206">          totalCows += count;</span>
-<span class="fc" id="L207">          totalValue += cowValue * count;</span>
-<span class="fc" id="L208">        }</span>
-<span class="fc bfc" id="L209" title="All 2 branches covered.">        if (totalCows &lt; 1) {</span>
-<span class="fc" id="L210">          throw new InvalidNumberOfCowsException(&quot;You must sell at least 1 cow!&quot;);</span>
+<span class="fc" id="L209">          double cowValue = game.getCowPrice() * herd.getHealth() / 100</span>
+<span class="fc" id="L210">              - game.getSellingFee();</span>
+<span class="fc" id="L211">          totalCows += count;</span>
+<span class="fc" id="L212">          totalValue += cowValue * count;</span>
+<span class="fc" id="L213">        }</span>
+<span class="fc bfc" id="L214" title="All 2 branches covered.">        if (totalCows &lt; 1) {</span>
+<span class="fc" id="L215">          throw new InvalidNumberOfCowsException(&quot;You must sell at least 1 cow!&quot;);</span>
         }
 
-<span class="fc bfc" id="L213" title="All 2 branches covered.">        for (Map.Entry&lt;Long, Integer&gt; entry : herdCounts.entrySet()) {</span>
-<span class="fc" id="L214">          Herd herd = herdsById.get(entry.getKey());</span>
-<span class="fc" id="L215">          int remaining = herd.getNumCows() - entry.getValue();</span>
-<span class="fc bfc" id="L216" title="All 2 branches covered.">          if (remaining == 0) {</span>
-<span class="fc" id="L217">            herdRepository.delete(herd);</span>
-<span class="fc" id="L218">            herdsById.remove(herd.getId());</span>
-<span class="fc bfc" id="L219" title="All 2 branches covered.">          } else if (remaining &lt; herd.getNumCows()) {</span>
-<span class="fc" id="L220">            herd.setNumCows(remaining);</span>
-<span class="fc" id="L221">            herdRepository.save(herd);</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        for (Map.Entry&lt;Long, Integer&gt; entry : herdCounts.entrySet()) {</span>
+<span class="fc" id="L219">          Herd herd = herdsById.get(entry.getKey());</span>
+<span class="fc" id="L220">          int remaining = herd.getNumCows() - entry.getValue();</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">          if (remaining == 0) {</span>
+<span class="fc" id="L222">            herdRepository.delete(herd);</span>
+<span class="fc" id="L223">            herdsById.remove(herd.getId());</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">          } else if (remaining &lt; herd.getNumCows()) {</span>
+<span class="fc" id="L225">            herd.setNumCows(remaining);</span>
+<span class="fc" id="L226">            herdRepository.save(herd);</span>
           }
-<span class="fc" id="L223">        }</span>
+<span class="fc" id="L228">        }</span>
 
-<span class="fc" id="L225">        farmer.setTotalWealth(farmer.getTotalWealth() + totalValue);</span>
-<span class="fc" id="L226">        farmer.setNumOfCows(farmer.getNumOfCows() - totalCows);</span>
-<span class="fc" id="L227">        farmer.setCowsSold(farmer.getCowsSold() + totalCows);</span>
-<span class="fc" id="L228">        farmer.setCowHealth(averageHealth(herdsById.values()));</span>
-<span class="fc" id="L229">        farmerRepository.save(farmer);</span>
+<span class="fc" id="L230">        farmer.setTotalWealth(farmer.getTotalWealth() + totalValue);</span>
+<span class="fc" id="L231">        farmer.setNumOfCows(farmer.getNumOfCows() - totalCows);</span>
+<span class="fc" id="L232">        farmer.setCowsSold(farmer.getCowsSold() + totalCows);</span>
+<span class="fc" id="L233">        farmer.setCowHealth(averageHealth(herdsById.values()));</span>
+<span class="fc" id="L234">        farmerRepository.save(farmer);</span>
 
-<span class="fc" id="L231">        farmerActivityService.recordActivityIfStudentMatch(</span>
+<span class="fc" id="L236">        farmerActivityService.recordActivityIfStudentMatch(</span>
             u, game, farmer, FarmerActivity.ACTIVITY_TYPE_SELL, totalCows);
 
-<span class="fc" id="L234">        String body = mapper.writeValueAsString(farmer);</span>
-<span class="fc" id="L235">        return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L239">        String body = mapper.writeValueAsString(farmer);</span>
+<span class="fc" id="L240">        return ResponseEntity.ok().body(body);</span>
     }
 
     
@@ -243,13 +248,13 @@ import org.springframework.transaction.annotation.Transactional;
      * cows has health 100, matching the daily health update.
      */
     static double averageHealth(Collection&lt;Herd&gt; herds) {
-<span class="fc" id="L246">        int cows = 0;</span>
-<span class="fc" id="L247">        double totalHealth = 0;</span>
-<span class="fc bfc" id="L248" title="All 2 branches covered.">        for (Herd herd : herds) {</span>
-<span class="fc" id="L249">            cows += herd.getNumCows();</span>
-<span class="fc" id="L250">            totalHealth += herd.getHealth() * herd.getNumCows();</span>
-<span class="fc" id="L251">        }</span>
-<span class="fc bfc" id="L252" title="All 2 branches covered.">        return cows &gt; 0 ? totalHealth / cows : 100.0;</span>
+<span class="fc" id="L251">        int cows = 0;</span>
+<span class="fc" id="L252">        double totalHealth = 0;</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        for (Herd herd : herds) {</span>
+<span class="fc" id="L254">            cows += herd.getNumCows();</span>
+<span class="fc" id="L255">            totalHealth += herd.getHealth() * herd.getNumCows();</span>
+<span class="fc" id="L256">        }</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        return cows &gt; 0 ? totalHealth / cows : 100.0;</span>
     }
 
     @Operation(summary = &quot;Get all user game for a specific game&quot;)
@@ -258,36 +263,36 @@ import org.springframework.transaction.annotation.Transactional;
     public List&lt;FarmerWithStudentStatus&gt; getFarmersByGameId(
         @Parameter(name=&quot;gameId&quot;) @RequestParam Long gameId) {
 
-<span class="fc" id="L261">      Game game = gameRepository.findById(gameId)</span>
-<span class="fc" id="L262">          .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc" id="L266">      Game game = gameRepository.findById(gameId)</span>
+<span class="fc" id="L267">          .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
 
-<span class="fc" id="L264">      List&lt;FarmerWithStudentStatus&gt; result = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L265" title="All 2 branches covered.">      for (Farmer farmer : farmerRepository.findByGameId(gameId)) {</span>
-<span class="fc" id="L266">        boolean isStudent = courseAccessService</span>
-<span class="fc" id="L267">            .findMatchingStudentForCourseLinkedGame(farmer.getUser(), game)</span>
-<span class="fc" id="L268">            .isPresent();</span>
+<span class="fc" id="L269">      List&lt;FarmerWithStudentStatus&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">      for (Farmer farmer : farmerRepository.findByGameId(gameId)) {</span>
+<span class="fc" id="L271">        boolean isStudent = courseAccessService</span>
+<span class="fc" id="L272">            .findMatchingStudentForCourseLinkedGame(farmer.getUser(), game)</span>
+<span class="fc" id="L273">            .isPresent();</span>
 
-<span class="fc" id="L270">        result.add(FarmerWithStudentStatus.builder()</span>
-<span class="fc" id="L271">            .userId(farmer.getUserId())</span>
-<span class="fc" id="L272">            .gameId(farmer.getGameId())</span>
-<span class="fc" id="L273">            .username(farmer.getUsername())</span>
-<span class="fc" id="L274">            .totalWealth(farmer.getTotalWealth())</span>
-<span class="fc" id="L275">            .numOfCows(farmer.getNumOfCows())</span>
-<span class="fc" id="L276">            .cowHealth(farmer.getCowHealth())</span>
-<span class="fc" id="L277">            .cowsBought(farmer.getCowsBought())</span>
-<span class="fc" id="L278">            .cowsSold(farmer.getCowsSold())</span>
-<span class="fc" id="L279">            .cowDeaths(farmer.getCowDeaths())</span>
-<span class="fc" id="L280">            .student(isStudent)</span>
-<span class="fc" id="L281">            .build());</span>
-<span class="fc" id="L282">      }</span>
-<span class="fc" id="L283">      return result;</span>
+<span class="fc" id="L275">        result.add(FarmerWithStudentStatus.builder()</span>
+<span class="fc" id="L276">            .userId(farmer.getUserId())</span>
+<span class="fc" id="L277">            .gameId(farmer.getGameId())</span>
+<span class="fc" id="L278">            .username(farmer.getUsername())</span>
+<span class="fc" id="L279">            .totalWealth(farmer.getTotalWealth())</span>
+<span class="fc" id="L280">            .numOfCows(farmer.getNumOfCows())</span>
+<span class="fc" id="L281">            .cowHealth(farmer.getCowHealth())</span>
+<span class="fc" id="L282">            .cowsBought(farmer.getCowsBought())</span>
+<span class="fc" id="L283">            .cowsSold(farmer.getCowsSold())</span>
+<span class="fc" id="L284">            .cowDeaths(farmer.getCowDeaths())</span>
+<span class="fc" id="L285">            .student(isStudent)</span>
+<span class="fc" id="L286">            .build());</span>
+<span class="fc" id="L287">      }</span>
+<span class="fc" id="L288">      return result;</span>
   }
 
   private void ensureUserCanAccessCourseLinkedGame(User user, Game game) {
-<span class="fc bfc" id="L287" title="All 4 branches covered.">    if (game.getCourseId() != null &amp;&amp; !courseAccessService.isEligibleForGame(user, game)) {</span>
-<span class="fc" id="L288">      throw new NotEnrolledInCourseAssociatedWithGameException();</span>
+<span class="fc bfc" id="L292" title="All 4 branches covered.">    if (game.getCourseId() != null &amp;&amp; !courseAccessService.isEligibleForGame(user, game)) {</span>
+<span class="fc" id="L293">      throw new NotEnrolledInCourseAssociatedWithGameException();</span>
     }
-<span class="fc" id="L290">  }</span>
+<span class="fc" id="L295">  }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
