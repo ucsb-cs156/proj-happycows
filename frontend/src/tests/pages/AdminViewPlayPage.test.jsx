@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter, useParams } from "react-router";
 import axios from "axios";
@@ -6,6 +12,7 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import AdminViewPlayPage from "main/pages/AdminViewPlayPage";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
+import herdFixtures from "fixtures/herdFixtures";
 import { vi } from "vitest";
 
 vi.mock("react-router", async () => ({
@@ -77,6 +84,9 @@ describe("AdminViewPlayPage tests", () => {
       .reply(200, []);
     axiosMock
       .onGet("/api/announcements/current", { params: { gameId: 1 } })
+      .reply(200, []);
+    axiosMock
+      .onGet("/api/herds", { params: { gameId: 1, userId: 1 } })
       .reply(200, []);
     axiosMock.onPut("/api/farmer/sell").reply(200, farmer);
     axiosMock.onPut("/api/farmer/buy").reply(200, farmer);
@@ -427,5 +437,174 @@ describe("AdminViewPlayPage tests", () => {
       (call) => call.url === "/api/chat/get",
     );
     expect(chatGetCall.params.gameId).toBe(1);
+  });
+
+  describe("herds of the farmer being viewed", () => {
+    // A new cache for each test, so that one test's herds are never shown
+    // by another.
+    let herdsQueryClient;
+
+    const page = () => (
+      <QueryClientProvider client={herdsQueryClient}>
+        <MemoryRouter>
+          <AdminViewPlayPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const herdRequests = () =>
+      axiosMock.history.get.filter((call) => call.url === "/api/herds");
+
+    beforeEach(() => {
+      herdsQueryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+    });
+
+    test("lists the farmer's herds with their cows and health", async () => {
+      axiosMock
+        .onGet("/api/herds", { params: { gameId: 1, userId: 1 } })
+        .reply(200, herdFixtures.severalHerds);
+
+      render(page());
+
+      expect(await screen.findByText("Herd #1")).toBeInTheDocument();
+      expect(screen.getByText("Herd #2")).toBeInTheDocument();
+      expect(screen.getByText("100.00%")).toBeInTheDocument();
+      expect(screen.getByText("Total cows in herds: 10")).toBeInTheDocument();
+    });
+
+    test("asks for the herds of the farmer in the URL", async () => {
+      // distinct gameId/userId so swapped parameters are detectable
+      useParams.mockReturnValue({ userId: 42, gameId: 1 });
+      axiosMock
+        .onGet("/api/farmer", { params: { userId: 42, gameId: 1 } })
+        .reply(200, { gameId: 1, id: 1, totalWealth: 0, userId: 42 });
+      axiosMock
+        .onGet("/api/profits/all", { params: { userId: 42, gameId: 1 } })
+        .reply(200, []);
+      axiosMock
+        .onGet("/api/herds", { params: { gameId: 1, userId: 42 } })
+        .reply(200, [{ id: 8, herdNumber: 8, numCows: 4, health: 72.5 }]);
+
+      render(page());
+
+      expect(await screen.findByText("Herd #8")).toBeInTheDocument();
+      expect(herdRequests().map((call) => call.params)).toEqual([
+        { gameId: 1, userId: 42 },
+      ]);
+    });
+
+    test("shows the empty state for a farmer with no herds", async () => {
+      render(page());
+
+      expect(
+        await screen.findByText("You have no herds yet."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Total cows in herds: 0")).toBeInTheDocument();
+    });
+
+    test("shows a loading state until the herd request completes", async () => {
+      let respond;
+      axiosMock.onGet("/api/herds", { params: { gameId: 1, userId: 1 } }).reply(
+        () =>
+          new Promise((resolve) => {
+            respond = resolve;
+          }),
+      );
+
+      render(page());
+
+      expect(await screen.findByText("Loading herds...")).toBeInTheDocument();
+      expect(
+        screen.queryByText("You have no herds yet."),
+      ).not.toBeInTheDocument();
+      await waitFor(() => expect(respond).toBeTypeOf("function"));
+      await act(async () => {
+        respond([200, []]);
+      });
+      expect(
+        await screen.findByText("You have no herds yet."),
+      ).toBeInTheDocument();
+    });
+
+    test("can retry a failed herd request", async () => {
+      // If the page did not turn retries off for herds, the failed request
+      // below would be sent three times, not once.
+      herdsQueryClient.setDefaultOptions({
+        queries: { retry: 2, retryDelay: 0 },
+      });
+      axiosMock
+        .onGet("/api/herds", { params: { gameId: 1, userId: 1 } })
+        .reply(500, {});
+
+      render(page());
+
+      expect(
+        await screen.findByText("Unable to load your herds."),
+      ).toBeInTheDocument();
+      expect(herdRequests()).toHaveLength(1);
+
+      axiosMock
+        .onGet("/api/herds", { params: { gameId: 1, userId: 1 } })
+        .reply(200, [{ id: 9, herdNumber: 9, numCows: 2, health: 80 }]);
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+      expect(await screen.findByText("Herd #9")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Unable to load your herds."),
+      ).not.toBeInTheDocument();
+    });
+
+    test("keeps different farmers' herds in separate caches", async () => {
+      const firstFarmersHerds = [
+        { id: 8, herdNumber: 8, numCows: 4, health: 72 },
+      ];
+      const secondFarmersHerds = [
+        { id: 9, herdNumber: 9, numCows: 6, health: 88 },
+      ];
+      axiosMock
+        .onGet("/api/herds", { params: { gameId: 1, userId: 1 } })
+        .reply(200, firstFarmersHerds);
+      const view = render(page());
+      expect(await screen.findByText("Herd #8")).toBeInTheDocument();
+
+      useParams.mockReturnValue({ userId: 42, gameId: 1 });
+      axiosMock
+        .onGet("/api/profits/all", { params: { userId: 42, gameId: 1 } })
+        .reply(200, []);
+      axiosMock
+        .onGet("/api/herds", { params: { gameId: 1, userId: 42 } })
+        .reply(200, secondFarmersHerds);
+      view.rerender(page());
+
+      expect(await screen.findByText("Herd #9")).toBeInTheDocument();
+      expect(screen.queryByText("Herd #8")).not.toBeInTheDocument();
+      expect(screen.getByText("Total cows in herds: 6")).toBeInTheDocument();
+      expect(
+        herdsQueryClient
+          .getQueryCache()
+          .getAll()
+          .map((query) => query.state.data),
+      ).toEqual(
+        expect.arrayContaining([firstFarmersHerds, secondFarmersHerds]),
+      );
+    });
+
+    test("does not ask for herds, or show the herd list, when the farmer cannot be loaded", async () => {
+      axiosMock
+        .onGet("/api/farmer", { params: { userId: 1, gameId: 1 } })
+        .reply(404, {});
+
+      render(page());
+
+      await waitFor(() =>
+        expect(herdsQueryClient.getQueryState("/api/farmer")?.status).toBe(
+          "error",
+        ),
+      );
+      expect(screen.queryByTestId("HerdList")).not.toBeInTheDocument();
+      expect(herdRequests()).toHaveLength(0);
+    });
   });
 });

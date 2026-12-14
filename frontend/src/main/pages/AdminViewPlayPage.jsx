@@ -5,6 +5,7 @@ import { Card, Container, CardGroup, Button } from "react-bootstrap";
 import GameOverview from "main/components/Game/GameOverview";
 import GamePlay from "main/components/Game/GamePlay";
 import FarmStats from "main/components/Game/FarmStats";
+import HerdList from "main/components/Game/HerdList";
 import ManageCows from "main/components/Game/ManageCows";
 import Profits from "main/components/Game/Profits";
 import { useBackend } from "main/utils/useBackend";
@@ -27,6 +28,29 @@ const AdminViewPlayPage = () => {
   });
 
   // Stryker restore all
+
+  // The herds of the farmer being viewed (not the admin's own herds). They
+  // are only requested once that farmer has loaded, so a farmer who does not
+  // exist gives one error message, not two.
+  const {
+    data: herds,
+    isLoading: herdsLoading,
+    isError: herdsError,
+    refetch: refetchHerds,
+  } = useBackend(
+    [`/api/herds?gameId=${gameId}&userId=${userId}`],
+    {
+      // Stryker disable next-line StringLiteral: Axios treats an empty method as GET too.
+      method: "GET",
+      url: "/api/herds",
+      params: { gameId, userId },
+    },
+    undefined,
+    {
+      enabled: Boolean(farmer),
+      retry: false,
+    },
+  );
 
   // Stryker disable all
   const { data: gamePlus } = useBackend([`/api/game/plus?id=${gameId}`], {
@@ -131,6 +155,14 @@ const AdminViewPlayPage = () => {
               <FarmStats farmer={farmer} />
               <Profits farmer={farmer} profits={farmerProfits} />
             </CardGroup>
+          )}
+          {!!farmer && (
+            <HerdList
+              herds={herds}
+              isLoading={herdsLoading}
+              isError={herdsError}
+              onRetry={refetchHerds}
+            />
           )}
         </Container>
       </BasicLayout>
