@@ -97,9 +97,14 @@ public class FarmerController extends ApiController {
     return farmer;
   }
 
+  /**
+   * Buys one new herd of numCows cows. The farmer and the new herd are saved
+   * in one transaction, so a farmer never pays for cows that are in no herd.
+   */
   @Operation(summary = "Buy a herd of numCows cows (starting at 100 health), totalWealth updated")
   @PreAuthorize("hasRole('ROLE_USER')")
   @PutMapping("/buy")
+  @Transactional
   public ResponseEntity<String> putFarmerByIdBuy(
           @Parameter(name="gameId") @RequestParam Long gameId,
           @Parameter(name="numCows") @RequestParam int numCows) throws NotEnoughMoneyException, InvalidNumberOfCowsException, JsonProcessingException{
