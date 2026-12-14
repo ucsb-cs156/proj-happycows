@@ -138,7 +138,8 @@ public class FarmerController extends ApiController {
         else{
           throw new NotEnoughMoneyException("You need more money!");
         }
-        int herdNumber = herdRepository.findMaxHerdNumber(gameId, userId) + 1;
+        int herdNumber = farmer.getLastHerdNumber() + 1;
+        farmer.setLastHerdNumber(herdNumber);
         Herd newHerd = Herd.builder().farmer(farmer).herdNumber(herdNumber).numCows(numCows).health(100).build();
         List<Herd> herds = new ArrayList<>();
         herdRepository.findByGameIdAndUserId(gameId, userId).forEach(herds::add);

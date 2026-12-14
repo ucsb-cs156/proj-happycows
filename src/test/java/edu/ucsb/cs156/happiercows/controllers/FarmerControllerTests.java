@@ -161,18 +161,19 @@ public class FarmerControllerTests extends ControllerTestCase {
 
         Farmer origFarmer = getTestFarmer();
         origFarmer.setCowsBought(1);
+        // the farmer has already had herds #1 and #2 in this game
+        origFarmer.setLastHerdNumber(2);
 
         Farmer updateFarmer = getTestFarmer();
         updateFarmer.setNumOfCows(3);
         updateFarmer.setTotalWealth(300 - (testGame.getCowPrice() * 2));
         updateFarmer.setCowsBought(3);
+        updateFarmer.setLastHerdNumber(3);
 
         String expectedReturn = mapper.writeValueAsString(updateFarmer);
 
         when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        // the farmer already has herds #1 and #2 in this game
-        when(herdRepository.findMaxHerdNumber(eq(1L), eq(1L))).thenReturn(2);
 
         // act
         MvcResult response = mockMvc.perform(put("/api/farmer/buy?gameId=1&numCows=2")
@@ -197,6 +198,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         Farmer origFarmer = getTestFarmer();
         origFarmer.setNumOfCows(4);
         origFarmer.setCowHealth(40);
+        origFarmer.setLastHerdNumber(2);
         Herd herd11 = testHerd(11L, 1, 10, origFarmer);
         Herd herd12 = testHerd(12L, 3, 50, origFarmer);
 
@@ -210,6 +212,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         updatedFarmer.setTotalWealth(300 - (testGame.getCowPrice() * 2));
         updatedFarmer.setCowsBought(2);
         updatedFarmer.setCowHealth(60);
+        updatedFarmer.setLastHerdNumber(3);
 
         MvcResult response = mockMvc.perform(put("/api/farmer/buy?gameId=1&numCows=2")
                         .with(csrf()))
@@ -217,7 +220,7 @@ public class FarmerControllerTests extends ControllerTestCase {
 
         verify(farmerRepository, times(1)).save(updatedFarmer);
         verify(herdRepository, times(1)).save(
-                Herd.builder().farmer(updatedFarmer).herdNumber(1).numCows(2).health(100).build());
+                Herd.builder().farmer(updatedFarmer).herdNumber(3).numCows(2).health(100).build());
         assertEquals(mapper.writeValueAsString(updatedFarmer), response.getResponse().getContentAsString());
     }
 
@@ -268,6 +271,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         updatedFarmer.setTotalWealth(98);
         updatedFarmer.setNumOfCows(3);
         updatedFarmer.setCowsBought(2);
+        updatedFarmer.setLastHerdNumber(1);
 
         when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L)))
                 .thenReturn(Optional.of(origFarmer));
@@ -360,6 +364,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         updatedFarmer.setTotalWealth(0);
         updatedFarmer.setNumOfCows(2);
         updatedFarmer.setCowsBought(2);
+        updatedFarmer.setLastHerdNumber(1);
 
         String expectedReturn = mapper.writeValueAsString(updatedFarmer);
 
@@ -431,6 +436,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         updatedFarmer.setNumOfCows(3);
         updatedFarmer.setTotalWealth(300 - (testGame.getCowPrice() * 2));
         updatedFarmer.setCowsBought(3);
+        updatedFarmer.setLastHerdNumber(1);
 
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
         when(courseAccessService.isEligibleForGame(eq(currentUser), eq(testGame))).thenReturn(true);
