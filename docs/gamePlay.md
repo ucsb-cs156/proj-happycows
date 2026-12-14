@@ -31,10 +31,33 @@ This story of the tragedy of the commons comes up in discussions related to envi
 - Users can join commons; joining a commons is how you join a game.
 - Users can visit commons they are part of to see how their cows are doing.
     - Each user starts the game with their indvidual wealth equal to the default set in the commons
-    - Users can buy and sell cows as much as their indvidual wealth allows
-        - When cows are bought they have 100 health and this is added to the users averageCowHealth
-        - Cows are sold for user averageCowHealth * cowPrice
-    - Users cows will be milked daily and they will recieve profit based on how many cows they have and how healthy they are
+    - Users can buy and sell cows as much as their individual wealth allows (see "Herds" below)
+    - Users' cows are milked daily, and they receive a profit based on how many cows they have and how healthy the cows are
+
+## Herds
+
+A farmer's cows are kept in herds. A herd is a group of cows that share one health value, from 0 to 100. Cows are not stored one by one.
+
+### Buying
+
+- Each purchase makes one new herd, of the size the farmer chooses (at least 1 cow), with health 100.
+- The cost for each cow is the cow price plus the purchase fee. The purchase is refused if the farmer cannot afford all of the cows.
+- The play page lists the farmer's herds as "Herd #1", "Herd #2" and so on, each with its number of cows and its health.
+
+### Selling
+
+- The farmer chooses how many cows to sell from each herd.
+- Each cow sells for the cow price multiplied by its herd's health as a percentage, minus the selling fee: `cowPrice * health / 100 - sellingFee`. For example, with a cow price of $100 and a selling fee of $5, a cow from a herd at health 60 sells for $55.
+- A herd with no cows left is removed.
+
+### A farmer's totals
+
+Each farmer also has a number of cows and a cow health. Both are worked out from the farmer's herds:
+
+- Number of cows: the total over the farmer's herds.
+- Cow health: the average health of the herds, weighted by the number of cows in each. For example, 2 cows at health 100 and 3 cows at health 40 give a cow health of (2 × 100 + 3 × 40) / 5 = 64. A farmer with no cows has cow health 100.
+
+These totals are what Farm Stats, the play page background, the leaderboard and instructor reports show. The game-wide figures on the dashboard are built from them, and milking uses them.
 
 ## Strategies
 
@@ -42,22 +65,49 @@ There are different strategies that the Admin can set for updating the cow healt
 
 ## Scheduled Events
 
-At certain times during the day each active commons will fire off certain events that will help to facilite game play
+At set times each day, the app runs jobs on every game that is in progress, that is, from the start of its starting date to the end of its last date. The times below are the defaults, in Pacific time. Each can be changed with an environment variable (see `src/main/resources/application.properties`).
 
-* Every day at 4am every users cows will be milked and they will recieve a profit added to their individual total wealth
-  - individual wealth += milkPrice * (cows * cowHealth)?
-* Periodically, the health of all cows in a commons will be increased or decreased depending on if the commons cows threshold is passed
-  - for each user averageCowHeath += (.01(threshold-cows))?
-* Periodically, cows will be killed if a users averageCowHealth is less than a threshold(.3?) 
-  - for each user if cowsHealth < threshold(.3?) then 1 in 100 chance a cow in that users commons will die
+### Milking (every day at 4am)
 
-The code that governs the scheduling of these events is in the "Jobs" section of the backend code.
+Each farmer's wealth goes up by
+
+```
+number of cows × (cow health / 100) × milk price
+```
+
+using the farmer's totals. This is the same amount as adding up, for each herd, `cows × (health / 100) × milk price`.
+
+### Cow health update (midnight and noon)
+
+1. The total number of cows in the game is compared with the game's effective capacity: the larger of the carrying capacity and (capacity per user × number of farmers).
+2. If the total is over the effective capacity, the game's "above capacity" strategy is used. Otherwise its "below capacity" strategy is used.
+3. The strategy is applied to each herd separately, starting from that herd's own health. The result is kept between 0 and 100.
+
+So two herds that belong to one farmer can have different health: for example, a herd that has been through several updates over capacity, and a herd bought today.
+
+### Cow deaths (part of the cow health update)
+
+Right after a herd's health is updated:
+
+- A herd at health 0 loses all of its cows.
+- In a herd with health below 30, each cow has a 1 in 100 chance of dying.
+- A herd with no cows left is removed.
+
+The cows that died are added to the farmer's "Cow Deaths" count, and the farmer's totals are worked out again.
+
+### Game statistics (midnight, 6am, noon and 6pm)
+
+For each game, the total number of cows, the average cow health and the capacity are recorded. The charts on the dashboard are drawn from these records.
+
+The code for these jobs, and for their schedule, is in the `jobs` part of the backend code.
 
 ## Manually Triggering Events
 
-**For testing purposes, or special purpose game plan, admins can manualy trigger the scheduled events at any time**
+**For testing purposes, or for a special game plan, admins can run these jobs at any time.**
 
 This is done on the Admin Manage Jobs page.
+
+That page also has **Set Cow Health for a Specific Game**. It sets the health of every herd in one game to a value from 0 to 100. A farmer with no cows stays at cow health 100. The job does not kill cows itself: herds set to health 0 lose their cows at the next cow health update, unless the strategy raises their health first.
 
 ## Other Features
 
@@ -67,8 +117,6 @@ Try clicking on it while visiting a commons, and try out the chat feature.
 
 ## Other Notes
 
-For simplification we moved away from representing each cow indvidually in the data base. As a start we want each user to just have a cow count and a running average cow health. This adds a complication for killing cows that we resolved by having a health threshold. For each user if their average cow helath goes below the threshold then there is a random chance that a cow in that user's farm will be killed. Later on we would like to group cows with similar health so we can track cow health more accuartely and kill cows when they are low or out of health. We would also like to add a report system that will auto generate reports. 
+Cows are not stored one by one in the database. Originally each farmer had only a number of cows and one cow health, so all of a farmer's cows were equally healthy and died together. Cows are now grouped into herds (see "Herds" above), so that cows bought at different times can have different health, and so that cows can die a few at a time.
 
-Periodically, cows die if they have less than 0 health
-
-Every day at 5am each commons will create a report for the instructor with details on the current state of the game.
+Instructor reports, with each farmer's wealth, number of cows and cow health, are made by running the Instructor Report job on the Admin Manage Jobs page.
