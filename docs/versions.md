@@ -33,7 +33,7 @@ Places that name the node version in this repo:
 Docker also uses `app.frontend.nodeVersion` through the production `frontend-maven-plugin`;
 there is no separate Docker Node pin or NVM installation to update.
 
-The production plugin's `app.frontend.installDirectory` defaults to `${project.build.directory}`
+The production plugin's `frontend.installDirectory` defaults to `${project.build.directory}`
 (`target`). Docker overrides it with `/opt/frontend`, so `clean package` preserves the Node/npm
 installation prepared in the dependency layer. `cache.use` defaults to `false`: normal production
 builds install Node and run `npm ci` when needed. Set `-Dcache.use=true` only after installing
