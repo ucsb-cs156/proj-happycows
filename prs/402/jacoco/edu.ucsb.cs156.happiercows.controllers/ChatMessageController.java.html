@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatMessageController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.controllers</a> &gt; <span class="el_source">ChatMessageController.java</span></div><h1>ChatMessageController.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.controllers;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
+import edu.ucsb.cs156.happiercows.entities.ChatMessage;
+import edu.ucsb.cs156.happiercows.repositories.ChatMessageRepository;
+
+import edu.ucsb.cs156.happiercows.entities.BannedWord;
+import edu.ucsb.cs156.happiercows.entities.User;
+import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.models.ChatMessagePostResponse;
+import edu.ucsb.cs156.happiercows.repositories.BannedWordRepository;
+import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.ProfanityFilterService;
+
+import org.springframework.security.core.Authentication;
+
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.regex.Pattern;
+
+@Tag(name = &quot;Chat Message&quot;)
+@RequestMapping(&quot;/api/chat&quot;)
+@RestController
+<span class="fc" id="L41">@Slf4j</span>
+<span class="fc" id="L42">public class ChatMessageController extends ApiController{</span>
+
+    @Autowired
+    private ChatMessageRepository chatMessageRepository;
+
+    @Autowired
+    private FarmerRepository farmerRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private BannedWordRepository bannedWordRepository;
+
+    @Autowired
+    private ProfanityFilterService profanityFilterService;
+
+    @Autowired
+    ObjectMapper mapper;
+
+    // How long a user is blocked from chatting after sending a message that contains a banned word
+<span class="fc" id="L63">    static final Duration BANNED_WORD_COOLDOWN = Duration.ofMinutes(5);</span>
+
+    /**
+     * Returns the first word from the banned_words table that the content contains,
+     * or empty if it contains none.
+     * Matching is case-insensitive and whole-word only, so a banned word that
+     * appears inside a longer word (e.g. &quot;darn&quot; in &quot;darned&quot;) does not match.
+     */
+    Optional&lt;String&gt; findBannedWord(String content) {
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for (BannedWord bannedWord : bannedWordRepository.findAll()) {</span>
+<span class="fc" id="L73">            Pattern pattern = Pattern.compile(</span>
+<span class="fc" id="L74">                &quot;(?&lt;![\\p{L}\\p{N}])&quot; + Pattern.quote(bannedWord.getWord()) + &quot;(?![\\p{L}\\p{N}])&quot;,</span>
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (pattern.matcher(content).find()) {</span>
+<span class="fc" id="L77">                return Optional.of(bannedWord.getWord());</span>
+            }
+<span class="fc" id="L79">        }</span>
+<span class="fc" id="L80">        return Optional.empty();</span>
+    }
+
+    @Operation(summary = &quot;Get all chat messages&quot;, description = &quot;Get all chat messages associated with a specific game.&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_USER', 'ROLE_ADMIN')&quot;)
+    @GetMapping(&quot;/get&quot;)
+    public ResponseEntity&lt;Object&gt; getChatMessages(@Parameter(description = &quot;The id of the common&quot;) @RequestParam Long gameId,
+                                            @Parameter(name=&quot;page&quot;) @RequestParam int page,
+                                            @Parameter(name=&quot;size&quot;) @RequestParam int size) {
+        
+        // Make sure the user is part of the game and showChat is true, or user is an admin
+<span class="fc" id="L91">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!auth.getAuthorities().stream().anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;))){</span>
+<span class="fc" id="L93">            log.info(&quot;User is not an admin&quot;);</span>
+<span class="fc" id="L94">            User user = getCurrentUser().getUser();</span>
+<span class="fc" id="L95">            Long userId = user.getId();</span>
+<span class="fc" id="L96">            Optional&lt;Farmer&gt; farmerLookup = farmerRepository.findByGameIdAndUserId(gameId, userId);</span>
+
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (!farmerLookup.isPresent()) {</span>
+<span class="fc" id="L99">                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+            }
+
+<span class="fc" id="L102">            Farmer farmer = farmerLookup.get();</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            if(!farmer.getGame().isShowChat()){</span>
+<span class="fc" id="L104">                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+            }
+        }
+
+        // Return the list of non-hidden chat messages
+<span class="fc" id="L109">        Page&lt;ChatMessage&gt; messages = chatMessageRepository.findByGameId(gameId, PageRequest.of(page, size, Sort.by(&quot;timestamp&quot;).descending()));</span>
+<span class="fc" id="L110">        return ResponseEntity.ok(messages);</span>
+    }
+
+    @Operation(summary = &quot;Get all chat messages (Admins)&quot;, description = &quot;Get all chat messages associated with a specific game, even the hidden ones. Used only by admins&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @GetMapping(&quot;/admin/get&quot;)
+    public ResponseEntity&lt;Object&gt; getAllChatMessages(@Parameter(description = &quot;The id of the common&quot;) @RequestParam Long gameId,
+                                                    @Parameter(name=&quot;page&quot;) @RequestParam int page,
+                                                    @Parameter(name=&quot;size&quot;) @RequestParam int size) {
+        
+        // Return the list of chat messages
+<span class="fc" id="L121">        Page&lt;ChatMessage&gt; messages = chatMessageRepository.findAllByGameId(gameId, PageRequest.of(page, size, Sort.by(&quot;timestamp&quot;).descending()));</span>
+<span class="fc" id="L122">        return ResponseEntity.ok(messages);</span>
+    }
+
+    
+    @Operation(summary = &quot;Get hidden chat messages&quot;, description = &quot;Get all hidden chat messages associated with a specific game. Used only by admins&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @GetMapping(&quot;/admin/hidden&quot;)
+    public ResponseEntity&lt;Object&gt; getHiddenChatMessages(@Parameter(description = &quot;The id of the common&quot;) @RequestParam Long gameId,
+                                                    @Parameter(name=&quot;page&quot;) @RequestParam int page,
+                                                    @Parameter(name=&quot;size&quot;) @RequestParam int size) {
+        
+        // Return the list of hidden chat messages
+<span class="fc" id="L134">        Page&lt;ChatMessage&gt; messages = chatMessageRepository.findByGameIdAndHidden(gameId, PageRequest.of(page, size, Sort.by(&quot;timestamp&quot;).descending()));</span>
+<span class="fc" id="L135">        return ResponseEntity.ok(messages);</span>
+    }
+    
+    
+    @Operation(summary = &quot;Create a chat message&quot;, description = &quot;Create a chat message associated with a specific game&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_USER', 'ROLE_ADMIN')&quot;)
+    @PostMapping(&quot;/post&quot;)
+    public ResponseEntity&lt;Object&gt; createChatMessage(@Parameter(description = &quot;The id of the common&quot;) @RequestParam Long gameId,
+                                                    @Parameter(description = &quot;The message to be sent&quot;) @RequestParam String content) {
+        
+<span class="fc" id="L145">        User user = getCurrentUser().getUser();</span>
+<span class="fc" id="L146">        Long userId = user.getId();</span>
+
+        // Read fresh from DB so a cooldown set after login applies immediately
+<span class="fc" id="L149">        User freshUser = userRepository.findById(userId).orElse(user);</span>
+<span class="fc" id="L150">        Instant cooldownUntil = freshUser.getChatCooldownUntil();</span>
+<span class="fc bfc" id="L151" title="All 4 branches covered.">        if (cooldownUntil != null &amp;&amp; cooldownUntil.isAfter(Instant.now())) {</span>
+<span class="fc" id="L152">            long secondsLeft = Duration.between(Instant.now(), cooldownUntil).toSeconds() + 1;</span>
+<span class="fc" id="L153">            return ResponseEntity.status(HttpStatus.FORBIDDEN)</span>
+<span class="fc" id="L154">                .body(genericMessage(&quot;You are on a chat cooldown for %d more seconds&quot;.formatted(secondsLeft)));</span>
+        }
+
+        // Make sure the user is part of the game and showChat is true, or user is an admin
+<span class="fc" id="L158">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (!auth.getAuthorities().stream().anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;))){</span>
+<span class="fc" id="L160">            log.info(&quot;User is not an admin&quot;);</span>
+<span class="fc" id="L161">            Optional&lt;Farmer&gt; farmerLookup = farmerRepository.findByGameIdAndUserId(gameId, userId);</span>
+
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            if (!farmerLookup.isPresent()) {</span>
+<span class="fc" id="L164">                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+            }
+
+<span class="fc" id="L167">            Farmer farmer = farmerLookup.get();</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">            if(!farmer.getGame().isShowChat()){</span>
+<span class="fc" id="L169">                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+            }
+        }
+
+        // A banned word puts the sender on a chat cooldown; the message is still posted.
+        // Any earlier cooldown has already expired (otherwise we returned 403 above),
+        // so this can never shorten an existing cooldown.
+<span class="fc" id="L176">        Optional&lt;String&gt; bannedWord = findBannedWord(content);</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">        if (bannedWord.isPresent()) {</span>
+<span class="fc" id="L178">            freshUser.setChatCooldownUntil(Instant.now().plus(BANNED_WORD_COOLDOWN));</span>
+<span class="fc" id="L179">            userRepository.save(freshUser);</span>
+        }
+
+        // Create the chat message
+<span class="fc" id="L183">        ChatMessage chatMessage = ChatMessage.builder()</span>
+<span class="fc" id="L184">        .gameId(gameId)</span>
+<span class="fc" id="L185">        .userId(userId)</span>
+<span class="fc" id="L186">        .message(profanityFilterService.censor(content))</span>
+<span class="fc" id="L187">        .hidden(false)</span>
+<span class="fc" id="L188">        .dm(false)</span>
+<span class="fc" id="L189">        .toUserId(0)</span>
+<span class="fc" id="L190">        .build();</span>
+
+        // Save the message
+<span class="fc" id="L193">        chatMessageRepository.save(chatMessage);</span>
+
+        // Tell the sender which banned word triggered the cooldown and for how long,
+        // so the frontend can show them a notice right away.
+<span class="fc" id="L197">        ChatMessagePostResponse body = ChatMessagePostResponse.builder()</span>
+<span class="fc" id="L198">            .chatMessage(chatMessage)</span>
+<span class="fc" id="L199">            .bannedWord(bannedWord.orElse(null))</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            .cooldownSeconds(bannedWord.isPresent() ? BANNED_WORD_COOLDOWN.toSeconds() : null)</span>
+<span class="fc" id="L201">            .build();</span>
+
+<span class="fc" id="L203">        return ResponseEntity.ok(body);</span>
+    }
+
+    @Operation(summary = &quot;Delete a chat message&quot;, description = &quot;Delete a chat message associated with a specific game&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_USER', 'ROLE_ADMIN')&quot;)
+    @PutMapping(&quot;/hide&quot;)
+    public ResponseEntity&lt;Object&gt; hideChatMessage(@Parameter(description = &quot;The id of the chat message&quot;) @RequestParam Long chatMessageId) {
+
+        // Try to get the chat message
+<span class="fc" id="L212">        Optional&lt;ChatMessage&gt; chatMessageLookup = chatMessageRepository.findById(chatMessageId);</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (!chatMessageLookup.isPresent()) {</span>
+<span class="fc" id="L214">            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();</span>
+        }
+<span class="fc" id="L216">        ChatMessage chatMessage = chatMessageLookup.get();</span>
+
+<span class="fc" id="L218">        User user = getCurrentUser().getUser();</span>
+<span class="fc" id="L219">        Long userId = user.getId();</span>
+
+        // Check if the user is the author of the message
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (chatMessage.getUserId() != userId) {</span>
+            // Check if the user is an admin
+<span class="fc" id="L224">            Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            if (!auth.getAuthorities().stream().anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;))){</span>
+<span class="fc" id="L226">                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+            }
+        }
+
+        // Check if showChat is true
+<span class="fc" id="L231">        Optional&lt;Farmer&gt; farmerLookup = farmerRepository.findByGameIdAndUserId(chatMessage.getGameId(), userId);</span>
+<span class="fc" id="L232">        Farmer farmer = farmerLookup.get();</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (!farmer.getGame().isShowChat()){</span>
+            // Check if the user is an admin
+<span class="fc" id="L235">            Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">            if (!auth.getAuthorities().stream().anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;))){</span>
+<span class="fc" id="L237">                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+            }
+        }
+
+        // Hide the message
+<span class="fc" id="L242">        chatMessage.setHidden(true);</span>
+<span class="fc" id="L243">        chatMessageRepository.save(chatMessage);</span>
+
+<span class="fc" id="L245">        return ResponseEntity.ok(chatMessage);</span>
+    }
+
+    
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
