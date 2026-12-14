@@ -4,13 +4,18 @@ import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.GamePlus;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.entities.Herd;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import edu.ucsb.cs156.jobs.services.JobContextConsumer;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategy;
+import java.util.function.DoubleSupplier;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -25,84 +30,133 @@ public class UpdateCowHealthJob implements JobContextConsumer {
     private UserRepository userRepository;
     @Getter
     private GamePlusBuilderService gamePlusBuilderService;
+    @Getter
+    private HerdRepository herdRepository;
+    // Each farm is changed in a transaction of its own; see FarmLock.
+    @Getter
+    private FarmLock farmLock;
+    // Source of random numbers in [0, 1) for cow deaths; replaced in tests.
+    @Getter
+    private DoubleSupplier random;
 
     @Override
     public void accept(JobContext ctx) throws Exception {
-<span class="fc" id="L31">        ctx.log(&quot;Updating cow health...&quot;);</span>
+<span class="fc" id="L44">        ctx.log(&quot;Updating cow health...&quot;);</span>
 
 
-<span class="fc" id="L34">        Iterable&lt;Game&gt; allGame = gameRepository.findAll();</span>
-<span class="fc" id="L35">        Iterable&lt;GamePlus&gt; allGamePlus = gamePlusBuilderService.convertToGamePlus(allGame);</span>
+<span class="fc" id="L47">        Iterable&lt;Game&gt; allGame = gameRepository.findAll();</span>
+<span class="fc" id="L48">        Iterable&lt;GamePlus&gt; allGamePlus = gamePlusBuilderService.convertToGamePlus(allGame);</span>
 
-<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (GamePlus gamePlus : allGamePlus) {</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (GamePlus gamePlus : allGamePlus) {</span>
 
 
-<span class="fc" id="L40">            Game game = gamePlus.getGame();</span>
+<span class="fc" id="L53">            Game game = gamePlus.getGame();</span>
 
-<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (!GameGate.shouldProcess(game, gameRepository, ctx)) {</span>
-<span class="fc" id="L43">                continue;</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">            if (!GameGate.shouldProcess(game, gameRepository, ctx)) {</span>
+<span class="fc" id="L56">                continue;</span>
             }
 
-<span class="fc" id="L46">            runUpdateJobInGame(game, gamePlus, gamePlusBuilderService, gameRepository, farmerRepository, ctx);</span>
+<span class="fc" id="L59">            runUpdateJobInGame(game, gamePlus, gamePlusBuilderService, gameRepository, farmerRepository, herdRepository, farmLock, random, ctx);</span>
 
-<span class="fc" id="L48">        }</span>
+<span class="fc" id="L61">        }</span>
 
-<span class="fc" id="L50">        ctx.log(&quot;Cow health has been updated!&quot;);</span>
-<span class="fc" id="L51">    }</span>
+<span class="fc" id="L63">        ctx.log(&quot;Cow health has been updated!&quot;);</span>
+<span class="fc" id="L64">    }</span>
+
+    // Cows in a herd below this health may die (see docs/gamePlay.md).
+    public static final double DEATH_HEALTH_THRESHOLD = 30.0;
+    // Chance that each cow in a herd below the threshold dies during one update.
+    public static final double DEATH_CHANCE_PER_COW = 0.01;
 
     // exposed for testing
     public static double calculateNewCowHealthUsingStrategy(
             CowHealthUpdateStrategy strategy,
             GamePlus gamePlus,
-            Farmer farmer,
+            double cowHealth,
             int totalCows
     ) {
-<span class="fc" id="L60">        var health = strategy.calculateNewCowHealth(gamePlus, farmer, totalCows);</span>
-<span class="fc" id="L61">        return Math.max(0, Math.min(health, 100));</span>
+<span class="fc" id="L78">        var health = strategy.calculateNewCowHealth(gamePlus, cowHealth, totalCows);</span>
+<span class="fc" id="L79">        return Math.max(0, Math.min(health, 100));</span>
     }
 
-    public static void calculateCowDeaths(Farmer farmer, JobContext ctx) {
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (farmer.getCowHealth() == 0.0) {</span>
-<span class="fc" id="L66">            farmer.setCowDeaths(farmer.getCowDeaths() + farmer.getNumOfCows());</span>
-<span class="fc" id="L67">            farmer.setNumOfCows(0);</span>
-<span class="fc" id="L68">            farmer.setCowHealth(100.0);</span>
-
-<span class="fc" id="L70">            ctx.log(&quot; &quot; + farmer.getCowDeaths() + &quot; cows for this user died.&quot; );</span>
-        }
-<span class="fc" id="L72">    }</span>
-
-    public static void runUpdateJobInGame(Game game, GamePlus gamePlus, GamePlusBuilderService gamePlusBuilderService, GameRepository gameRepository, FarmerRepository farmerRepository, JobContext ctx){
-<span class="fc" id="L75">        ctx.log(&quot;Game &quot; + game.getName() + &quot;, degradationRate: &quot; + game.getDegradationRate() + &quot;, effectiveCapacity: &quot; + gamePlus.getEffectiveCapacity());</span>
-
-<span class="fc" id="L77">            int numUsers = gameRepository.getNumUsers(game.getId()).orElseThrow(() -&gt; new RuntimeException(&quot;Error calling getNumUsers(&quot; + game.getId() + &quot;)&quot;));</span>
-
-<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (numUsers==0) {</span>
-<span class="fc" id="L80">                ctx.log(&quot;No users in this game, skipping&quot;);</span>
-<span class="fc" id="L81">                return;</span>
+    /**
+     * Removes the cows that die in this herd during one update, and returns how
+     * many died. A herd at 0 health loses all of its cows. A herd below
+     * DEATH_HEALTH_THRESHOLD loses each cow with chance DEATH_CHANCE_PER_COW,
+     * using random (a source of numbers in [0, 1)) so tests can control it.
+     */
+    public static int calculateCowDeaths(Herd herd, DoubleSupplier random) {
+<span class="fc" id="L89">        int deaths = 0;</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (herd.getHealth() == 0.0) {</span>
+<span class="fc" id="L91">            deaths = herd.getNumCows();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        } else if (herd.getHealth() &lt; DEATH_HEALTH_THRESHOLD) {</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">            for (int i = 0; i &lt; herd.getNumCows(); i++) {</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                if (random.getAsDouble() &lt; DEATH_CHANCE_PER_COW) {</span>
+<span class="fc" id="L95">                    deaths++;</span>
+                }
             }
+        }
+<span class="fc" id="L99">        herd.setNumCows(herd.getNumCows() - deaths);</span>
+<span class="fc" id="L100">        return deaths;</span>
+    }
 
-<span class="fc" id="L84">            int carryingCapacity = gamePlus.getEffectiveCapacity();</span>
-<span class="fc" id="L85">            Iterable&lt;Farmer&gt; allFarmer = farmerRepository.findByGameId(game.getId());</span>
+    public static void runUpdateJobInGame(Game game, GamePlus gamePlus, GamePlusBuilderService gamePlusBuilderService,
+            GameRepository gameRepository, FarmerRepository farmerRepository, HerdRepository herdRepository,
+            FarmLock farmLock, DoubleSupplier random, JobContext ctx) {
+<span class="fc" id="L106">        ctx.log(&quot;Game &quot; + game.getName() + &quot;, degradationRate: &quot; + game.getDegradationRate() + &quot;, effectiveCapacity: &quot; + gamePlus.getEffectiveCapacity());</span>
 
-<span class="fc" id="L87">            Integer totalCows = gameRepository.getNumCows(game.getId()).orElseThrow(() -&gt; new RuntimeException(&quot;Error calling getNumCows(&quot; + game.getId() + &quot;)&quot;));</span>
+<span class="fc" id="L108">        int numUsers = gameRepository.getNumUsers(game.getId()).orElseThrow(() -&gt; new RuntimeException(&quot;Error calling getNumUsers(&quot; + game.getId() + &quot;)&quot;));</span>
 
-<span class="fc bfc" id="L89" title="All 2 branches covered.">            var isAboveCapacity = totalCows &gt; carryingCapacity;</span>
-<span class="fc bfc" id="L90" title="All 2 branches covered.">            var cowHealthUpdateStrategy = isAboveCapacity ? game.getAboveCapacityHealthUpdateStrategy() : game.getBelowCapacityHealthUpdateStrategy();</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (numUsers == 0) {</span>
+<span class="fc" id="L111">            ctx.log(&quot;No users in this game, skipping&quot;);</span>
+<span class="fc" id="L112">            return;</span>
+        }
 
-<span class="fc bfc" id="L92" title="All 2 branches covered.">            for (Farmer farmer : allFarmer) {</span>
-<span class="fc" id="L93">                User user = farmer.getUser();</span>
+<span class="fc" id="L115">        int carryingCapacity = gamePlus.getEffectiveCapacity();</span>
+<span class="fc" id="L116">        Iterable&lt;Farmer&gt; allFarmer = farmerRepository.findByGameId(game.getId());</span>
 
-<span class="fc" id="L95">                var newCowHealth = calculateNewCowHealthUsingStrategy(cowHealthUpdateStrategy, gamePlusBuilderService.toGamePlus(game), farmer, totalCows);</span>
-<span class="fc" id="L96">                ctx.log(&quot;User: &quot; + user.getFullName() + &quot;, numCows: &quot; + farmer.getNumOfCows() + &quot;, cowHealth: &quot; + farmer.getCowHealth());</span>
+<span class="fc" id="L118">        Integer totalCows = gameRepository.getNumCows(game.getId()).orElseThrow(() -&gt; new RuntimeException(&quot;Error calling getNumCows(&quot; + game.getId() + &quot;)&quot;));</span>
 
-<span class="fc" id="L98">                double oldHealth = farmer.getCowHealth();</span>
-<span class="fc" id="L99">                farmer.setCowHealth(newCowHealth);</span>
-<span class="fc" id="L100">                calculateCowDeaths(farmer, ctx);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        var isAboveCapacity = totalCows &gt; carryingCapacity;</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        var cowHealthUpdateStrategy = isAboveCapacity ? game.getAboveCapacityHealthUpdateStrategy() : game.getBelowCapacityHealthUpdateStrategy();</span>
+<span class="fc" id="L122">        GamePlus currentGamePlus = gamePlusBuilderService.toGamePlus(game);</span>
 
-<span class="fc" id="L102">                ctx.log(&quot; old cow health: &quot; + oldHealth + &quot;, new cow health: &quot; + farmer.getCowHealth());</span>
-<span class="fc" id="L103">                farmerRepository.save(farmer);</span>
-<span class="fc" id="L104">            }</span>
+        // The farmers were listed a moment ago, and may have bought or sold
+        // cows since. Each one is read again, locked, and changed in a
+        // transaction of its own, so that their purchase or sale is kept.
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        for (Farmer listedFarmer : allFarmer) {</span>
+<span class="fc" id="L128">            farmLock.withLockedFarmer(listedFarmer, farmer -&gt; {</span>
+<span class="fc" id="L129">                User user = farmer.getUser();</span>
+<span class="fc" id="L130">                ctx.log(&quot;User: &quot; + user.getFullName() + &quot;, numCows: &quot; + farmer.getNumOfCows() + &quot;, cowHealth: &quot; + farmer.getCowHealth());</span>
 
-<span class="fc" id="L106">    }</span>
+<span class="fc" id="L132">                int survivingCows = 0;</span>
+<span class="fc" id="L133">                double totalHealth = 0;</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                for (Herd herd : herdRepository.findByGameIdAndUserId(game.getId(), farmer.getUserId())) {</span>
+<span class="fc" id="L135">                    double oldHealth = herd.getHealth();</span>
+<span class="fc" id="L136">                    herd.setHealth(calculateNewCowHealthUsingStrategy(cowHealthUpdateStrategy, currentGamePlus, oldHealth, totalCows));</span>
+<span class="fc" id="L137">                    int deaths = calculateCowDeaths(herd, random);</span>
+<span class="fc" id="L138">                    farmer.setCowDeaths(farmer.getCowDeaths() + deaths);</span>
+<span class="fc" id="L139">                    ctx.log(&quot; Herd #&quot; + herd.getHerdNumber() + &quot;: old health: &quot; + oldHealth + &quot;, new health: &quot; + herd.getHealth()</span>
+<span class="fc" id="L140">                            + &quot;, cows died: &quot; + deaths + &quot;, cows left: &quot; + herd.getNumCows());</span>
+
+<span class="fc bfc" id="L142" title="All 2 branches covered.">                    if (herd.getNumCows() == 0) {</span>
+<span class="fc" id="L143">                        herdRepository.delete(herd);</span>
+                    } else {
+<span class="fc" id="L145">                        herdRepository.save(herd);</span>
+<span class="fc" id="L146">                        survivingCows += herd.getNumCows();</span>
+<span class="fc" id="L147">                        totalHealth += herd.getHealth() * herd.getNumCows();</span>
+                    }
+<span class="fc" id="L149">                }</span>
+
+                // Keep the farmer's totals in step with their herds: total cows and
+                // average health weighted by cow count (100 when they have no cows,
+                // the health a newly bought herd starts at).
+<span class="fc" id="L154">                farmer.setNumOfCows(survivingCows);</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">                farmer.setCowHealth(survivingCows &gt; 0 ? totalHealth / survivingCows : 100.0);</span>
+<span class="fc" id="L156">                ctx.log(&quot; new numCows: &quot; + farmer.getNumOfCows() + &quot;, new cowHealth: &quot; + farmer.getCowHealth());</span>
+<span class="fc" id="L157">                farmerRepository.save(farmer);</span>
+<span class="fc" id="L158">            });</span>
+<span class="fc" id="L159">        }</span>
+<span class="fc" id="L160">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

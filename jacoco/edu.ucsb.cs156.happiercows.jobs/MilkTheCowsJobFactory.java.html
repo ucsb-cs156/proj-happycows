@@ -7,10 +7,11 @@ import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 
 @Service
-<span class="fc" id="L13">public class MilkTheCowsJobFactory {</span>
+<span class="fc" id="L14">public class MilkTheCowsJobFactory {</span>
 
     @Autowired
     private GameRepository gameRepository;
@@ -24,12 +25,16 @@ import edu.ucsb.cs156.jobs.services.JobContextConsumer;
     @Autowired
     private ProfitRepository profitRepository;
 
+    @Autowired
+    private FarmLock farmLock;
+
     public JobContextConsumer create() {
-<span class="fc" id="L28">        return new MilkTheCowsJob(</span>
+<span class="fc" id="L32">        return new MilkTheCowsJob(</span>
                 gameRepository,
                 farmerRepository,
                 userRepository,
-                profitRepository);
+                profitRepository,
+                farmLock);
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

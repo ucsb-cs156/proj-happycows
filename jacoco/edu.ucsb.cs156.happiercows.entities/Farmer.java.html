@@ -44,23 +44,30 @@ public class Farmer {
 
     private int cowDeaths;
 
+    // The number given to this farmer's most recent herd (3 for &quot;Herd #3&quot;).
+    // The next herd they buy gets this plus one, so a number is never used
+    // twice, even after the herd that had it has been sold or has died. It is
+    // 0 for a farmer who has never had a herd.
+    @JsonIgnore
+    private int lastHerdNumber;
+
     // userID and gameId are used by the frontend
     @JsonInclude
     public long getUserId() {
-<span class="fc" id="L50">      return user.getId();</span>
+<span class="fc" id="L57">      return user.getId();</span>
     }
 
     @JsonInclude
     public long getGameId() {
-<span class="fc" id="L55">        return game.getId();</span>
+<span class="fc" id="L62">        return game.getId();</span>
     }
 
     public void setId(FarmerKey id) {
-<span class="fc" id="L59">        this.id = id;</span>
-<span class="fc" id="L60">    }</span>
+<span class="fc" id="L66">        this.id = id;</span>
+<span class="fc" id="L67">    }</span>
     
     public FarmerKey getId() {
-<span class="fc" id="L63">        return this.id;</span>
+<span class="fc" id="L70">        return this.id;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
