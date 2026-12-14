@@ -172,7 +172,7 @@ public class FarmerControllerTests extends ControllerTestCase {
 
         String expectedReturn = mapper.writeValueAsString(updateFarmer);
 
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
 
         // act
@@ -181,7 +181,7 @@ public class FarmerControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk()).andReturn();
 
         // assert
-        verify(farmerRepository, times(1)).findByGameIdAndUserId(eq(1L), eq(1L));
+        verify(farmerRepository, times(1)).findByGameIdAndUserIdForUpdate(eq(1L), eq(1L));
         verify(farmerRepository, times(1)).save(updateFarmer);
         verify(herdRepository, times(1)).save(
                 Herd.builder().farmer(updateFarmer).herdNumber(3).numCows(2).health(100).build());
@@ -202,7 +202,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         Herd herd11 = testHerd(11L, 1, 10, origFarmer);
         Herd herd12 = testHerd(12L, 3, 50, origFarmer);
 
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(List.of(herd11, herd12));
 
@@ -273,7 +273,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         updatedFarmer.setCowsBought(2);
         updatedFarmer.setLastHerdNumber(1);
 
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L)))
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L)))
                 .thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
 
@@ -368,7 +368,7 @@ public class FarmerControllerTests extends ControllerTestCase {
 
         String expectedReturn = mapper.writeValueAsString(updatedFarmer);
 
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
 
         // act
@@ -377,7 +377,7 @@ public class FarmerControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk()).andReturn();
 
         // assert
-        verify(farmerRepository, times(1)).findByGameIdAndUserId(eq(1L), eq(1L));
+        verify(farmerRepository, times(1)).findByGameIdAndUserIdForUpdate(eq(1L), eq(1L));
         verify(farmerRepository, times(1)).save(updatedFarmer);
         String responseString = response.getResponse().getContentAsString();
         assertEquals(expectedReturn, responseString);
@@ -387,7 +387,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     @Test
     public void test_buyCow_for_user_not_in_game() throws Exception {
         when(gameRepository.findById(234L)).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.empty());
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.empty());
         // act
         MvcResult response = mockMvc.perform(put("/api/farmer/buy?gameId=234&numCows=2")
                         .with(csrf()))
@@ -415,7 +415,7 @@ public class FarmerControllerTests extends ControllerTestCase {
                 .andExpect(status().isForbidden()).andReturn();
 
         verify(courseAccessService, times(1)).isEligibleForGame(eq(currentUser), eq(testGame));
-        verify(farmerRepository, times(0)).findByGameIdAndUserId(anyLong(), anyLong());
+        verify(farmerRepository, times(0)).findByGameIdAndUserIdForUpdate(anyLong(), anyLong());
 
         String expectedString = "{\"message\":\"Not enrolled in course associated with game\",\"type\":\"NotEnrolledInCourseAssociatedWithGameException\"}";
         Map<String, Object> expectedJson = mapper.readValue(expectedString, Map.class);
@@ -440,7 +440,7 @@ public class FarmerControllerTests extends ControllerTestCase {
 
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
         when(courseAccessService.isEligibleForGame(eq(currentUser), eq(testGame))).thenReturn(true);
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
 
         MvcResult response = mockMvc.perform(put("/api/farmer/buy?gameId=1&numCows=2")
                         .with(csrf()))
@@ -458,7 +458,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     @Test
     public void test_buyCow_game_does_not_exist() throws Exception {
         when(gameRepository.findById(234L)).thenReturn(Optional.empty());
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(getTestFarmer()));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(getTestFarmer()));
 
         // act
         MvcResult response = mockMvc.perform(put("/api/farmer/buy?gameId=234&numCows=3")
@@ -481,7 +481,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         Farmer origFarmer = getTestFarmer();
         origFarmer.setTotalWealth(5);
 
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
 
         // act
@@ -508,7 +508,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         origFarmer.setCowsBought(1);
         origFarmer.setTotalWealth(100);
 
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
 
         // act
@@ -616,7 +616,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         testGame.setHidden(true);
         Farmer origFarmer = getTestFarmer();
 
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
 
         // act
@@ -670,7 +670,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         Herd herd12 = testHerd(12L, 7, 50, origFarmer);
 
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(List.of(herd11, herd12));
 
         // herd 11: 3 cows * (10 * 100% - 1) = 27; herd 12: 2 cows * (10 * 50% - 1) = 8
@@ -701,7 +701,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         Herd herd12 = testHerd(12L, 7, 100, origFarmer);
 
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(List.of(herd11, herd12));
 
         Farmer updatedFarmer = getTestFarmer();
@@ -726,7 +726,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         Herd herd12 = testHerd(12L, 7, 100, origFarmer);
 
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(List.of(herd11, herd12));
 
         // herd 11 is valid, but herd 12 only has 7 cows, so nothing should change
@@ -741,7 +741,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     public void test_sellCows_negative_count_rejected() throws Exception {
         Farmer origFarmer = getTestFarmer();
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L)))
                 .thenReturn(List.of(testHerd(11L, 3, 100, origFarmer)));
 
@@ -756,7 +756,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     public void test_sellCows_missing_count_rejected() throws Exception {
         Farmer origFarmer = getTestFarmer();
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L)))
                 .thenReturn(List.of(testHerd(11L, 3, 100, origFarmer)));
 
@@ -771,7 +771,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     public void test_sellCows_zero_total_rejected() throws Exception {
         Farmer origFarmer = getTestFarmer();
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L)))
                 .thenReturn(List.of(testHerd(11L, 3, 100, origFarmer)));
 
@@ -785,7 +785,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     @Test
     public void test_sellCows_empty_request_rejected() throws Exception {
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(getTestFarmer()));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(getTestFarmer()));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(List.of());
 
         MvcResult response = performSell("1", "{}", 400);
@@ -799,7 +799,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     public void test_sellCows_herd_not_owned_by_user_rejected() throws Exception {
         Farmer origFarmer = getTestFarmer();
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         // herd 99 belongs to someone else, so it is not among the current user's herds
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L)))
                 .thenReturn(List.of(testHerd(11L, 3, 100, origFarmer)));
@@ -814,7 +814,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     @Test
     public void test_sellCows_for_user_not_in_game() throws Exception {
         when(gameRepository.findById(234L)).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.empty());
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.empty());
 
         MvcResult response = performSell("234", "{\"11\": 1}", 404);
 
@@ -838,7 +838,7 @@ public class FarmerControllerTests extends ControllerTestCase {
     public void test_sellCows_hidden_game() throws Exception {
         testGame.setHidden(true);
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(getTestFarmer()));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(getTestFarmer()));
 
         MvcResult response = performSell("1", "{\"11\": 1}", 400);
 
@@ -858,7 +858,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         MvcResult response = performSell("1", "{\"11\": 1}", 403);
 
         verify(courseAccessService, times(1)).isEligibleForGame(eq(currentUser), eq(testGame));
-        verify(farmerRepository, times(0)).findByGameIdAndUserId(anyLong(), anyLong());
+        verify(farmerRepository, times(0)).findByGameIdAndUserIdForUpdate(anyLong(), anyLong());
         assertErrorResponse(response, "Not enrolled in course associated with game",
                 "NotEnrolledInCourseAssociatedWithGameException");
         verifyNothingSaved();
@@ -877,7 +877,7 @@ public class FarmerControllerTests extends ControllerTestCase {
 
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
         when(courseAccessService.isEligibleForGame(eq(currentUser), eq(testGame))).thenReturn(true);
-        when(farmerRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
+        when(farmerRepository.findByGameIdAndUserIdForUpdate(eq(1L), eq(1L))).thenReturn(Optional.of(origFarmer));
         when(herdRepository.findByGameIdAndUserId(eq(1L), eq(1L))).thenReturn(List.of(herd11));
 
         Farmer updatedFarmer = getTestFarmer();

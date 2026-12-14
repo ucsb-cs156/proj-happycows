@@ -100,6 +100,8 @@ public class FarmerController extends ApiController {
   /**
    * Buys one new herd of numCows cows. The farmer and the new herd are saved
    * in one transaction, so a farmer never pays for cows that are in no herd.
+   * The farmer's row is locked for that transaction, so two requests that
+   * change the same farm take turns.
    */
   @Operation(summary = "Buy a herd of numCows cows (starting at 100 health), totalWealth updated")
   @PreAuthorize("hasRole('ROLE_USER')")
@@ -125,7 +127,9 @@ public class FarmerController extends ApiController {
           throw new GameHiddenException(gameId);
         }
 
-        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
+        // Locked until this request's transaction ends, so that another
+        // purchase or sale by the same farmer waits for this one.
+        Farmer farmer = farmerRepository.findByGameIdAndUserIdForUpdate(gameId, userId)
         .orElseThrow(
             () -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
 
@@ -161,7 +165,8 @@ public class FarmerController extends ApiController {
    * must belong to the current user in this game, and each count must be
    * between 0 and the number of cows in that herd. Each cow sells for the cow
    * price times its herd's health (as a percentage), minus the selling fee.
-   * Herds that reach 0 cows are removed.
+   * Herds that reach 0 cows are removed. The farmer's row is locked for the
+   * transaction, as in buying.
    */
   @Operation(summary = "Sell cows from specific herds, totalWealth updated")
   @PreAuthorize("hasRole('ROLE_USER')")
@@ -182,7 +187,9 @@ public class FarmerController extends ApiController {
           throw new GameHiddenException(gameId);
         }
 
-        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
+        // Locked until this request's transaction ends, so that another
+        // purchase or sale by the same farmer waits for this one.
+        Farmer farmer = farmerRepository.findByGameIdAndUserIdForUpdate(gameId, userId)
         .orElseThrow(
             () -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
 
