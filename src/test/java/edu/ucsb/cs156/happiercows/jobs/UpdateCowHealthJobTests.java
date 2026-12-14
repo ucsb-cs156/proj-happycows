@@ -15,6 +15,7 @@ import edu.ucsb.cs156.jobs.services.JobContext;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategy;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.same;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration
@@ -96,6 +98,10 @@ public class UpdateCowHealthJobTests extends JobTestCase {
 
         private final Herd herd = herd(1, 1, 10.0);
 
+        // Stands in for the per-farm lock: runs the change on the farmer it is
+        // given, with no transaction.
+        private FarmLock farmLock = (farmer, change) -> change.accept(farmer);
+
         private final Job job = Job.builder().build();
         private final JobContext ctx = new JobContext(null, job);
 
@@ -123,7 +129,7 @@ public class UpdateCowHealthJobTests extends JobTestCase {
 
         private void runUpdateCowHealthJob() throws Exception {
                 var updateCowHealthJob = new UpdateCowHealthJob(gameRepository, farmerRepository,
-                                userRepository, gamePlusBuilderService, herdRepository, random);
+                                userRepository, gamePlusBuilderService, herdRepository, farmLock, random);
                 updateCowHealthJob.accept(ctx);
         }
 
@@ -460,10 +466,32 @@ public class UpdateCowHealthJobTests extends JobTestCase {
         @Test
         void getters_return_values_from_constructor() {
                 var job = new UpdateCowHealthJob(gameRepository, farmerRepository,
-                                userRepository, gamePlusBuilderService, herdRepository, random);
+                                userRepository, gamePlusBuilderService, herdRepository, farmLock, random);
 
                 assertSame(gamePlusBuilderService, job.getGamePlusBuilderService());
                 assertSame(herdRepository, job.getHerdRepository());
                 assertSame(random, job.getRandom());
+        }
+
+
+        @Test
+        void changes_the_farmer_as_now_stored_not_the_copy_it_listed() throws Exception {
+                // The farmer has spent money since the job listed the farmers,
+                // and their totals do not yet match their one herd.
+                Farmer stored = Farmer.builder().user(user).game(game).totalWealth(20).numOfCows(0).cowHealth(100.0)
+                                .build();
+                farmLock = (listed, change) -> {
+                        assertSame(farmer, listed);
+                        change.accept(stored);
+                };
+
+                setupUpdateCowHealthTestOnGame(1, 1);
+                runUpdateCowHealthJob();
+
+                assertEquals(1, stored.getNumOfCows());
+                assertEquals(10.0, stored.getCowHealth());
+                assertEquals(20.0, stored.getTotalWealth());
+                verify(farmerRepository).save(same(stored));
+                verify(farmerRepository, never()).save(same(farmer));
         }
 }

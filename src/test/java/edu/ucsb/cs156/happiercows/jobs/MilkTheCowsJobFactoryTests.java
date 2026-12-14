@@ -14,10 +14,14 @@ import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 
 @RestClientTest(MilkTheCowsJobFactory.class)
 
 public class MilkTheCowsJobFactoryTests extends JobTestCase {
+
+    @MockBean
+    FarmLock farmLock;
 
     @MockBean
     GameRepository gameRepository;
@@ -45,6 +49,7 @@ public class MilkTheCowsJobFactoryTests extends JobTestCase {
         assertEquals(farmerRepository,milkTheCowsJob.getFarmerRepository());
         assertEquals(userRepository,milkTheCowsJob.getUserRepository());
         assertEquals(profitRepository,milkTheCowsJob.getProfitRepository());
+        assertEquals(farmLock,milkTheCowsJob.getFarmLock());
 
     }
 }

@@ -9,6 +9,7 @@ import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import lombok.AllArgsConstructor;
@@ -33,6 +34,9 @@ public class SetCowHealthJob implements JobContextConsumer {
     private UserRepository userRepository;
     @Getter
     private HerdRepository herdRepository;
+    // Each farm is changed in a transaction of its own; see FarmLock.
+    @Getter
+    private FarmLock farmLock;
 
     @Override
     public void accept(JobContext ctx) throws Exception {
@@ -49,26 +53,31 @@ public class SetCowHealthJob implements JobContextConsumer {
 
             Iterable<Farmer> allFarmer = farmerRepository.findByGameId(game.get().getId());
 
-            for (Farmer farmer : allFarmer) {
-                User user = farmer.getUser();
-                ctx.log("User: " + user.getFullName() + ", numCows: " + farmer.getNumOfCows() + ", cowHealth: " + farmer.getCowHealth());
+            // The farmers were listed a moment ago, and may have bought or
+            // sold cows since. Each one is read again, locked, and changed in
+            // a transaction of its own, so that their purchase or sale is kept.
+            for (Farmer listedFarmer : allFarmer) {
+                farmLock.withLockedFarmer(listedFarmer, farmer -> {
+                    User user = farmer.getUser();
+                    ctx.log("User: " + user.getFullName() + ", numCows: " + farmer.getNumOfCows() + ", cowHealth: " + farmer.getCowHealth());
 
-                boolean hasHerds = false;
-                for (Herd herd : herdRepository.findByGameIdAndUserId(game.get().getId(), farmer.getUserId())) {
-                    hasHerds = true;
-                    ctx.log(" Herd #" + herd.getHerdNumber() + ": old health: " + herd.getHealth() + ", new health: " + newCowHealth);
-                    herd.setHealth(newCowHealth);
-                    herdRepository.save(herd);
-                }
+                    boolean hasHerds = false;
+                    for (Herd herd : herdRepository.findByGameIdAndUserId(game.get().getId(), farmer.getUserId())) {
+                        hasHerds = true;
+                        ctx.log(" Herd #" + herd.getHerdNumber() + ": old health: " + herd.getHealth() + ", new health: " + newCowHealth);
+                        herd.setHealth(newCowHealth);
+                        herdRepository.save(herd);
+                    }
 
-                // The farmer's cow health is the average over their herds, so
-                // it is the new health when they have any. A farmer with no
-                // cows stays at 100 (the health a newly bought herd starts
-                // at), as in UpdateCowHealthJob and when buying and selling.
-                double newFarmerHealth = hasHerds ? newCowHealth : EMPTY_FARM_HEALTH;
-                ctx.log(" old cow health: " + farmer.getCowHealth() + ", new cow health: " + newFarmerHealth);
-                farmer.setCowHealth(newFarmerHealth);
-                farmerRepository.save(farmer);
+                    // The farmer's cow health is the average over their herds, so
+                    // it is the new health when they have any. A farmer with no
+                    // cows stays at 100 (the health a newly bought herd starts
+                    // at), as in UpdateCowHealthJob and when buying and selling.
+                    double newFarmerHealth = hasHerds ? newCowHealth : EMPTY_FARM_HEALTH;
+                    ctx.log(" old cow health: " + farmer.getCowHealth() + ", new cow health: " + newFarmerHealth);
+                    farmer.setCowHealth(newFarmerHealth);
+                    farmerRepository.save(farmer);
+                });
             }
 
             ctx.log("Cow health has been set!");

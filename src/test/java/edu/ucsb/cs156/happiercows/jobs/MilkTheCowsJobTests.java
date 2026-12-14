@@ -11,6 +11,7 @@ import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,10 +29,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration
 public class MilkTheCowsJobTests extends JobTestCase {
+    // Stands in for the per-farm lock: runs the change on the farmer it is
+    // given, with no transaction.
+    private final FarmLock farmLock = (farmer, change) -> change.accept(farmer);
+
     @Mock
     GameRepository gameRepository;
 
@@ -74,7 +82,7 @@ public class MilkTheCowsJobTests extends JobTestCase {
 
         // Act
         MilkTheCowsJob milkTheCowsJob = new MilkTheCowsJob(gameRepository, farmerRepository,
-                userRepository, profitRepository);
+                userRepository, profitRepository, farmLock);
 
         milkTheCowsJob.accept(ctx);
 
@@ -111,7 +119,7 @@ public class MilkTheCowsJobTests extends JobTestCase {
 
         // Act
         MilkTheCowsJob MilkTheCowsJob = new MilkTheCowsJob(gameRepository, farmerRepository,
-                userRepository, profitRepository);
+                userRepository, profitRepository, farmLock);
         MilkTheCowsJob.accept(ctx);
 
         // Assert
@@ -149,7 +157,7 @@ public class MilkTheCowsJobTests extends JobTestCase {
 
         // Act
         MilkTheCowsJob milkTheCowsJob = new MilkTheCowsJob(gameRepository, farmerRepository,
-                userRepository, profitRepository);
+                userRepository, profitRepository, farmLock);
         milkTheCowsJob.accept(ctx);
 
         // Assert
@@ -217,5 +225,33 @@ public class MilkTheCowsJobTests extends JobTestCase {
         assertTrue(
                 Duration.between(expectedPacificNow, profitCaptor.getValue().getTimestamp()).abs()
                         .compareTo(Duration.ofSeconds(10)) < 0);
+    }
+
+
+    @Test
+    void milks_the_farmer_as_now_stored_not_the_copy_it_listed() throws Exception {
+        JobContext ctx = new JobContext(null, Job.builder().build());
+
+        // The farmer has bought 4 cows for $40 since the job listed the farmers.
+        Farmer listed = Farmer.builder().user(user).game(testGame).totalWealth(300).numOfCows(1).cowHealth(100)
+                .build();
+        Farmer stored = Farmer.builder().user(user).game(testGame).totalWealth(260).numOfCows(5).cowHealth(100)
+                .build();
+        FarmLock storedFarmerLock = (farmer, change) -> {
+            assertSame(listed, farmer);
+            change.accept(stored);
+        };
+
+        when(gameRepository.findAll()).thenReturn(Arrays.asList(testGame));
+        when(farmerRepository.findByGameId(testGame.getId())).thenReturn(Arrays.asList(listed));
+
+        new MilkTheCowsJob(gameRepository, farmerRepository, userRepository, profitRepository, storedFarmerLock)
+                .accept(ctx);
+
+        // 5 cows at 100 health, with milk at $2
+        assertEquals(270.0, stored.getTotalWealth());
+        verify(farmerRepository).save(same(stored));
+        assertEquals(300.0, listed.getTotalWealth());
+        verify(farmerRepository, never()).save(same(listed));
     }
 }

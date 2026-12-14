@@ -10,6 +10,7 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.entities.Herd;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,10 +28,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.same;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration
 public class SetCowHealthJobTests extends JobTestCase {
+    // Stands in for the per-farm lock: runs the change on the farmer it is
+    // given, with no transaction.
+    private final FarmLock farmLock = (farmer, change) -> change.accept(farmer);
+
     @Mock
     GameRepository gameRepository;
 
@@ -76,7 +83,7 @@ public class SetCowHealthJobTests extends JobTestCase {
 
         // Act
         SetCowHealthJob setCowHealthJob = new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository,
-                userRepository, herdRepository);
+                userRepository, herdRepository, farmLock);
         setCowHealthJob.accept(ctx);
 
         // Assert
@@ -113,7 +120,7 @@ public class SetCowHealthJobTests extends JobTestCase {
 
         // Act
         SetCowHealthJob setCowHealthJob = new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository,
-                userRepository, herdRepository);
+                userRepository, herdRepository, farmLock);
         setCowHealthJob.accept(ctx);
 
         // Assert
@@ -158,7 +165,7 @@ public class SetCowHealthJobTests extends JobTestCase {
 
         // Act
         SetCowHealthJob setCowHealthJob = new SetCowHealthJob(117, 2, gameRepository, farmerRepository,
-                userRepository, herdRepository);
+                userRepository, herdRepository, farmLock);
         setCowHealthJob.accept(ctx);
 
         // Assert
@@ -194,7 +201,7 @@ public class SetCowHealthJobTests extends JobTestCase {
         when(farmerRepository.findByGameId(117L)).thenReturn(List.of(farmer));
         when(herdRepository.findByGameIdAndUserId(117L, 1L)).thenReturn(List.of(herd1, herd2));
 
-        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository)
+        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository, farmLock)
                 .accept(ctx);
 
         assertEquals(2.0, herd1.getHealth());
@@ -235,7 +242,7 @@ public class SetCowHealthJobTests extends JobTestCase {
         when(farmerRepository.findByGameId(117L)).thenReturn(List.of(farmer));
         when(herdRepository.findByGameIdAndUserId(117L, 1L)).thenReturn(List.of());
 
-        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository)
+        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository, farmLock)
                 .accept(ctx);
 
         assertEquals(100.0, farmer.getCowHealth());
@@ -256,9 +263,38 @@ public class SetCowHealthJobTests extends JobTestCase {
         JobContext ctx = new JobContext(null, Job.builder().build());
         when(gameRepository.findById(any())).thenReturn(Optional.empty());
 
-        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository)
+        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository, farmLock)
                 .accept(ctx);
 
         verify(herdRepository, never()).save(any());
+    }
+
+
+    @Test
+    void changes_the_farmer_as_now_stored_not_the_copy_it_listed() throws Exception {
+        JobContext ctx = new JobContext(null, Job.builder().build());
+
+        // The farmer has spent money since the job listed the farmers.
+        Farmer listed = getFarmer();
+        Farmer stored = getFarmer();
+        stored.setTotalWealth(20);
+        Herd herd = Herd.builder().id(1L).farmer(stored).herdNumber(1).numCows(5).health(50).build();
+        FarmLock storedFarmerLock = (farmer, change) -> {
+            assertSame(listed, farmer);
+            change.accept(stored);
+        };
+
+        when(gameRepository.findById(117L)).thenReturn(Optional.of(testGame));
+        when(farmerRepository.findByGameId(117L)).thenReturn(List.of(listed));
+        when(herdRepository.findByGameIdAndUserId(117L, 1L)).thenReturn(List.of(herd));
+
+        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository,
+                storedFarmerLock).accept(ctx);
+
+        assertEquals(2.0, stored.getCowHealth());
+        assertEquals(20.0, stored.getTotalWealth());
+        verify(farmerRepository).save(same(stored));
+        assertEquals(50.0, listed.getCowHealth());
+        verify(farmerRepository, never()).save(same(listed));
     }
 }

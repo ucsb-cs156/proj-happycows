@@ -16,10 +16,14 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
+import edu.ucsb.cs156.happiercows.services.FarmLock;
 
 @RestClientTest(UpdateCowHealthJobFactory.class)
 
 public class UpdateCowHealthJobFactoryTests extends JobTestCase {
+
+    @MockBean
+    FarmLock farmLock;
 
     @MockBean
     GameRepository gameRepository;
@@ -50,6 +54,7 @@ public class UpdateCowHealthJobFactoryTests extends JobTestCase {
         assertEquals(farmerRepository,updateCowHealthJob.getFarmerRepository());
         assertEquals(userRepository,updateCowHealthJob.getUserRepository());
         assertEquals(herdRepository,updateCowHealthJob.getHerdRepository());
+        assertEquals(farmLock,updateCowHealthJob.getFarmLock());
         // cow deaths use real random numbers in [0, 1)
         double random = updateCowHealthJob.getRandom().getAsDouble();
         assertTrue(random >= 0.0 && random < 1.0);
