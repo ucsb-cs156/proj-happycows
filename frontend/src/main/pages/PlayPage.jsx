@@ -19,7 +19,7 @@ import {
   PLAY_PAGE_GRASS_GREEN,
 } from "main/utils/playPageBackgroundUtils";
 import ChatPanel from "main/components/Chat/ChatPanel";
-import ManageCowsModal from "main/components/Game/ManageCowsModal";
+import BuyCowsModal from "main/components/Game/BuyCowsModal";
 import SellHerdsModal from "main/components/Game/SellHerdsModal";
 
 export default function PlayPage() {
@@ -304,13 +304,12 @@ export default function PlayPage() {
               />
               <FarmStats farmer={farmer} />
               <Profits farmer={farmer} profits={farmerProfits} />
-              <ManageCowsModal
+              <BuyCowsModal
                 number={numCows}
                 setNumber={setNumCows}
                 farmer={farmer}
                 game={gamePlus.game}
                 isOpen={isModalOpen && message === "buy"}
-                message={message}
                 onClose={closeModal}
                 onBuy={onBuy}
               />
