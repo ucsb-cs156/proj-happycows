@@ -1,86 +1,47 @@
-import { useState } from "react";
-import { Button, Form, Table } from "react-bootstrap";
+import React from "react";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
+import BannedWordForm from "main/components/BannedWords/BannedWordForm";
+import BannedWordsTable from "main/components/BannedWords/BannedWordsTable";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
-
-const endpoint = "/api/admin/bannedwords/all";
+import {
+  BANNED_WORDS_QUERY_KEY,
+  onPostSuccess,
+  wordToAxiosParamsPost,
+} from "main/utils/bannedWordUtils";
 
 export default function AdminBannedWordsPage() {
-  const [word, setWord] = useState("");
-
-  const { data: bannedWords } = useBackend(
-    [endpoint],
-    { method: "GET", url: endpoint },
+  // Stryker disable all
+  const { data: words } = useBackend(
+    [BANNED_WORDS_QUERY_KEY],
+    { method: "GET", url: BANNED_WORDS_QUERY_KEY },
     [],
   );
+  // Stryker restore all
 
   const addMutation = useBackendMutation(
-    (value) => ({
-      method: "POST",
-      url: "/api/admin/bannedwords/post",
-      params: { word: value },
-    }),
-    { onSuccess: () => setWord("") },
-    [endpoint],
+    wordToAxiosParamsPost,
+    { onSuccess: onPostSuccess },
+    [BANNED_WORDS_QUERY_KEY],
   );
 
-  const deleteMutation = useBackendMutation(
-    (id) => ({
-      method: "DELETE",
-      url: "/api/admin/bannedwords",
-      params: { id },
-    }),
-    {},
-    [endpoint],
-  );
-
-  const submitWord = (event) => {
-    event.preventDefault();
-    addMutation.mutate(word);
+  // The input is cleared only when the backend accepts the word, so a
+  // rejected word (for example a duplicate) stays in the box to be edited.
+  const submitAction = (data, clearInput) => {
+    addMutation.mutate(data, { onSuccess: clearInput });
   };
 
   return (
     <BasicLayout>
-      <h2>Banned Words</h2>
-
-      <Form onSubmit={submitWord}>
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="banned-word">Word</Form.Label>
-          <Form.Control
-            id="banned-word"
-            value={word}
-            onChange={(event) => setWord(event.target.value)}
-          />
-        </Form.Group>
-        <Button type="submit" className="mb-3">
-          Add
-        </Button>
-      </Form>
-
-      <Table striped bordered>
-        <thead>
-          <tr>
-            <th>Word</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bannedWords.map((entry) => (
-            <tr key={entry.id}>
-              <td>{entry.word}</td>
-              <td>
-                <Button
-                  variant="danger"
-                  onClick={() => deleteMutation.mutate(entry.id)}
-                  aria-label={`Delete ${entry.word}`}
-                >
-                  Delete
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+      <div className="pt-2">
+        <h2>Banned Words</h2>
+        <p>
+          Words and phrases on this list are censored with asterisks in game
+          chat, and sending one puts the sender on a chat cooldown. Words are
+          saved in lowercase.
+        </p>
+        <BannedWordForm submitAction={submitAction} />
+        <BannedWordsTable words={words} />
+      </div>
     </BasicLayout>
   );
 }
