@@ -103,10 +103,10 @@ public class FarmerBuyIT {
         return herds;
     }
 
-    // A request to buy 3 cows, signed in through OAuth as the user saved in
-    // setUp. The real CurrentUserService finds the user by this email.
-    private MockHttpServletRequestBuilder buyThreeCows() {
-        return put("/api/farmer/buy?gameId=" + game.getId() + "&numCows=3")
+    // Signs a request in through OAuth as the user saved in setUp. The real
+    // CurrentUserService finds the user by this email.
+    private MockHttpServletRequestBuilder asFarmer(MockHttpServletRequestBuilder request) {
+        return request
                 .with(csrf())
                 .with(oauth2Login()
                         .authorities(new SimpleGrantedAuthority("ROLE_USER"))
@@ -114,6 +114,25 @@ public class FarmerBuyIT {
                             attributes.put("email", user.getEmail());
                             attributes.put("email_verified", true);
                         }));
+    }
+
+    private MockHttpServletRequestBuilder buy(int numCows) {
+        return asFarmer(put("/api/farmer/buy?gameId=" + game.getId() + "&numCows=" + numCows));
+    }
+
+    private MockHttpServletRequestBuilder buyThreeCows() {
+        return buy(3);
+    }
+
+    // A request to sell numCows cows from one herd.
+    private MockHttpServletRequestBuilder sell(Herd herd, int numCows) {
+        return asFarmer(put("/api/farmer/sell?gameId=" + game.getId())
+                .contentType("application/json")
+                .content("{\"" + herd.getId() + "\": " + numCows + "}"));
+    }
+
+    private List<Integer> herdNumbers() {
+        return herds().stream().map(Herd::getHerdNumber).toList();
     }
 
     @Test
@@ -131,6 +150,34 @@ public class FarmerBuyIT {
         assertEquals(1, herds.get(0).getHerdNumber());
         assertEquals(3, herds.get(0).getNumCows());
         assertEquals(100.0, herds.get(0).getHealth());
+    }
+
+    // See issue #396: a new herd used to get the highest number among the
+    // farmer's current herds plus one, so the number of a herd that was gone
+    // was given out again.
+    @Test
+    public void a_herd_number_is_not_reused_after_that_herd_is_sold() throws Exception {
+        mockMvc.perform(buy(3)).andExpect(status().isOk());
+        mockMvc.perform(buy(2)).andExpect(status().isOk());
+        assertEquals(List.of(1, 2), herdNumbers());
+
+        // Selling every cow in Herd #2 removes that herd.
+        Herd herd2 = herds().get(1);
+        mockMvc.perform(sell(herd2, 2)).andExpect(status().isOk());
+        assertEquals(List.of(1), herdNumbers());
+
+        mockMvc.perform(buy(1)).andExpect(status().isOk());
+        assertEquals(List.of(1, 3), herdNumbers());
+    }
+
+    @Test
+    public void herd_numbers_continue_after_a_farmer_has_sold_every_herd() throws Exception {
+        mockMvc.perform(buy(3)).andExpect(status().isOk());
+        mockMvc.perform(sell(herds().get(0), 3)).andExpect(status().isOk());
+        assertEquals(List.of(), herdNumbers());
+
+        mockMvc.perform(buy(1)).andExpect(status().isOk());
+        assertEquals(List.of(2), herdNumbers());
     }
 
     @Test

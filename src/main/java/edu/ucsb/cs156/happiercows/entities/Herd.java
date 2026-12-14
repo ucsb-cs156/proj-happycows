@@ -35,7 +35,9 @@ public class Herd {
     private Farmer farmer;
 
     // Shown to players as "Herd #1", "Herd #2", ... Numbered separately for
-    // each farmer in each game, starting at 1, and never changes.
+    // each farmer in each game, starting at 1. A herd's number never changes,
+    // and is not given to another herd after this one is gone (see
+    // Farmer.lastHerdNumber).
     private int herdNumber;
 
     private int numCows;

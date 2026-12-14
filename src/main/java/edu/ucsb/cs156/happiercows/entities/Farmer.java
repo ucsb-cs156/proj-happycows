@@ -44,6 +44,13 @@ public class Farmer {
 
     private int cowDeaths;
 
+    // The number given to this farmer's most recent herd (3 for "Herd #3").
+    // The next herd they buy gets this plus one, so a number is never used
+    // twice, even after the herd that had it has been sold or has died. It is
+    // 0 for a farmer who has never had a herd.
+    @JsonIgnore
+    private int lastHerdNumber;
+
     // userID and gameId are used by the frontend
     @JsonInclude
     public long getUserId() {

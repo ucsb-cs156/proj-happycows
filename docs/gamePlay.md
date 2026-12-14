@@ -42,7 +42,7 @@ A farmer's cows are kept in herds. A herd is a group of cows that share one heal
 
 - Each purchase makes one new herd, of the size the farmer chooses (at least 1 cow), with health 100.
 - The cost for each cow is the cow price plus the purchase fee. The purchase is refused if the farmer cannot afford all of the cows.
-- The play page lists the farmer's herds as "Herd #1", "Herd #2" and so on, each with its number of cows and its health.
+- The play page lists the farmer's herds as "Herd #1", "Herd #2" and so on, each with its number of cows and its health. Herds are numbered in the order the farmer bought them. A number is not used again after its herd is gone, so if Herd #2 is sold or dies out, the next herd bought is Herd #3.
 
 ### Selling
 
