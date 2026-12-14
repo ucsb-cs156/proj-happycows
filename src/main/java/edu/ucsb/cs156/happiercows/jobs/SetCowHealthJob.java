@@ -19,6 +19,9 @@ import java.util.Optional;
 @AllArgsConstructor
 public class SetCowHealthJob implements JobContextConsumer {
 
+    // The cow health of a farmer who has no cows.
+    public static final double EMPTY_FARM_HEALTH = 100.0;
+
     private long gameID;
     private double newCowHealth;
 
@@ -49,13 +52,23 @@ public class SetCowHealthJob implements JobContextConsumer {
             for (Farmer farmer : allFarmer) {
                 User user = farmer.getUser();
                 ctx.log("User: " + user.getFullName() + ", numCows: " + farmer.getNumOfCows() + ", cowHealth: " + farmer.getCowHealth());
-                ctx.log(" old cow health: " + farmer.getCowHealth() + ", new cow health: " + newCowHealth);
-                farmer.setCowHealth(newCowHealth);
-                farmerRepository.save(farmer);
+
+                boolean hasHerds = false;
                 for (Herd herd : herdRepository.findByGameIdAndUserId(game.get().getId(), farmer.getUserId())) {
+                    hasHerds = true;
+                    ctx.log(" Herd #" + herd.getHerdNumber() + ": old health: " + herd.getHealth() + ", new health: " + newCowHealth);
                     herd.setHealth(newCowHealth);
                     herdRepository.save(herd);
                 }
+
+                // The farmer's cow health is the average over their herds, so
+                // it is the new health when they have any. A farmer with no
+                // cows stays at 100 (the health a newly bought herd starts
+                // at), as in UpdateCowHealthJob and when buying and selling.
+                double newFarmerHealth = hasHerds ? newCowHealth : EMPTY_FARM_HEALTH;
+                ctx.log(" old cow health: " + farmer.getCowHealth() + ", new cow health: " + newFarmerHealth);
+                farmer.setCowHealth(newFarmerHealth);
+                farmerRepository.save(farmer);
             }
 
             ctx.log("Cow health has been set!");

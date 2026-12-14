@@ -148,19 +148,13 @@ public class SetCowHealthJobTests extends JobTestCase {
                 getFarmer()
         );
 
-        Farmer newFarmer = Farmer
-                .builder()
-                .user(user)
-                .game(testGame)
-                .totalWealth(300 - testGame.getCowPrice())
-                .numOfCows(5)
-                .cowHealth(2.0)
-                .build();
-
         when(gameRepository.findById(117L)).thenReturn(Optional.of(testGame));
         when(farmerRepository.findByGameId(testGame.getId()))
                 .thenReturn(farmerList);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        // The three farmers share one user id, so give each lookup its own herd.
+        when(herdRepository.findByGameIdAndUserId(117L, 1L)).thenAnswer(
+                invocation -> List.of(Herd.builder().herdNumber(1).numCows(5).health(50).build()));
 
         // Act
         SetCowHealthJob setCowHealthJob = new SetCowHealthJob(117, 2, gameRepository, farmerRepository,
@@ -173,15 +167,18 @@ public class SetCowHealthJobTests extends JobTestCase {
                 Setting cow health...
                 Game test game
                 User: Chris Gaucho, numCows: 5, cowHealth: 50.0
+                 Herd #1: old health: 50.0, new health: 2.0
                  old cow health: 50.0, new cow health: 2.0
                 User: Chris Gaucho, numCows: 5, cowHealth: 50.0
+                 Herd #1: old health: 50.0, new health: 2.0
                  old cow health: 50.0, new cow health: 2.0
                 User: Chris Gaucho, numCows: 5, cowHealth: 50.0
+                 Herd #1: old health: 50.0, new health: 2.0
                  old cow health: 50.0, new cow health: 2.0
                 Cow health has been set!""";
 
         assertEquals(expected, jobStarted.getLog());
-        farmerList.forEach(farmer -> assertEquals(newFarmer.getCowHealth(), farmer.getCowHealth()));
+        farmerList.forEach(farmer -> assertEquals(2.0, farmer.getCowHealth()));
     }
 
     @Test
@@ -204,6 +201,54 @@ public class SetCowHealthJobTests extends JobTestCase {
         assertEquals(2.0, herd2.getHealth());
         verify(herdRepository).save(herd1);
         verify(herdRepository).save(herd2);
+        assertEquals(2.0, farmer.getCowHealth());
+        verify(farmerRepository).save(farmer);
+
+        String expected = """
+                Setting cow health...
+                Game test game
+                User: Chris Gaucho, numCows: 5, cowHealth: 50.0
+                 Herd #1: old health: 80.0, new health: 2.0
+                 Herd #2: old health: 40.0, new health: 2.0
+                 old cow health: 50.0, new cow health: 2.0
+                Cow health has been set!""";
+        assertEquals(expected, jobStarted.getLog());
+    }
+
+    @Test
+    void farmer_with_no_herds_is_set_to_100_not_the_new_health() throws Exception {
+        Job jobStarted = Job.builder().build();
+        JobContext ctx = new JobContext(null, jobStarted);
+
+        // 42 is not a value a farmer with no cows should have; it shows that
+        // the job sets 100 and does not just leave the old value alone.
+        Farmer farmer = Farmer
+                .builder()
+                .user(user)
+                .game(testGame)
+                .totalWealth(300)
+                .numOfCows(0)
+                .cowHealth(42)
+                .build();
+
+        when(gameRepository.findById(117L)).thenReturn(Optional.of(testGame));
+        when(farmerRepository.findByGameId(117L)).thenReturn(List.of(farmer));
+        when(herdRepository.findByGameIdAndUserId(117L, 1L)).thenReturn(List.of());
+
+        new SetCowHealthJob(117L, 2.0, gameRepository, farmerRepository, userRepository, herdRepository)
+                .accept(ctx);
+
+        assertEquals(100.0, farmer.getCowHealth());
+        verify(farmerRepository).save(farmer);
+        verify(herdRepository, never()).save(any());
+
+        String expected = """
+                Setting cow health...
+                Game test game
+                User: Chris Gaucho, numCows: 0, cowHealth: 42.0
+                 old cow health: 42.0, new cow health: 100.0
+                Cow health has been set!""";
+        assertEquals(expected, jobStarted.getLog());
     }
 
     @Test
