@@ -41,7 +41,13 @@ export default function BannedWordsTable({
       Header: "Word",
       accessor: "word",
     },
-    ButtonColumn("Delete", "danger", deleteCallback, testid),
+    ButtonColumn(
+      "Delete",
+      "danger",
+      deleteCallback,
+      testid,
+      (cell) => `Delete ${cell.row.values.word}`,
+    ),
   ];
 
   return (

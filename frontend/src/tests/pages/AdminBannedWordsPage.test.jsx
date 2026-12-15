@@ -111,7 +111,7 @@ describe("AdminBannedWordsPage tests", () => {
     expect(
       screen.getByTestId(`${tableId}-cell-row-2-col-word`),
     ).toHaveTextContent("silly goose");
-    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /^Delete / })).toHaveLength(3);
   });
 
   test("shows an empty table when there are no words", async () => {
@@ -126,7 +126,7 @@ describe("AdminBannedWordsPage tests", () => {
       screen.queryByTestId(`${tableId}-cell-row-0-col-id`),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Delete" }),
+      screen.queryByRole("button", { name: /^Delete / }),
     ).not.toBeInTheDocument();
   });
 

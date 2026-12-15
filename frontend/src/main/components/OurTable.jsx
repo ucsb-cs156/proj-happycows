@@ -250,7 +250,13 @@ export default function OurTable({
 //   ButtonColumn("Delete", "danger", deleteCallback)
 // ];
 
-export function ButtonColumn(label, variant, callback, testid) {
+// Every button in the column shows the same label. To give each one its own
+// name for screen readers, pass getAriaLabel. It should have the form
+// (cell) => string
+// Example:
+//   const deleteLabel = (cell) => `Delete ${cell.row.values.name}`;
+
+export function ButtonColumn(label, variant, callback, testid, getAriaLabel) {
   const column = {
     Header: label,
     id: label,
@@ -258,6 +264,7 @@ export function ButtonColumn(label, variant, callback, testid) {
       <Button
         variant={variant}
         onClick={() => callback(cell)}
+        aria-label={getAriaLabel?.(cell)}
         data-testid={`${testid}-cell-row-${cell.row.index}-col-${cell.column.id}-button`}
       >
         {label}

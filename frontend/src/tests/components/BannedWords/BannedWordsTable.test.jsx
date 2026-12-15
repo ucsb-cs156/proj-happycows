@@ -65,6 +65,17 @@ describe("BannedWordsTable tests", () => {
     expect(screen.queryByTestId(`${testId}-Modal`)).not.toBeInTheDocument();
   });
 
+  test("each Delete button is labeled with its own word", () => {
+    renderTable(bannedWordsFixtures.threeWords);
+
+    const words = bannedWordsFixtures.threeWords.map(({ word }) => word);
+    const buttons = words.map((word) =>
+      screen.getByRole("button", { name: `Delete ${word}` }),
+    );
+    expect(buttons).toHaveLength(3);
+    buttons.forEach((button) => expect(button).toHaveTextContent(/^Delete$/));
+  });
+
   test("uses the delete helpers and invalidates the word list", () => {
     renderTable(bannedWordsFixtures.threeWords);
 

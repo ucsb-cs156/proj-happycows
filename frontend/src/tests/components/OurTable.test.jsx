@@ -119,6 +119,37 @@ describe("OurTable tests", () => {
     await waitFor(() => expect(clickMeCallback).toBeCalledTimes(1));
   });
 
+  test("buttons in a column are named by their label by default", async () => {
+    render(<OurTable columns={columns} data={threeRows} />);
+
+    const buttons = await screen.findAllByRole("button", { name: "Click" });
+    expect(buttons).toHaveLength(3);
+    buttons.forEach((button) =>
+      expect(button).not.toHaveAttribute("aria-label"),
+    );
+  });
+
+  test("getAriaLabel gives each button in a column its own name", async () => {
+    const labeledColumns = [
+      { Header: "Column 1", accessor: "col1" },
+      ButtonColumn(
+        "Click",
+        "primary",
+        clickMeCallback,
+        "testId",
+        (cell) => `Click ${cell.row.values.col1}`,
+      ),
+    ];
+    render(<OurTable columns={labeledColumns} data={threeRows} />);
+
+    for (const { col1 } of threeRows) {
+      const button = await screen.findByRole("button", {
+        name: `Click ${col1}`,
+      });
+      expect(button).toHaveTextContent(/^Click$/);
+    }
+  });
+
   test("href button appears in table with expected href", async () => {
     render(<OurTable columns={hrefColumns} data={gameRows} testid="testId" />);
 
