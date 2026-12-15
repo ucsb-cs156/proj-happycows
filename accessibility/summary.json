@@ -1,7 +1,7 @@
 {
   "total": 157,
   "passes": 78,
-  "notChecked": 2,
+  "notChecked": 0,
   "rules": [
     {
       "code": "aria-required-children",
@@ -20,8 +20,8 @@
       "criteria": [
         "1.4.3"
       ],
-      "elements": 62,
-      "stories": 35
+      "elements": 68,
+      "stories": 37
     },
     {
       "code": "label",
