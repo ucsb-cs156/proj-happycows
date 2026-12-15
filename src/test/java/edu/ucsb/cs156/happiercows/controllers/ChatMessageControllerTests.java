@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.never;
@@ -17,7 +16,6 @@ import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.testconfig.TestConfig;
 import java.time.Instant;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import edu.ucsb.cs156.happiercows.entities.BannedWord;
@@ -26,8 +24,9 @@ import org.mockito.ArgumentCaptor;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureDataJpa;
@@ -59,6 +58,8 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @WebMvcTest(controllers = ChatMessageController.class)
+// The real filter, so these tests check the censored message and the cooldown together
+@Import(ProfanityFilterService.class)
 public class ChatMessageControllerTests extends ControllerTestCase {
     
     @MockBean
@@ -73,20 +74,8 @@ public class ChatMessageControllerTests extends ControllerTestCase {
     @MockBean
     BannedWordRepository bannedWordRepository;
 
-    @MockBean
-    ProfanityFilterService profanityFilterService;
-
     @Autowired
     ObjectMapper mapper;
-
-    // Existing tests use content with no banned words, so the filter is a
-    // pass-through unless a test stubs it explicitly.
-    @BeforeEach
-    public void setUp() {
-        when(profanityFilterService.censor(anyString()))
-            .thenAnswer(invocation -> invocation.getArgument(0));
-    }
-
 
     //* */ get tests
     @WithMockUser(roles = {"USER"})
@@ -369,30 +358,6 @@ public class ChatMessageControllerTests extends ControllerTestCase {
     //* */ censoring tests
     @WithMockUser(roles = {"USER"})
     @Test
-    public void postedChatMessageContentIsSentThroughProfanityFilter() throws Exception {
-
-        // arrange
-        Long gameId = 1L;
-        Long userId = 1L;
-        String content = "Hello world!";
-
-        when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(ChatMessage.builder().build());
-
-        Farmer farmer = Farmer.builder()
-                .game(Game.builder().showChat(true).build())
-                .build();
-        when(farmerRepository.findByGameIdAndUserId(gameId, userId)).thenReturn(Optional.of(farmer));
-
-        // act
-        mockMvc.perform(post("/api/chat/post?gameId={gameId}&content={content}", gameId, content).with(csrf()))
-            .andExpect(status().isOk()).andReturn();
-
-        // assert
-        verify(profanityFilterService, times(1)).censor(content);
-    }
-
-    @WithMockUser(roles = {"USER"})
-    @Test
     public void postedChatMessageIsSavedWithCensoredContent() throws Exception {
 
         // arrange
@@ -401,7 +366,7 @@ public class ChatMessageControllerTests extends ControllerTestCase {
         String content = "What the heck";
         String censoredContent = "What the ****";
 
-        when(profanityFilterService.censor(content)).thenReturn(censoredContent);
+        stubBannedWords("heck");
         when(chatMessageRepository.save(any(ChatMessage.class)))
             .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -508,7 +473,7 @@ public class ChatMessageControllerTests extends ControllerTestCase {
 
         ArgumentCaptor<ChatMessage> message = ArgumentCaptor.forClass(ChatMessage.class);
         verify(chatMessageRepository, times(1)).save(message.capture());
-        assertEquals("well DARN it!", message.getValue().getMessage());
+        assertEquals("well **** it!", message.getValue().getMessage());
     }
 
     @WithMockUser(roles = {"USER"})
@@ -526,7 +491,7 @@ public class ChatMessageControllerTests extends ControllerTestCase {
         assertEquals("darn", json.get("bannedWord"));
         assertEquals(300, json.get("cooldownSeconds"));
         // The chat message fields are still at the top level of the response
-        assertEquals("well DARN it!", json.get("message"));
+        assertEquals("well **** it!", json.get("message"));
         assertEquals(1, json.get("gameId"));
         assertEquals(1, json.get("userId"));
     }
@@ -626,48 +591,35 @@ public class ChatMessageControllerTests extends ControllerTestCase {
         verify(userRepository, never()).save(any(User.class));
     }
 
-    //* */ findBannedWord unit tests
-    @Test
-    public void findBannedWordMatchesWholeWordsCaseInsensitively() {
-        ChatMessageController controller = new ChatMessageController();
-        org.springframework.test.util.ReflectionTestUtils.setField(controller, "bannedWordRepository", bannedWordRepository);
-        stubBannedWords("darn", "dang it");
+    // A message is censored exactly when its sender is put on a cooldown (issue #412)
+    @WithMockUser(roles = {"USER"})
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+        # banned word | message                     | posted as                   | cooldown
+        darn          | darn it                     | **** it                     | true
+        darn          | darn_it                     | darn_it                     | false
+        éclair        | ÉCLAIR                      | ******                      | true
+        darn          | darné                       | darné                       | false
+        silly goose   | what a silly   goose        | what a *****   *****        | true
+        ass           | class assignment            | class assignment            | false
+        """)
+    public void messageIsCensoredExactlyWhenSenderIsPutOnCooldown(
+            String bannedWord, String content, String postedAs, boolean cooldown) throws Exception {
+        User u = User.builder().id(1L).build();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(u));
+        stubFarmerInGameWithChat();
+        stubBannedWords(bannedWord);
 
-        assertEquals(Optional.of("darn"), controller.findBannedWord("darn"));
-        assertEquals(Optional.of("darn"), controller.findBannedWord("Oh, DaRn!"));
-        assertEquals(Optional.of("dang it"), controller.findBannedWord("well dang it."));
-        assertEquals(Optional.empty(), controller.findBannedWord("darned"));
-        assertEquals(Optional.empty(), controller.findBannedWord("undarn"));
-        assertEquals(Optional.empty(), controller.findBannedWord("darn2"));
-        assertEquals(Optional.empty(), controller.findBannedWord("hello"));
-    }
+        MvcResult response = mockMvc.perform(post("/api/chat/post?gameId={gameId}&content={content}", 1L, content).with(csrf()))
+            .andExpect(status().isOk()).andReturn();
 
-    @Test
-    public void findBannedWordIsEmptyWhenNoBannedWords() {
-        ChatMessageController controller = new ChatMessageController();
-        org.springframework.test.util.ReflectionTestUtils.setField(controller, "bannedWordRepository", bannedWordRepository);
-        when(bannedWordRepository.findAll()).thenReturn(List.of());
+        ArgumentCaptor<ChatMessage> message = ArgumentCaptor.forClass(ChatMessage.class);
+        verify(chatMessageRepository, times(1)).save(message.capture());
+        assertEquals(postedAs, message.getValue().getMessage());
 
-        assertEquals(Optional.empty(), controller.findBannedWord("darn"));
-    }
-
-    @Test
-    public void findBannedWordTreatsRegexCharactersLiterally() {
-        ChatMessageController controller = new ChatMessageController();
-        org.springframework.test.util.ReflectionTestUtils.setField(controller, "bannedWordRepository", bannedWordRepository);
-        stubBannedWords("a.b");
-
-        assertEquals(Optional.of("a.b"), controller.findBannedWord("x a.b y"));
-        assertEquals(Optional.empty(), controller.findBannedWord("x axb y"));
-    }
-
-    @Test
-    public void findBannedWordReturnsTheWordThatMatched() {
-        ChatMessageController controller = new ChatMessageController();
-        org.springframework.test.util.ReflectionTestUtils.setField(controller, "bannedWordRepository", bannedWordRepository);
-        stubBannedWords("heck", "darn");
-
-        assertEquals(Optional.of("darn"), controller.findBannedWord("oh darn"));
+        assertEquals(cooldown, u.getChatCooldownUntil() != null);
+        verify(userRepository, times(cooldown ? 1 : 0)).save(u);
+        assertEquals(cooldown, responseToJson(response).containsKey("bannedWord"));
     }
 
     //* */ hide tests

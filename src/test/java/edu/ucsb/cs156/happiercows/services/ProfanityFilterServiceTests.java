@@ -14,6 +14,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import edu.ucsb.cs156.happiercows.entities.BannedWord;
+import edu.ucsb.cs156.happiercows.models.CensorResult;
 import edu.ucsb.cs156.happiercows.repositories.BannedWordRepository;
 
 @ExtendWith(SpringExtension.class)
@@ -34,76 +35,118 @@ public class ProfanityFilterServiceTests {
         when(bannedWordRepository.findAll()).thenReturn(bannedWords);
     }
 
-    @Test
-    public void censorReturnsNullForNullMessage() {
-        assertEquals(null, profanityFilterService.censor(null));
+    private void assertCensored(String message, String expectedText, String expectedBannedWord) {
+        assertEquals(new CensorResult(expectedText, expectedBannedWord), profanityFilterService.censor(message));
+    }
+
+    private void assertUnchanged(String message) {
+        assertCensored(message, message, null);
     }
 
     @Test
-    public void censorReturnsEmptyStringForEmptyMessage() {
-        assertEquals("", profanityFilterService.censor(""));
-    }
-
-    @Test
-    public void censorReturnsMessageUnchangedWhenThereAreNoBannedWords() {
-        when(bannedWordRepository.findAll()).thenReturn(List.of());
-        assertEquals("Hello world!", profanityFilterService.censor("Hello world!"));
-    }
-
-    @Test
-    public void censorReturnsMessageUnchangedWhenNoBannedWordAppears() {
+    public void nullMessageIsUnchanged() {
         banned("heck");
-        assertEquals("Hello world!", profanityFilterService.censor("Hello world!"));
+        assertUnchanged(null);
     }
 
     @Test
-    public void censorReplacesBannedWordCaseInsensitively() {
+    public void emptyMessageIsUnchanged() {
         banned("heck");
-        assertEquals("what the ****", profanityFilterService.censor("what the heck"));
-        assertEquals("what the ****!", profanityFilterService.censor("what the HECK!"));
-        assertEquals("What the ****", profanityFilterService.censor("What the HeCk"));
+        assertUnchanged("");
     }
 
     @Test
-    public void censorReplacesEveryOccurrenceOfABannedWord() {
+    public void messageIsUnchangedWhenThereAreNoBannedWords() {
+        banned();
+        assertUnchanged("Hello world!");
+    }
+
+    @Test
+    public void messageIsUnchangedWhenNoBannedWordAppears() {
         banned("heck");
-        assertEquals("**** and more ****", profanityFilterService.censor("heck and more heck"));
+        assertUnchanged("Hello world!");
     }
 
     @Test
-    public void censorReplacesEveryBannedWordInTheDatabase() {
+    public void matchingIgnoresCase() {
+        banned("heck");
+        assertCensored("what the heck", "what the ****", "heck");
+        assertCensored("what the HECK!", "what the ****!", "heck");
+        assertCensored("What the HeCk", "What the ****", "heck");
+    }
+
+    @Test
+    public void matchingIgnoresCaseOfAccentedLetters() {
+        banned("éclair");
+        assertCensored("one ÉCLAIR, please", "one ******, please", "éclair");
+    }
+
+    @Test
+    public void everyOccurrenceIsCensored() {
+        banned("heck");
+        assertCensored("heck and more heck", "**** and more ****", "heck");
+    }
+
+    @Test
+    public void reportsTheBannedWordThatWasFound() {
         banned("heck", "darn");
-        assertEquals("**** you ****", profanityFilterService.censor("heck you darn"));
+        assertCensored("oh darn", "oh ****", "darn");
+        assertCensored("oh heck", "oh ****", "heck");
     }
 
     @Test
-    public void censorKeepsWordsAroundBannedWordIntact() {
-        banned("heck");
-        assertEquals("go **** to school", profanityFilterService.censor("go heck to school"));
+    public void everyBannedWordIsCensoredAndTheLongestIsReported() {
+        banned("darn", "golly", "heck");
+        assertCensored("heck, golly, darn", "****, *****, ****", "golly");
     }
 
     @Test
-    public void censorDoesNotMatchBannedWordInsideAnotherWord() {
+    public void bannedWordInsideALongerWordIsNotCensored() {
         banned("ass");
-        assertEquals("class is in session", profanityFilterService.censor("class is in session"));
+        assertCensored("class assignment bass ass", "class assignment bass ***", "ass");
     }
 
     @Test
-    public void censorPreservesSpacesInsideBannedPhrase() {
-        banned("darn it");
-        assertEquals("oh **** ** now", profanityFilterService.censor("oh darn it now"));
+    public void digitsAndUnderscoresCountAsPartOfAWord() {
+        banned("darn");
+        assertUnchanged("darn1 1darn darn_ _darn darn_it");
     }
 
     @Test
-    public void censorMasksLongestBannedEntryFirst() {
+    public void accentedLettersCountAsPartOfAWord() {
+        banned("darn");
+        assertUnchanged("darné édarn");
+    }
+
+    @Test
+    public void punctuationNextToAWordDoesNotPreventAMatch() {
+        banned("darn");
+        assertCensored("(darn) \"darn\" darn-darn?!", "(****) \"****\" ****-****?!", "darn");
+    }
+
+    @Test
+    public void phraseMatchesWithAnyWhitespaceAndKeepsIt() {
+        banned("silly goose");
+        assertCensored("you silly goose", "you ***** *****", "silly goose");
+        assertCensored("you silly  \t goose", "you *****  \t *****", "silly goose");
+        assertUnchanged("you sillygoose, so silly");
+    }
+
+    @Test
+    public void phraseIsMatchedBeforeAShorterWordInsideIt() {
         banned("darn", "darn it");
-        assertEquals("oh **** **", profanityFilterService.censor("oh darn it"));
+        assertCensored("oh darn it, darn", "oh **** **, ****", "darn it");
     }
 
     @Test
-    public void censorPreservesLengthOfCensoredMessage() {
-        banned("heck");
-        String message = "a heck b";
-        assertEquals(message.length(), profanityFilterService.censor(message).length());
+    public void regexCharactersInABannedWordAreMatchedLiterally() {
+        banned("d.rn", "a+b");
+        assertCensored("darn d.rn aab a+b", "darn **** aab ***", "d.rn");
+    }
+
+    @Test
+    public void dollarSignsAndBackslashesInTheMessageAreKept() {
+        banned("darn");
+        assertCensored("$1 \\ darn $0", "$1 \\ **** $0", "darn");
     }
 }

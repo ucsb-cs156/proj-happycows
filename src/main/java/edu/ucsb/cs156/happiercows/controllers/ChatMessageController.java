@@ -18,11 +18,10 @@ import org.springframework.data.domain.Sort;
 import edu.ucsb.cs156.happiercows.entities.ChatMessage;
 import edu.ucsb.cs156.happiercows.repositories.ChatMessageRepository;
 
-import edu.ucsb.cs156.happiercows.entities.BannedWord;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.models.CensorResult;
 import edu.ucsb.cs156.happiercows.models.ChatMessagePostResponse;
-import edu.ucsb.cs156.happiercows.repositories.BannedWordRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.ProfanityFilterService;
@@ -33,7 +32,6 @@ import org.springframework.security.core.Authentication;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 @Tag(name = "Chat Message")
 @RequestMapping("/api/chat")
@@ -51,9 +49,6 @@ public class ChatMessageController extends ApiController{
     private UserRepository userRepository;
 
     @Autowired
-    private BannedWordRepository bannedWordRepository;
-
-    @Autowired
     private ProfanityFilterService profanityFilterService;
 
     @Autowired
@@ -61,24 +56,6 @@ public class ChatMessageController extends ApiController{
 
     // How long a user is blocked from chatting after sending a message that contains a banned word
     static final Duration BANNED_WORD_COOLDOWN = Duration.ofMinutes(5);
-
-    /**
-     * Returns the first word from the banned_words table that the content contains,
-     * or empty if it contains none.
-     * Matching is case-insensitive and whole-word only, so a banned word that
-     * appears inside a longer word (e.g. "darn" in "darned") does not match.
-     */
-    Optional<String> findBannedWord(String content) {
-        for (BannedWord bannedWord : bannedWordRepository.findAll()) {
-            Pattern pattern = Pattern.compile(
-                "(?<![\\p{L}\\p{N}])" + Pattern.quote(bannedWord.getWord()) + "(?![\\p{L}\\p{N}])",
-                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-            if (pattern.matcher(content).find()) {
-                return Optional.of(bannedWord.getWord());
-            }
-        }
-        return Optional.empty();
-    }
 
     @Operation(summary = "Get all chat messages", description = "Get all chat messages associated with a specific game.")
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
@@ -173,8 +150,9 @@ public class ChatMessageController extends ApiController{
         // A banned word puts the sender on a chat cooldown; the message is still posted.
         // Any earlier cooldown has already expired (otherwise we returned 403 above),
         // so this can never shorten an existing cooldown.
-        Optional<String> bannedWord = findBannedWord(content);
-        if (bannedWord.isPresent()) {
+        CensorResult censorResult = profanityFilterService.censor(content);
+        String bannedWord = censorResult.getBannedWord();
+        if (bannedWord != null) {
             freshUser.setChatCooldownUntil(Instant.now().plus(BANNED_WORD_COOLDOWN));
             userRepository.save(freshUser);
         }
@@ -183,7 +161,7 @@ public class ChatMessageController extends ApiController{
         ChatMessage chatMessage = ChatMessage.builder()
         .gameId(gameId)
         .userId(userId)
-        .message(profanityFilterService.censor(content))
+        .message(censorResult.getText())
         .hidden(false)
         .dm(false)
         .toUserId(0)
@@ -196,8 +174,8 @@ public class ChatMessageController extends ApiController{
         // so the frontend can show them a notice right away.
         ChatMessagePostResponse body = ChatMessagePostResponse.builder()
             .chatMessage(chatMessage)
-            .bannedWord(bannedWord.orElse(null))
-            .cooldownSeconds(bannedWord.isPresent() ? BANNED_WORD_COOLDOWN.toSeconds() : null)
+            .bannedWord(bannedWord)
+            .cooldownSeconds(bannedWord != null ? BANNED_WORD_COOLDOWN.toSeconds() : null)
             .build();
 
         return ResponseEntity.ok(body);
