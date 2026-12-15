@@ -19,6 +19,14 @@ export const Uncontrolled = Template.bind({});
 Uncontrolled.args = {
   game: gameFixtures.oneGame[0],
   farmer: farmerFixtures.oneFarmer[0],
-  onBuy: action("onBuy"),
-  onSell: action("onSell"),
+  onBuyClick: action("onBuyClick"),
+  onSellClick: action("onSellClick"),
+};
+
+export const ReadOnly = Template.bind({});
+
+ReadOnly.args = {
+  game: gameFixtures.oneGame[0],
+  farmer: farmerFixtures.oneFarmer[0],
+  readOnly: true,
 };

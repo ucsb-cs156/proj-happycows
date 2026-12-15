@@ -9,12 +9,10 @@ import AdminFarmerActivityPage from "main/pages/AdminFarmerActivityPage";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 
+let mockParams;
 vi.mock("react-router", async () => ({
   ...(await vi.importActual("react-router")),
-  useParams: () => ({
-    gameId: "1",
-    userId: "2",
-  }),
+  useParams: () => mockParams,
 }));
 
 describe("AdminFarmerActivityPage tests", () => {
@@ -22,6 +20,7 @@ describe("AdminFarmerActivityPage tests", () => {
   const queryClient = new QueryClient();
 
   beforeEach(() => {
+    mockParams = { gameId: "1", userId: "2" };
     axiosMock.reset();
     axiosMock.resetHistory();
 
@@ -114,5 +113,25 @@ describe("AdminFarmerActivityPage tests", () => {
     expect(
       await screen.findByTestId("AdminFarmerActivityPage-title"),
     ).toHaveTextContent("Activity for farmerjoe in");
+  });
+
+  test("does not show one farmer's name on another farmer's page", async () => {
+    axiosMock
+      .onGet("/api/farmer", { params: { userId: "3", gameId: "1" } })
+      .reply(() => new Promise(() => {}));
+    const page = () => (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AdminFarmerActivityPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const view = render(page());
+    expect(await screen.findByText("farmerjoe")).toBeInTheDocument();
+
+    mockParams = { gameId: "1", userId: "3" };
+    view.rerender(page());
+
+    expect(screen.queryByText("farmerjoe")).not.toBeInTheDocument();
   });
 });

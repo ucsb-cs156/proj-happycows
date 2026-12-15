@@ -18,9 +18,13 @@ const PagedProfitsTable = () => {
   const isAdminView = userId !== undefined;
 
   const { data: page } = useBackend(
+    // The game and the farmer are part of the key, so that one farmer's profits
+    // are never shown on another farmer's page.
     [
       // Stryker disable next-line all
       isAdminView ? "/api/profits/paged" : "/api/profits/paged/gameid",
+      gameId,
+      userId,
       selectedPage,
     ],
     {
