@@ -1,3 +1,0 @@
-import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,r as i}from"./currentUserFixtures-CrUmG05_.js";import{n as a,t as o}from"./AdminGameCard-CWVlHpB5.js";import{n as s,t as c}from"./gamePlusFixtures-Dq4PDHms.js";var l,u,d,f,p;function m(){return(m=e((()=>{t(),a(),i(),s(),l=n(),u={title:`components/Game/AdminGameCard`,component:o},d=e=>(0,l.jsx)(o,{...e}),f=d.bind({}),f.args={commonItem:c.threeGamePlus[0],currentUser:r.adminUser},p=[`Default`],f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`args => {
-  return <AdminGameCard {...args} />;
-}`,...f.parameters?.docs?.source}}}})))()}m();export{f as Default,p as __namedExportsOrder,u as default};

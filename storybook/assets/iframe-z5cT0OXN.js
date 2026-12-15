@@ -1,0 +1,1 @@
+import{t as e}from"./iframe-BJsynx36.js";e();
