@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter as Router } from "react-router";
 import GameForm from "main/components/Game/GameForm";
 import { QueryClient, QueryClientProvider } from "react-query";
@@ -594,24 +600,24 @@ describe("GameForm tests", () => {
       curr.getMonth() + 4,
       curr.getDate(),
     ).toLocaleDateString("en-CA");
+    // different from the numbers the form shows before the server answers
     const defaultValuesData = {
-      name: "",
-      startingBalance: 10000,
-      cowPrice: 100,
-      milkPrice: 1,
-      degradationRate: 0.001,
-      carryingCapacity: 100,
-      startingDate: today,
-      lastDate: fourMonthsLater,
+      startingBalance: 12345,
+      cowPrice: 111,
+      purchaseFee: 3,
+      sellingFee: 4,
+      milkPrice: 2.5,
+      degradationRate: 0.005,
+      carryingCapacity: 77,
+      capacityPerUser: 55,
     };
 
-    vi.spyOn(useBackendModule, "useBackend").mockReturnValue({
-      data: defaultValuesData,
-    });
-
-    vi.spyOn(useBackendModule, "useBackend").mockReturnValue({
-      data: healthUpdateStrategyListFixtures.real,
-    });
+    vi.spyOn(useBackendModule, "useBackend").mockImplementation((key) => ({
+      data:
+        key === "/api/game/defaults"
+          ? defaultValuesData
+          : healthUpdateStrategyListFixtures.real,
+    }));
 
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -621,29 +627,161 @@ describe("GameForm tests", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByTestId("GameForm-startingBalance")).toHaveValue(
-      defaultValuesData.startingBalance,
-    );
-    expect(screen.getByTestId("GameForm-name")).toHaveValue(
-      defaultValuesData.name,
-    );
-    expect(screen.getByTestId("GameForm-cowPrice")).toHaveValue(
-      defaultValuesData.cowPrice,
-    );
-    expect(screen.getByTestId("GameForm-milkPrice")).toHaveValue(
-      defaultValuesData.milkPrice,
-    );
-    expect(screen.getByTestId("GameForm-degradationRate")).toHaveValue(
-      defaultValuesData.degradationRate,
-    );
-    expect(screen.getByTestId("GameForm-carryingCapacity")).toHaveValue(
-      defaultValuesData.carryingCapacity,
-    );
-    expect(screen.getByTestId("GameForm-startingDate")).toHaveValue(
-      defaultValuesData.startingDate,
-    );
+    expect(await screen.findByTestId("GameForm-name")).toHaveValue("");
+    Object.entries(defaultValuesData).forEach(([field, value]) => {
+      expect(screen.getByTestId(`GameForm-${field}`)).toHaveValue(value);
+    });
+    expect(screen.getByTestId("GameForm-startingDate")).toHaveValue(today);
     expect(screen.getByTestId("GameForm-lastDate")).toHaveValue(
-      defaultValuesData.lastDate,
+      fourMonthsLater,
     );
+  });
+
+  describe("when the server's defaults arrive late", () => {
+    const serverDefaults = {
+      id: 0,
+      name: null,
+      startingBalance: 12345,
+      cowPrice: 111,
+      purchaseFee: 3,
+      sellingFee: 4,
+      milkPrice: 2.5,
+      degradationRate: 0.005,
+      carryingCapacity: 77,
+      capacityPerUser: 55,
+    };
+    const fields = [
+      "startingBalance",
+      "cowPrice",
+      "purchaseFee",
+      "sellingFee",
+      "milkPrice",
+      "degradationRate",
+      "carryingCapacity",
+      "capacityPerUser",
+    ];
+
+    let sendDefaults;
+
+    beforeEach(() => {
+      vi.restoreAllMocks(); // some tests above replace useBackend
+      sendDefaults = undefined;
+      axiosMock
+        .onGet("/api/game/all-health-update-strategies")
+        .reply(200, healthUpdateStrategyListFixtures.real);
+      axiosMock.onGet("/api/game/defaults").reply(
+        () =>
+          new Promise((resolve) => {
+            sendDefaults = () => resolve([200, serverDefaults]);
+          }),
+      );
+    });
+
+    const renderForm = async (props) => {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <Router>
+            <GameForm {...props} />
+          </Router>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId("belowCapacityHealthUpdateStrategy-select");
+      await screen.findByTestId("GameForm-courseId");
+      await waitFor(() => expect(sendDefaults).toBeDefined());
+    };
+
+    const type = (field, value) =>
+      fireEvent.change(screen.getByTestId(`GameForm-${field}`), {
+        target: { value },
+      });
+
+    it.each(fields)(
+      "keeps the %s the admin typed, and fills in the other fields",
+      async (typedField) => {
+        await renderForm();
+        type(typedField, "9");
+
+        await act(async () => sendDefaults());
+
+        const otherFields = fields.filter((field) => field !== typedField);
+        await waitFor(() => {
+          expect(screen.getByTestId(`GameForm-${otherFields[0]}`)).toHaveValue(
+            serverDefaults[otherFields[0]],
+          );
+        });
+        otherFields.forEach((field) => {
+          expect(screen.getByTestId(`GameForm-${field}`)).toHaveValue(
+            serverDefaults[field],
+          );
+        });
+        expect(screen.getByTestId(`GameForm-${typedField}`)).toHaveValue(9);
+      },
+    );
+
+    it("submits what the admin chose, the server's defaults, and the untouched fields", async () => {
+      const submitAction = vi.fn();
+      await renderForm({ submitAction });
+      type("name", "My Game");
+      type("startingBalance", "9000");
+      type("lastDate", "2999-12-31");
+      fireEvent.click(screen.getByTestId("GameForm-showChat"));
+
+      await act(async () => sendDefaults());
+      await waitFor(() => {
+        expect(screen.getByTestId("GameForm-cowPrice")).toHaveValue(111);
+      });
+      const startingDate = screen.getByTestId("GameForm-startingDate").value;
+      fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+
+      await waitFor(() => expect(submitAction).toBeCalled());
+      expect(submitAction.mock.calls[0][0]).toEqual({
+        name: "My Game",
+        hidden: false,
+        startingBalance: 9000,
+        cowPrice: 111,
+        purchaseFee: 3,
+        sellingFee: 4,
+        milkPrice: 2.5,
+        degradationRate: 0.005,
+        carryingCapacity: 77,
+        capacityPerUser: 55,
+        startingDate: new Date(startingDate),
+        lastDate: new Date("2999-12-31"),
+        aboveCapacityHealthUpdateStrategy: "Linear",
+        belowCapacityHealthUpdateStrategy: "Linear",
+        showChat: true,
+        courseId: null,
+      });
+    });
+
+    it("clears the error on a field that the defaults fill in", async () => {
+      await renderForm({ submitAction: vi.fn() });
+      fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+      await screen.findByText("Capacity Per User is required");
+
+      await act(async () => sendDefaults());
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText("Capacity Per User is required"),
+        ).not.toBeInTheDocument();
+      });
+      expect(screen.getByTestId("GameForm-capacityPerUser")).toHaveValue(55);
+    });
+
+    it("does not use the defaults when editing a game", async () => {
+      const initialGame = { ...gameFixtures.threeGame[0], capacityPerUser: 12 };
+      await renderForm({ initialGame });
+
+      await act(async () => sendDefaults());
+
+      expect(screen.getByTestId("GameForm-startingBalance")).toHaveValue(
+        initialGame.startingBalance,
+      );
+      expect(screen.getByTestId("GameForm-cowPrice")).toHaveValue(
+        initialGame.cowPrice,
+      );
+      expect(screen.getByTestId("GameForm-capacityPerUser")).toHaveValue(12);
+    });
   });
 });
