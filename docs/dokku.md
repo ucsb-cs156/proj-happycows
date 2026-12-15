@@ -30,8 +30,12 @@ for the image pins and frontend installation settings.
 
 ## Verifying the Docker build
 
-Run from the repository root with Docker running and Buildx available. A fresh, dedicated builder
-provides empty build and download caches for the cold run without clearing other projects' caches:
+Run from the repository root with Docker running and Buildx available. Use a normal clone, not a
+`git worktree`: there, `.git` is a file that points outside the folder, and the build fails because it
+cannot read the commit.
+
+A fresh, dedicated builder provides empty build and download caches for the cold run without
+clearing other projects' caches:
 
 ```bash
 buildcheck="happycows-check-$(date +%s)"
@@ -47,18 +51,20 @@ build_image > docker-warm.log 2>&1
 After making an intended backend or frontend source edit, run `build_image > docker-source-change.log 2>&1`
 in the same shell. Compare the timings at the end of the three logs and the `CACHED` steps: source
 changes should reuse dependency layers when `pom.xml` and frontend package manifests are unchanged.
-Inspect the logs for `sun.misc.Unsafe` warnings; do not suppress warnings to pass this check.
+Inspect the logs for `sun.misc.Unsafe` warnings; do not suppress warnings to pass this check. One
+from Lombok (`lombok.permit.Permit`) is expected for now.
 `--no-cache` alone does not empty BuildKit download cache mounts.
 
 For a smoke test, prepare a local `.env` in Docker's env-file format with the deployment's database,
 OAuth, and [MongoDB settings](./mongodb.md). Supply a container-reachable `DATABASE_URL` (or
 `DOKKU_POSTGRES_AQUA_URL`, which takes precedence); `startup.sh` uses PostgreSQL username `postgres`.
+The database URL is all the app needs to start; logging in also needs the OAuth settings.
 See [environment variable guidance](./environment-variables.md) and [OAuth setup](./oauth.md).
 
 ```bash
 docker run --detach --name happycows-check --publish 127.0.0.1:8080:8080 \
   --env-file .env happycows:check
-curl --fail --retry 30 --retry-connrefused --retry-delay 2 \
+curl --fail --retry 30 --retry-all-errors --retry-delay 2 \
   http://localhost:8080/ > /tmp/happycows-index.html
 grep 'id="root"' /tmp/happycows-index.html
 docker logs happycows-check
@@ -71,9 +77,12 @@ for startup errors before cleaning up:
 docker stop happycows-check
 docker rm happycows-check
 docker buildx rm "$buildcheck"
+rm docker-cold.log docker-warm.log docker-source-change.log
 ```
 
-Record the actual build results and timings when running this verification procedure.
+Record the actual build results and timings when running this verification procedure. For comparison,
+on a Mac with Docker Desktop in December 2026, the cold build took 3m18s, the warm build 4s, and the
+build after a backend source edit 19s.
 
 # Short Version
 
