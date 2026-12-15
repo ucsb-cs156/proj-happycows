@@ -55,8 +55,8 @@ Inspect the logs for `sun.misc.Unsafe` warnings; do not suppress warnings to pas
 from Lombok (`lombok.permit.Permit`) is expected for now.
 `--no-cache` alone does not empty BuildKit download cache mounts.
 
-For a smoke test, prepare a local `.env` in Docker's env-file format with the deployment's database,
-OAuth, and [MongoDB settings](./mongodb.md). Supply a container-reachable `DATABASE_URL` (or
+For a smoke test, prepare a local `.env` in Docker's env-file format with the deployment's database
+and OAuth settings. Supply a container-reachable `DATABASE_URL` (or
 `DOKKU_POSTGRES_AQUA_URL`, which takes precedence); `startup.sh` uses PostgreSQL username `postgres`.
 The database URL is all the app needs to start; logging in also needs the OAuth settings.
 See [environment variable guidance](./environment-variables.md) and [OAuth setup](./oauth.md).
