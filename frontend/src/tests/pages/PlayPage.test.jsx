@@ -277,7 +277,7 @@ describe("PlayPage tests", () => {
       if (action === "sell") {
         await submitSell();
       } else {
-        fireEvent.click(await screen.findByTestId("buy-sell-cow-modal-submit"));
+        fireEvent.click(await screen.findByTestId("buy-cows-modal-submit"));
       }
       expect(
         await screen.findByText("Total cows in herds: 3"),
@@ -516,10 +516,10 @@ describe("PlayPage tests", () => {
     const buyCowButton = screen.getByTestId("buy-cow-button");
     fireEvent.click(buyCowButton);
 
-    const modalBuy = await screen.findByTestId("buy-sell-cow-modal");
+    const modalBuy = await screen.findByTestId("buy-cows-modal");
     expect(modalBuy).toBeInTheDocument();
 
-    const submitModalButton = screen.getByTestId("buy-sell-cow-modal-submit");
+    const submitModalButton = screen.getByTestId("buy-cows-modal-submit");
     fireEvent.click(submitModalButton);
 
     await waitFor(() => expect(axiosMock.history.put.length).toBe(1));
@@ -530,8 +530,8 @@ describe("PlayPage tests", () => {
     renderPage();
 
     fireEvent.click(await screen.findByTestId("buy-cow-button"));
-    await screen.findByTestId("buy-sell-cow-modal");
-    fireEvent.click(screen.getByTestId("buy-sell-cow-modal-submit"));
+    await screen.findByTestId("buy-cows-modal");
+    fireEvent.click(screen.getByTestId("buy-cows-modal-submit"));
 
     await waitFor(() => expect(axiosMock.history.put.length).toBe(1));
     expect(axiosMock.history.put[0].url).toBe("/api/farmer/buy");
@@ -555,11 +555,11 @@ describe("PlayPage tests", () => {
     renderPage();
 
     fireEvent.click(await screen.findByTestId("buy-cow-button"));
-    await screen.findByTestId("buy-sell-cow-modal");
-    fireEvent.change(screen.getByTestId("buy-sell-cow-modal-input"), {
+    await screen.findByTestId("buy-cows-modal");
+    fireEvent.change(screen.getByTestId("buy-cows-modal-input"), {
       target: { value: "3" },
     });
-    fireEvent.click(screen.getByTestId("buy-sell-cow-modal-submit"));
+    fireEvent.click(screen.getByTestId("buy-cows-modal-submit"));
 
     await waitFor(() => expect(axiosMock.history.put.length).toBe(1));
     expect(axiosMock.history.put[0].params).toEqual({
@@ -579,8 +579,8 @@ describe("PlayPage tests", () => {
       .reply(400, { message: "You need more money!" });
 
     fireEvent.click(await screen.findByTestId("buy-cow-button"));
-    await screen.findByTestId("buy-sell-cow-modal");
-    fireEvent.click(screen.getByTestId("buy-sell-cow-modal-submit"));
+    await screen.findByTestId("buy-cows-modal");
+    fireEvent.click(screen.getByTestId("buy-cows-modal-submit"));
 
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith("You need more money!"),
@@ -605,7 +605,7 @@ describe("PlayPage tests", () => {
     fireEvent.click(await screen.findByTestId("sell-cow-button"));
 
     expect(await screen.findByTestId("sell-herds-modal")).toBeInTheDocument();
-    expect(screen.queryByTestId("buy-sell-cow-modal")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("buy-cows-modal")).not.toBeInTheDocument();
     expect(screen.getByTestId("sell-herds-modal-total")).toHaveTextContent(
       "Total sale value: $0.00",
     );
@@ -648,7 +648,7 @@ describe("PlayPage tests", () => {
 
     fireEvent.click(await screen.findByTestId("buy-cow-button"));
 
-    expect(await screen.findByTestId("buy-sell-cow-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("buy-cows-modal")).toBeInTheDocument();
     expect(screen.queryByTestId("sell-herds-modal")).not.toBeInTheDocument();
   });
 
@@ -829,7 +829,7 @@ describe("PlayPage tests", () => {
   test("Buy and Sell Cows Modal is Closed by Default", () => {
     renderPage();
 
-    expect(screen.queryByTestId("buy-sell-cow-modal")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("buy-cows-modal")).not.toBeInTheDocument();
   });
 
   test("Buy and Sell Cows Modal closes when close button is clicked", async () => {
@@ -839,14 +839,12 @@ describe("PlayPage tests", () => {
 
     fireEvent.click(screen.getByTestId("buy-cow-button"));
 
-    expect(await screen.findByTestId("buy-sell-cow-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("buy-cows-modal")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("buy-sell-cow-modal-close"));
+    fireEvent.click(screen.getByTestId("buy-cows-modal-close"));
 
     await waitFor(() => {
-      expect(
-        screen.queryByTestId("buy-sell-cow-modal"),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("buy-cows-modal")).not.toBeInTheDocument();
     });
   });
 
@@ -857,14 +855,12 @@ describe("PlayPage tests", () => {
 
     fireEvent.click(screen.getByTestId("buy-cow-button"));
 
-    expect(await screen.findByTestId("buy-sell-cow-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("buy-cows-modal")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("buy-sell-cow-modal-cancel"));
+    fireEvent.click(screen.getByTestId("buy-cows-modal-cancel"));
 
     await waitFor(() => {
-      expect(
-        screen.queryByTestId("buy-sell-cow-modal"),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("buy-cows-modal")).not.toBeInTheDocument();
     });
   });
 

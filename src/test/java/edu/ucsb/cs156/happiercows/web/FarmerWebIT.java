@@ -44,8 +44,8 @@ public class FarmerWebIT extends WebTestCase {
 
         // Click buy cow button
         page.getByTestId("buy-cow-button").click();
-        page.getByTestId("buy-sell-cow-modal-input").fill("42");
-        page.getByTestId("buy-sell-cow-modal-submit").click();
+        page.getByTestId("buy-cows-modal-input").fill("42");
+        page.getByTestId("buy-cows-modal-submit").click();
         // Check that total wealth is updated
         assertThat(page.getByText("5800")).isVisible();
         // Check that cow count is updated
