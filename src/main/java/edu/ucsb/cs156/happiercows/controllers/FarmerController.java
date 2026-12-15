@@ -24,10 +24,10 @@ import edu.ucsb.cs156.happiercows.errors.InvalidNumberOfCowsException;
 import edu.ucsb.cs156.happiercows.errors.NoCowsException;
 import edu.ucsb.cs156.happiercows.errors.NotEnoughMoneyException;
 import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
-import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import edu.ucsb.cs156.happiercows.models.FarmerWithStudentStatus;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.FarmerActivityService;
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,6 +67,9 @@ public class FarmerController extends ApiController {
   @Autowired
   private FarmerActivityService farmerActivityService;
 
+  @Autowired
+  private FarmerLookupService farmerLookupService;
+
   @Operation(summary = "Get a specific user game (admin only)")
   @PreAuthorize("hasRole('ROLE_ADMIN')")
   @GetMapping("")
@@ -74,10 +77,7 @@ public class FarmerController extends ApiController {
       @Parameter(name="userId") @RequestParam Long userId,
       @Parameter(name="gameId") @RequestParam Long gameId) throws JsonProcessingException {
 
-    Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
-        .orElseThrow(
-            () -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
-    return farmer;
+    return farmerLookupService.getAnyFarmer(gameId, userId);
   }
 
   @Operation(summary = "Get a user game for current user")
@@ -86,15 +86,7 @@ public class FarmerController extends ApiController {
   public Farmer getFarmerById(
       @Parameter(name="gameId") @RequestParam Long gameId) throws JsonProcessingException {
 
-    User u = getCurrentUser().getUser();
-    Long userId = u.getId();
-    Game game = gameRepository.findById(gameId)
-        .orElseThrow(() -> new EntityNotFoundException("Game", gameId));
-    ensureUserCanAccessCourseLinkedGame(u, game);
-    Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
-        .orElseThrow(
-            () -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
-    return farmer;
+    return farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId);
   }
 
   /**
@@ -118,10 +110,7 @@ public class FarmerController extends ApiController {
         User u = getCurrentUser().getUser();
         Long userId = u.getId();
 
-        Game game = gameRepository.findById(gameId).orElseThrow( 
-          ()->new EntityNotFoundException("Game", gameId));
-
-        ensureUserCanAccessCourseLinkedGame(u, game);
+        Game game = farmerLookupService.getGameForUser(u, gameId);
 
         if (game.isHidden()) {
           throw new GameHiddenException(gameId);
@@ -178,10 +167,7 @@ public class FarmerController extends ApiController {
         User u = getCurrentUser().getUser();
         Long userId = u.getId();
 
-        Game game = gameRepository.findById(gameId).orElseThrow( 
-          ()->new EntityNotFoundException("Game", gameId));
-
-        ensureUserCanAccessCourseLinkedGame(u, game);
+        Game game = farmerLookupService.getGameForUser(u, gameId);
 
         if (game.isHidden()) {
           throw new GameHiddenException(gameId);
@@ -294,12 +280,6 @@ public class FarmerController extends ApiController {
             .build());
       }
       return result;
-  }
-
-  private void ensureUserCanAccessCourseLinkedGame(User user, Game game) {
-    if (game.getCourseId() != null && !courseAccessService.isEligibleForGame(user, game)) {
-      throw new NotEnrolledInCourseAssociatedWithGameException();
-    }
   }
 
 }

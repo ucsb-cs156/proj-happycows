@@ -1,5 +1,7 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import org.springframework.context.annotation.Import;
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.entities.Game;
@@ -27,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = HerdController.class)
+@Import(FarmerLookupService.class)
 public class HerdControllerTests extends ControllerTestCase {
 
     @MockBean

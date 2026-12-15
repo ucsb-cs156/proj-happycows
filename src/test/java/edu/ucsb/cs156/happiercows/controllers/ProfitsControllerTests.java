@@ -1,5 +1,13 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
@@ -41,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @WebMvcTest(controllers = ProfitsController.class)
+@Import(FarmerLookupService.class)
 public class ProfitsControllerTests extends ControllerTestCase {
     @Autowired
     private ObjectMapper objectMapper;
@@ -57,6 +66,9 @@ public class ProfitsControllerTests extends ControllerTestCase {
     @MockBean
     GameRepository gameRepository;
 
+    @MockBean
+    CourseAccessService courseAccessService;
+
     User user = User.builder().id(1).build();
     Game game = Game.builder().id(1).build();
     Farmer uc1 = Farmer.builder().user(user)
@@ -70,6 +82,41 @@ public class ProfitsControllerTests extends ControllerTestCase {
 
     List<Profit> profits = List.of(p1);
     List<Profit> profits2 = List.of(p1, p2, p3);
+
+    @BeforeEach
+    public void gameExists() {
+        when(gameRepository.findById(2L)).thenReturn(Optional.of(Game.builder().id(2L).build()));
+    }
+
+    // A player who is no longer on the roster of the game's course gets the
+    // same answer here as from the farmer and herd endpoints.
+    @WithMockUser(roles = {"USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/all/gameid", "/api/profits/paged/gameid"})
+    public void user_not_enrolled_in_linked_course_cannot_get_profits(String url) throws Exception {
+        Game courseGame = Game.builder().id(2L).courseId(5L).build();
+        when(gameRepository.findById(2L)).thenReturn(Optional.of(courseGame));
+        when(courseAccessService.isEligibleForGame(any(), eq(courseGame))).thenReturn(false);
+
+        MvcResult response = mockMvc.perform(get(url + "?gameId=2"))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertEquals("NotEnrolledInCourseAssociatedWithGameException", responseToJson(response).get("type"));
+        verifyNoInteractions(farmerRepository, profitRepository);
+    }
+
+    // An admin can still see the profits of a farmer who is not on the roster.
+    @WithMockUser(roles = {"ADMIN"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/all", "/api/profits/paged"})
+    public void admin_endpoints_do_not_check_enrollment(String url) throws Exception {
+        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(uc1));
+        when(profitRepository.findAllByFarmer(uc1)).thenReturn(List.of());
+
+        mockMvc.perform(get(url + "?userId=1&gameId=2")).andExpect(status().isOk());
+
+        verifyNoInteractions(courseAccessService, gameRepository);
+    }
 
     @WithMockUser(roles = {"USER"})
     @Test
