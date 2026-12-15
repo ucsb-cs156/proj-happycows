@@ -1,0 +1,36 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "022-add-farmer-index-to-herds",
+        "author": "pc",
+        "comment": "Index herds by the farmer who owns them (game_id, user_id). Every purchase, sale, play page load and cow health update looks up one farmer's herds, and PostgreSQL does not index foreign keys automatically.",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          {
+            "not": [
+              {
+                "indexExists": {
+                  "tableName": "herds",
+                  "indexName": "IDX_HERDS_FARMER"
+                }
+              }
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "createIndex": {
+              "tableName": "herds",
+              "indexName": "IDX_HERDS_FARMER",
+              "columns": [
+                { "column": { "name": "game_id" } },
+                { "column": { "name": "user_id" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
