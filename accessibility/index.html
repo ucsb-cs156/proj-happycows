@@ -281,9 +281,9 @@
 <body>
 	<main>
 		<h1>Pa11y CI Accessibility Report Summary</h1>
-		<h2>Generated at: Mon Dec 14 2026 20:49:48 GMT+0000 (Coordinated Universal Time)</h2>
-		<h2>Summary: 147 pages (67 passed / 80
-			failed), 152 accessibility issues</h2>
+		<h2>Generated at: Tue Dec 15 2026 00:43:10 GMT+0000 (Coordinated Universal Time)</h2>
+		<h2>Summary: 157 pages (78 passed / 79
+			failed), 139 accessibility issues</h2>
 		<style>
 .about { margin: 1rem auto; max-inline-size: 60rem; text-align: start; }
 .about h2 { font-weight: bold; margin-block: 1rem 0.5rem; }
@@ -294,13 +294,13 @@
 <section class="about" aria-label="About this report">
 <p>Every story in this project's Storybook, checked against the rules of <a href="https://www.w3.org/TR/WCAG21/">WCAG 2.1</a>, Levels A and AA, that axe-core 4.13.0 can test. WCAG 2.1 AA is the standard that <a href="https://digitalaccessibility.ucop.edu/frequently-asked-questions/index.html">UC policy</a> requires. Each "page" below is one story.</p>
 <p>A report without issues does not show that the application conforms to WCAG. Automated checks find only some kinds of problems: a person still has to judge, for example, whether alternative text makes sense, whether everything works with the keyboard alone, and what a screen reader says. A page or a state that has no story is not checked at all, and what axe could not decide is not listed.</p>
-
+<p><strong>1 of the stories could not be checked</strong>, because they did not render in time. They are first in the list below.</p>
 <h2>Rules that were broken</h2>
 <table><thead><tr><th scope="col">Rule</th><th scope="col">WCAG criteria</th><th scope="col">Stories</th><th scope="col">Elements</th></tr></thead>
 <tbody>
 <tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/aria-required-children?application=axeAPI">Certain ARIA roles must contain particular children</a> (aria-required-children)</td><td>1.3.1</td><td>39</td><td>45</td></tr>
-<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI">Elements must meet minimum color contrast ratio thresholds</a> (color-contrast)</td><td>1.4.3</td><td>37</td><td>77</td></tr>
-<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/label?application=axeAPI">Form elements must have labels</a> (label)</td><td>4.1.2</td><td>9</td><td>11</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI">Elements must meet minimum color contrast ratio thresholds</a> (color-contrast)</td><td>1.4.3</td><td>36</td><td>65</td></tr>
+<tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/label?application=axeAPI">Form elements must have labels</a> (label)</td><td>4.1.2</td><td>8</td><td>10</td></tr>
 <tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/scrollable-region-focusable?application=axeAPI">Scrollable region must have keyboard access</a> (scrollable-region-focusable)</td><td>2.1.1, 2.1.3</td><td>5</td><td>5</td></tr>
 <tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/listitem?application=axeAPI">&lt;li&gt; elements must be contained in a &lt;ul&gt; or &lt;ol&gt;</a> (listitem)</td><td>1.3.1</td><td>2</td><td>11</td></tr>
 <tr><td><a href="https://dequeuniversity.com/rules/axe/4.13/aria-required-parent?application=axeAPI">Certain ARIA roles must be contained by particular parents</a> (aria-required-parent)</td><td>1.3.1</td><td>2</td><td>2</td></tr>
@@ -323,24 +323,19 @@
 			</span>
 		</div>
 		<ul class="pages">
-<li class="page has-errors"><a class="page-link" href="components-ourtable-pagesize-test.html">components/OurTable: Pagesize Test</a><p class="counts">
+<li class="page page-error">
+				<span class="page-link">pages/HomePage: Night</span>
+				<p class="counts">
+					<span class="count failure">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">Axe is already running. Use &#x60;await axe.run()&#x60; to wait for the previous run to finish before starting a new run.
+Ji (http://127.0.0.1:51291/assets/axe-Bl3QMbpf.js:8:12725)</span>
+					</span>
+				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-ourtable-pagesize-test.html">components/OurTable: Pagesize Test</a><p class="counts">
 					<span class="count error">
 						<span class="left-bar" aria-hidden="true"></span>
 						<span class="body">11 errors</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 warnings</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 notices</span>
-					</span>
-				</p>
-			</li><li class="page has-errors"><a class="page-link" href="pages-adminlistgamepagev2-admin-list-page.html">pages/AdminListGamePageV2: Admin List Page</a><p class="counts">
-					<span class="count error">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">10 errors</span>
 					</span>
 					<span class="count">
 						<span class="left-bar" aria-hidden="true"></span>
@@ -464,20 +459,6 @@
 					</span>
 				</p>
 			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-morning.html">pages/HomePage: Morning</a><p class="counts">
-					<span class="count error">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">3 errors</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 warnings</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 notices</span>
-					</span>
-				</p>
-			</li><li class="page has-errors"><a class="page-link" href="pages-homepage-night.html">pages/HomePage: Night</a><p class="counts">
 					<span class="count error">
 						<span class="left-bar" aria-hidden="true"></span>
 						<span class="body">3 errors</span>
@@ -869,6 +850,20 @@
 						<span class="body">0 notices</span>
 					</span>
 				</p>
+			</li><li class="page has-errors"><a class="page-link" href="components-game-buycowsmodal-buy-cows.html">components/Game/BuyCowsModal: Buy Cows</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
 			</li><li class="page has-errors"><a class="page-link" href="components-game-farmeractivitytable-empty-table.html">components/Game/FarmerActivityTable: Empty Table</a><p class="counts">
 					<span class="count error">
 						<span class="left-bar" aria-hidden="true"></span>
@@ -926,34 +921,6 @@
 					</span>
 				</p>
 			</li><li class="page has-errors"><a class="page-link" href="components-game-herdlist-error.html">components/Game/HerdList: Error</a><p class="counts">
-					<span class="count error">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">1 errors</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 warnings</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 notices</span>
-					</span>
-				</p>
-			</li><li class="page has-errors"><a class="page-link" href="components-game-managecowsmodal-buy-cows.html">components/Game/ManageCowsModal: Buy Cows</a><p class="counts">
-					<span class="count error">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">1 errors</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 warnings</span>
-					</span>
-					<span class="count">
-						<span class="left-bar" aria-hidden="true"></span>
-						<span class="body">0 notices</span>
-					</span>
-				</p>
-			</li><li class="page has-errors"><a class="page-link" href="components-game-managecowsmodal-sell-cows.html">components/Game/ManageCowsModal: Sell Cows</a><p class="counts">
 					<span class="count error">
 						<span class="left-bar" aria-hidden="true"></span>
 						<span class="body">1 errors</span>
@@ -1345,6 +1312,20 @@
 						<span class="body">0 notices</span>
 					</span>
 				</p>
+			</li><li class="page has-errors"><a class="page-link" href="pages-adminlistgamepagev2-admin-list-page.html">pages/AdminListGamePageV2: Admin List Page</a><p class="counts">
+					<span class="count error">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">1 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
 			</li><li class="page has-errors"><a class="page-link" href="pages-adminlistgamepagev2-admin-list-page-empty.html">pages/AdminListGamePageV2: Admin List Page Empty</a><p class="counts">
 					<span class="count error">
 						<span class="left-bar" aria-hidden="true"></span>
@@ -1471,6 +1452,34 @@
 						<span class="body">0 notices</span>
 					</span>
 				</p>
+			</li><li class="page"><span class="page-link">components/Announcement/CurrentAnnouncements: Expandable Announcement</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Announcement/CurrentAnnouncements: Short Announcement</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
 			</li><li class="page"><span class="page-link">components/Chat/ChatCooldownModal: Default</span><p class="counts">
 					<span class="count">
 						<span class="left-bar" aria-hidden="true"></span>
@@ -1569,6 +1578,34 @@
 						<span class="body">0 notices</span>
 					</span>
 				</p>
+			</li><li class="page"><span class="page-link">components/Courses/CourseSelectDropdown: Optional Course</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Courses/CourseSelectDropdown: Required Course</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
 			</li><li class="page"><span class="page-link">components/Courses/CoursesForm: Create</span><p class="counts">
 					<span class="count">
 						<span class="left-bar" aria-hidden="true"></span>
@@ -1598,6 +1635,62 @@
 					</span>
 				</p>
 			</li><li class="page"><span class="page-link">components/Courses/ParticipationGradeTabComponent: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Admin Hidden</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Admin Visible</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Student Hidden</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Dashboard/DashboardSectionCard: Student Visible</span><p class="counts">
 					<span class="count">
 						<span class="left-bar" aria-hidden="true"></span>
 						<span class="body">0 errors</span>
@@ -2228,6 +2321,48 @@
 					</span>
 				</p>
 			</li><li class="page"><span class="page-link">components/Utils/CountHistogram: Uniform Distribution</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/PageSizeSelector: Custom Options</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/PageSizeSelector: Default</span><p class="counts">
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 errors</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 warnings</span>
+					</span>
+					<span class="count">
+						<span class="left-bar" aria-hidden="true"></span>
+						<span class="body">0 notices</span>
+					</span>
+				</p>
+			</li><li class="page"><span class="page-link">components/Utils/PageSizeSelector: Large Page Size</span><p class="counts">
 					<span class="count">
 						<span class="left-bar" aria-hidden="true"></span>
 						<span class="body">0 errors</span>

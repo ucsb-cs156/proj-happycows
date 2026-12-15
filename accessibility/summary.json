@@ -1,7 +1,7 @@
 {
-  "total": 147,
-  "passes": 67,
-  "notChecked": 0,
+  "total": 157,
+  "passes": 78,
+  "notChecked": 1,
   "rules": [
     {
       "code": "aria-required-children",
@@ -20,8 +20,8 @@
       "criteria": [
         "1.4.3"
       ],
-      "elements": 77,
-      "stories": 37
+      "elements": 65,
+      "stories": 36
     },
     {
       "code": "label",
@@ -30,8 +30,8 @@
       "criteria": [
         "4.1.2"
       ],
-      "elements": 11,
-      "stories": 9
+      "elements": 10,
+      "stories": 8
     },
     {
       "code": "scrollable-region-focusable",
