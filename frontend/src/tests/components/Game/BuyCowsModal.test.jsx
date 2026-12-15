@@ -1,5 +1,6 @@
 import React from "react";
 import { render, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import BuyCowsModal from "main/components/Game/BuyCowsModal";
 import farmerFixtures from "fixtures/farmerFixtures";
 import { vi } from "vitest";
@@ -378,6 +379,7 @@ describe("BuyCowsModal", () => {
 
     expect(localSetNumber).toHaveBeenCalledWith("");
     expect(mockToast).not.toHaveBeenCalledWith(BUY_FRAC_WARN);
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
   test("updates the number state on input change", () => {
@@ -434,5 +436,135 @@ describe("BuyCowsModal", () => {
     expect(screen.getByTestId("buy-cows-modal-closeGroup")).toHaveStyle(
       "display: flex; justify-content: right",
     );
+  });
+
+  // Regression tests ported from the f26-15 team's fix
+  // (https://github.com/ucsb-cs156-f26/proj-happycows-f26-15/pull/22):
+  // the Buy button and the Enter key go through one form submit handler, and
+  // anything that is not a string of digits is rejected without calling onBuy.
+  describe("buy quantity validation", () => {
+    const fractionalAlert =
+      "You cannot buy a fractional number of cows! Please enter a whole number.";
+    const wholeNumberAlert =
+      "You must buy a whole number of cows! Please enter digits only.";
+
+    const renderModal = (number) =>
+      render(
+        <BuyCowsModal
+          isOpen={true}
+          onClose={mockOnClose}
+          farmer={farmerFixtures.oneFarmer[0]}
+          number={number}
+          onBuy={mockOnBuy}
+          setNumber={mockSetNumber}
+        />,
+      );
+
+    const submitWith = async (submission) => {
+      const user = userEvent.setup();
+      if (submission === "click") {
+        await user.click(screen.getByTestId("buy-cows-modal-submit"));
+      } else {
+        await user.click(screen.getByTestId("buy-cows-modal-input"));
+        await user.keyboard("{Enter}");
+      }
+    };
+
+    test.each([
+      ["1.2", "click", fractionalAlert],
+      ["1.2", "Enter", fractionalAlert],
+      [1.5, "click", fractionalAlert],
+      ["1e2", "click", wholeNumberAlert],
+      ["1e2", "Enter", wholeNumberAlert],
+      ["0x10", "click", wholeNumberAlert],
+      ["+3", "click", wholeNumberAlert],
+      ["1.0", "click", wholeNumberAlert],
+      ["", "click", wholeNumberAlert],
+      ["", "Enter", wholeNumberAlert],
+    ])(
+      "rejects quantity '%s' submitted via %s without calling onBuy",
+      async (number, submission, expectedAlert) => {
+        renderModal(number);
+
+        await submitWith(submission);
+
+        expect(window.alert).toHaveBeenCalledExactlyOnceWith(expectedAlert);
+        expect(mockOnBuy).not.toHaveBeenCalled();
+        expect(mockOnClose).not.toHaveBeenCalled();
+        expect(mockSetNumber).not.toHaveBeenCalled();
+        expect(mockToastError).not.toHaveBeenCalled();
+      },
+    );
+
+    test.each(["click", "Enter"])(
+      "submits a whole-number quantity via %s",
+      async (submission) => {
+        renderModal("5");
+
+        await submitWith(submission);
+
+        expect(mockOnBuy).toHaveBeenCalledExactlyOnceWith(
+          farmerFixtures.oneFarmer[0],
+          "5",
+        );
+        expect(window.alert).not.toHaveBeenCalled();
+        expect(mockSetNumber).toHaveBeenCalledWith(1);
+        expect(mockOnClose).toHaveBeenCalledOnce();
+      },
+    );
+
+    test("warns on change for scientific notation but still stores the value", () => {
+      render(
+        <BuyCowsModal
+          isOpen={true}
+          onClose={mockOnClose}
+          setNumber={mockSetNumber}
+        />,
+      );
+
+      fireEvent.change(screen.getByTestId("buy-cows-modal-input"), {
+        target: { value: "1e2" },
+      });
+
+      expect(mockSetNumber).toHaveBeenCalledWith("1e2");
+      expect(mockToast).toHaveBeenCalledExactlyOnceWith(
+        "Warning: You must buy a whole number of cows! Please enter digits only.",
+      );
+    });
+
+    test("does not warn on change for a whole number", () => {
+      render(
+        <BuyCowsModal
+          isOpen={true}
+          onClose={mockOnClose}
+          setNumber={mockSetNumber}
+        />,
+      );
+
+      fireEvent.change(screen.getByTestId("buy-cows-modal-input"), {
+        target: { value: "12" },
+      });
+
+      expect(mockSetNumber).toHaveBeenCalledWith("12");
+      expect(mockToast).not.toHaveBeenCalled();
+    });
+  });
+
+  test("the cancel button does not submit the form", () => {
+    render(
+      <BuyCowsModal
+        isOpen={true}
+        onClose={mockOnClose}
+        farmer={farmerFixtures.oneFarmer[0]}
+        number={5}
+        onBuy={mockOnBuy}
+        setNumber={mockSetNumber}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("buy-cows-modal-cancel"));
+
+    expect(mockOnBuy).not.toHaveBeenCalled();
+    expect(mockOnClose).toHaveBeenCalled();
   });
 });
