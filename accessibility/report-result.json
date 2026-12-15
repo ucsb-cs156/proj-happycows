@@ -1,6 +1,6 @@
 ---
 report_result: passed
 report_written: true
-report_score: 50
+report_score: 49
 ---
-{"result": "passed", "report_written": true, "score": 50, "commit": "bacba4339e4813e4911ac9a39651d9674251d71d", "run": "https://github.com/ucsb-cs156/proj-happycows/actions/runs/49629421714"}
+{"result": "passed", "report_written": true, "score": 49, "commit": "45208c95a6d386958eeee45f6fe31d2f5191a779", "run": "https://github.com/ucsb-cs156/proj-happycows/actions/runs/49655685643"}
