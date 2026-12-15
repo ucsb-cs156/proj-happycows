@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Button, Form } from "react-bootstrap";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
@@ -15,7 +15,14 @@ const ChatMessageCreate = ({ gameId, submitAction }) => {
     formState: { errors },
     handleSubmit,
     reset,
+    getValues,
   } = useForm();
+
+  // True from when a message is sent until the server replies. The box stays
+  // full during that time, so without this, pressing Enter twice quickly
+  // would send the message twice. A ref changes at once; state would not
+  // change until the next render.
+  const isSending = useRef(false);
 
   const objectToAxiosParams = (newMessage) => ({
     // Stryker disable next-line all : axiosMock post test works when mutated
@@ -24,12 +31,9 @@ const ChatMessageCreate = ({ gameId, submitAction }) => {
     data: newMessage,
   });
 
-  // The message box is cleared only after a successful send, so that a
-  // rejected message (for example while on a chat cooldown) stays in the box.
   // The backend includes bannedWord and cooldownSeconds only when the message
   // contained a banned word and the sender was just placed on a chat cooldown.
   const onSuccess = (response) => {
-    reset();
     if (response.bannedWord) {
       toast.warn(
         `Your chat message included a banned word ("${response.bannedWord}"). ` +
@@ -52,19 +56,33 @@ const ChatMessageCreate = ({ gameId, submitAction }) => {
     // Stryker restore all
   );
 
-  submitAction =
-    submitAction ||
-    (async (data) => {
-      const escapedContent = encodeURIComponent(data.message);
-      const escapedGameId = encodeURIComponent(Number(gameId));
-      const params = { content: escapedContent, gameId: escapedGameId };
-      mutation.mutate(params);
+  const sendMessage = async (data) => {
+    if (isSending.current) {
+      return;
+    }
+    isSending.current = true;
+    const escapedContent = encodeURIComponent(data.message);
+    const escapedGameId = encodeURIComponent(Number(gameId));
+    const params = { content: escapedContent, gameId: escapedGameId };
+    mutation.mutate(params, {
+      // The box is cleared only after a successful send, so that a rejected
+      // message (for example while on a chat cooldown) stays in the box. Text
+      // typed while the message was being sent is kept too.
+      onSuccess: () => {
+        if (getValues("message") === data.message) {
+          reset();
+        }
+      },
+      onSettled: () => {
+        isSending.current = false;
+      },
     });
+  };
 
   return (
     <Form
       data-testid={testid}
-      onSubmit={handleSubmit(submitAction)}
+      onSubmit={(event) => handleSubmit(submitAction || sendMessage)(event)}
       style={{
         display: "flex",
         justifyContent: "space-between",

@@ -1,5 +1,11 @@
 import React from "react";
-import { render, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import ChatMessageCreate from "main/components/Chat/ChatMessageCreate";
 import { chatMessageFixtures } from "fixtures/chatMessageFixtures";
 import { QueryClient, QueryClientProvider } from "react-query";
@@ -176,6 +182,93 @@ describe("ChatMessageCreate", () => {
       'Your chat message included a banned word ("darn"). You have been placed on chat cooldown for the next 300 seconds.',
     );
   });
+
+  describe("while a message is being sent", () => {
+    const postUrl = "/api/chat/post?gameId=1&content=Hello%20World";
+
+    // Renders the form and sends "Hello World". The reply is held back until
+    // the returned reply function is called.
+    const sendHelloAndHoldReply = async () => {
+      let reply;
+      axiosMock.onPost(postUrl).reply(
+        () =>
+          new Promise((resolve) => {
+            reply = (status, body) => resolve([status, body]);
+          }),
+      );
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ChatMessageCreate gameId={gameId} />
+        </QueryClientProvider>,
+      );
+      const messageInput = screen.getByTestId("ChatMessageCreate-Message");
+      const sendButton = screen.getByTestId("ChatMessageCreate-Send");
+      fireEvent.change(messageInput, { target: { value: "Hello World" } });
+      return { messageInput, sendButton, reply: (...args) => reply(...args) };
+    };
+
+    test("sending twice quickly sends the message once", async () => {
+      const { messageInput, sendButton, reply } = await sendHelloAndHoldReply();
+
+      fireEvent.click(sendButton);
+      fireEvent.click(sendButton);
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      expect(messageInput.value).toEqual("Hello World");
+
+      fireEvent.click(sendButton);
+      await act(async () => {
+        reply(200, chatMessageFixtures.oneChatMessage[0]);
+      });
+
+      await waitFor(() => expect(messageInput.value).toEqual(""));
+      expect(axiosMock.history.post.length).toBe(1);
+    });
+
+    test("text typed while waiting is kept", async () => {
+      const { messageInput, sendButton, reply } = await sendHelloAndHoldReply();
+
+      fireEvent.click(sendButton);
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      fireEvent.change(messageInput, { target: { value: "Next message" } });
+      await act(async () => {
+        reply(200, {
+          ...chatMessageFixtures.oneChatMessage[0],
+          bannedWord: "darn",
+          cooldownSeconds: 300,
+        });
+      });
+
+      // The toast shows that the reply has been handled
+      await waitFor(() => expect(mockToastWarn).toHaveBeenCalledTimes(1));
+      expect(messageInput.value).toEqual("Next message");
+    });
+
+    test.each([
+      ["succeeds", 200],
+      ["fails", 403],
+    ])("another message can be sent after one %s", async (_label, status) => {
+      const { messageInput, sendButton, reply } = await sendHelloAndHoldReply();
+      axiosMock
+        .onPost("/api/chat/post?gameId=1&content=Again")
+        .reply(200, chatMessageFixtures.oneChatMessage[0]);
+
+      fireEvent.click(sendButton);
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      await act(async () => {
+        reply(status, {});
+      });
+      await waitFor(() =>
+        expect(messageInput.value).toEqual(status === 200 ? "" : "Hello World"),
+      );
+
+      fireEvent.change(messageInput, { target: { value: "Again" } });
+      fireEvent.click(sendButton);
+
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(2));
+      await waitFor(() => expect(messageInput.value).toEqual(""));
+    });
+  });
+
   describe("send errors", () => {
     const postUrl = "/api/chat/post?gameId=1&content=Hello%20World";
 
