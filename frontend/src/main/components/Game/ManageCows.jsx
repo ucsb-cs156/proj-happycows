@@ -1,18 +1,13 @@
 import React from "react";
 import { Card, Button, Row, Col } from "react-bootstrap";
-import { useCurrentUser, hasRole } from "main/utils/currentUser";
-import { useParams } from "react-router";
 
-// add parameters
-const ManageCows = ({ farmer, game, setMessage, openModal }) => {
-  // update cowPrice from fixture
-  const { data: currentUser } = useCurrentUser();
-  let { userId } = useParams();
-  userId = userId ? parseInt(userId, 10) : NaN;
-  // Stryker disable all
-  const isViewOnly = hasRole(currentUser, "ROLE_ADMIN") && !isNaN(userId);
-
-  // Stryker restore all
+const ManageCows = ({
+  farmer,
+  game,
+  readOnly = false,
+  onBuyClick,
+  onSellClick,
+}) => {
   return (
     <Card data-testid="ManageCows">
       <Card.Header as="h5" className="woodenboardtable">
@@ -40,8 +35,7 @@ const ManageCows = ({ farmer, game, setMessage, openModal }) => {
         <Card.Title className="text-center">
           🥛 Current Milk Price: ${game?.milkPrice}
         </Card.Title>
-        {/* when the ID doesnt match, dont show the buy/sell button */}
-        {isViewOnly ? (
+        {readOnly ? (
           <>
             <p data-testid="ManageCows-ViewOnly">
               This page is for viewing only, cannot buy and sell cows.
@@ -53,10 +47,7 @@ const ManageCows = ({ farmer, game, setMessage, openModal }) => {
               <Col className="text-center">
                 <Button
                   variant="outline-success"
-                  onClick={() => {
-                    setMessage("buy");
-                    openModal();
-                  }}
+                  onClick={onBuyClick}
                   data-testid={"buy-cow-button"}
                 >
                   Buy cows
@@ -65,10 +56,7 @@ const ManageCows = ({ farmer, game, setMessage, openModal }) => {
               <Col className="text-center">
                 <Button
                   variant="outline-danger"
-                  onClick={() => {
-                    setMessage("sell");
-                    openModal();
-                  }}
+                  onClick={onSellClick}
                   data-testid={"sell-cow-button"}
                 >
                   Sell cows

@@ -2,10 +2,8 @@ package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.entities.Profit;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
-import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
-import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
-import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,10 +27,7 @@ import java.util.List;
 public class ProfitsController extends ApiController {
 
     @Autowired
-    GameRepository gameRepository;
-
-    @Autowired
-    FarmerRepository farmerRepository;
+    FarmerLookupService farmerLookupService;
 
     @Autowired
     ProfitRepository profitRepository;
@@ -46,8 +41,7 @@ public class ProfitsController extends ApiController {
 
     ) {
 
-        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
-            .orElseThrow(() -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
+        Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);
 
         Iterable<Profit> profits = profitRepository.findAllByFarmer(farmer);
 
@@ -59,10 +53,7 @@ public class ProfitsController extends ApiController {
     public Iterable<Profit> allProfitsByGameId(
             @Parameter(name="gameId") @RequestParam Long gameId
     ) {
-        Long userId = getCurrentUser().getUser().getId();
-
-        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
-            .orElseThrow(() -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
+        Farmer farmer = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId);
 
         Iterable<Profit> profits = profitRepository.findAllByFarmer(farmer);
 
@@ -78,10 +69,7 @@ public class ProfitsController extends ApiController {
             @Parameter(name = "pageSize", description = "Number of records per page") @RequestParam(defaultValue = "7") int pageSize
 
     ) {
-        Long userId = getCurrentUser().getUser().getId();
-
-        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
-                .orElseThrow(() -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
+        Farmer farmer = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId);
 
         return pagedProfitsForFarmer(farmer, pageNumber, pageSize);
     }
@@ -96,8 +84,7 @@ public class ProfitsController extends ApiController {
             @Parameter(name = "pageSize", description = "Number of records per page") @RequestParam(defaultValue = "7") int pageSize
 
     ) {
-        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
-                .orElseThrow(() -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
+        Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);
 
         return pagedProfitsForFarmer(farmer, pageNumber, pageSize);
     }

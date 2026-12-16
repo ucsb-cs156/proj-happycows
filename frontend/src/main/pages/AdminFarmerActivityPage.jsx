@@ -4,21 +4,15 @@ import { Container } from "react-bootstrap";
 
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import FarmerActivityTable from "main/components/Game/FarmerActivityTable";
+import { useFarmer } from "main/utils/playPageData";
 import { useBackend } from "main/utils/useBackend";
 
 export default function AdminFarmerActivityPage() {
   const { gameId, userId } = useParams();
 
-  // Stryker disable all
-  const { data: farmer } = useBackend("/api/farmer", {
-    method: "GET",
-    url: "/api/farmer",
-    params: {
-      userId: userId,
-      gameId: gameId,
-    },
-  });
+  const { data: farmer } = useFarmer({ gameId, userId });
 
+  // Stryker disable all
   const { data: gamePlus } = useBackend([`/api/game/plus?id=${gameId}`], {
     method: "GET",
     url: "/api/game/plus",

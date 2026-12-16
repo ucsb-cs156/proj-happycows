@@ -7,16 +7,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import edu.ucsb.cs156.happiercows.entities.Farmer;
-import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.Herd;
 import edu.ucsb.cs156.happiercows.entities.User;
-import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
-import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
-import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
-import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
-import edu.ucsb.cs156.happiercows.services.CourseAccessService;
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,13 +25,7 @@ public class HerdController extends ApiController {
   private HerdRepository herdRepository;
 
   @Autowired
-  private FarmerRepository farmerRepository;
-
-  @Autowired
-  private GameRepository gameRepository;
-
-  @Autowired
-  private CourseAccessService courseAccessService;
+  private FarmerLookupService farmerLookupService;
 
   @Operation(summary = "Get the herds of a specific farmer in a game (admin only)")
   @PreAuthorize("hasRole('ROLE_ADMIN')")
@@ -46,9 +34,7 @@ public class HerdController extends ApiController {
       @Parameter(name = "gameId") @RequestParam Long gameId,
       @Parameter(name = "userId") @RequestParam Long userId) {
 
-    farmerRepository.findByGameIdAndUserId(gameId, userId)
-        .orElseThrow(
-            () -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
+    farmerLookupService.getAnyFarmer(gameId, userId);
     return herdRepository.findByGameIdAndUserId(gameId, userId);
   }
 
@@ -63,15 +49,7 @@ public class HerdController extends ApiController {
       @Parameter(name = "gameId") @RequestParam Long gameId) {
 
     User u = getCurrentUser().getUser();
-    Long userId = u.getId();
-    Game game = gameRepository.findById(gameId)
-        .orElseThrow(() -> new EntityNotFoundException("Game", gameId));
-    if (game.getCourseId() != null && !courseAccessService.isEligibleForGame(u, game)) {
-      throw new NotEnrolledInCourseAssociatedWithGameException();
-    }
-    farmerRepository.findByGameIdAndUserId(gameId, userId)
-        .orElseThrow(
-            () -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
-    return herdRepository.findByGameIdAndUserId(gameId, userId);
+    farmerLookupService.getOwnFarmer(u, gameId);
+    return herdRepository.findByGameIdAndUserId(gameId, u.getId());
   }
 }

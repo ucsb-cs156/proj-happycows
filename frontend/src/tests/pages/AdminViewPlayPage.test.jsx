@@ -75,14 +75,6 @@ describe("AdminViewPlayPage tests", () => {
       totalCows: 5,
     });
     axiosMock
-      .onGet("/api/profits/all", {
-        params: {
-          userId: 1,
-          gameId: 1,
-        },
-      })
-      .reply(200, []);
-    axiosMock
       .onGet("/api/announcements/current", { params: { gameId: 1 } })
       .reply(200, []);
     axiosMock
@@ -174,23 +166,22 @@ describe("AdminViewPlayPage tests", () => {
     const chatButton = screen.getByTestId("adminviewplaypage-chat-toggle");
     const chatContainer = screen.getByTestId("adminviewplaypage-chat-div");
 
-    expect(chatButton).toHaveTextContent("▲");
+    // the same button that the farmer has on their own play page
+    expect(screen.getByTestId("message-icon")).toHaveTextContent("💬");
 
     // Click the chat toggle button to open the ChatPanel
     fireEvent.click(chatButton);
 
-    await waitFor(() => {
-      expect(chatButton).toHaveTextContent("▼");
-    });
+    expect(await screen.findByTestId("close-icon")).toHaveTextContent("❌");
 
     // Check styles for the chat button
     expect(chatButton).toHaveStyle(`
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  border-radius: 25%;
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  bottom: 30px;
+  right: 30px;
 `);
 
     expect(["lightblue", "rgb(173, 216, 230)"]).toContain(
@@ -252,15 +243,6 @@ describe("AdminViewPlayPage tests", () => {
     axiosMock
       .onGet("/api/announcements/current", {
         params: { gameId: 1 },
-      })
-      .reply(200, []);
-
-    axiosMock
-      .onGet("/api/profits/all", {
-        params: {
-          userId: 1,
-          gameId: 1,
-        },
       })
       .reply(200, []);
 
@@ -400,9 +382,6 @@ describe("AdminViewPlayPage tests", () => {
       .onGet("/api/farmer", { params: { userId: 42, gameId: 1 } })
       .reply(200, farmer);
     axiosMock
-      .onGet("/api/profits/all", { params: { userId: 42, gameId: 1 } })
-      .reply(200, []);
-    axiosMock
       .onGet("/api/announcements/current", { params: { gameId: 1 } })
       .reply(200, []);
     axiosMock
@@ -480,9 +459,6 @@ describe("AdminViewPlayPage tests", () => {
       axiosMock
         .onGet("/api/farmer", { params: { userId: 42, gameId: 1 } })
         .reply(200, { gameId: 1, id: 1, totalWealth: 0, userId: 42 });
-      axiosMock
-        .onGet("/api/profits/all", { params: { userId: 42, gameId: 1 } })
-        .reply(200, []);
       axiosMock
         .onGet("/api/herds", { params: { gameId: 1, userId: 42 } })
         .reply(200, [{ id: 8, herdNumber: 8, numCows: 4, health: 72.5 }]);
@@ -571,8 +547,8 @@ describe("AdminViewPlayPage tests", () => {
 
       useParams.mockReturnValue({ userId: 42, gameId: 1 });
       axiosMock
-        .onGet("/api/profits/all", { params: { userId: 42, gameId: 1 } })
-        .reply(200, []);
+        .onGet("/api/farmer", { params: { userId: 42, gameId: 1 } })
+        .reply(200, { gameId: 1, id: 1, totalWealth: 0, userId: 42 });
       axiosMock
         .onGet("/api/herds", { params: { gameId: 1, userId: 42 } })
         .reply(200, secondFarmersHerds);
@@ -599,12 +575,106 @@ describe("AdminViewPlayPage tests", () => {
       render(page());
 
       await waitFor(() =>
-        expect(herdsQueryClient.getQueryState("/api/farmer")?.status).toBe(
-          "error",
-        ),
+        expect(
+          herdsQueryClient.getQueryState([
+            "/api/farmer",
+            { gameId: 1, userId: 1 },
+          ])?.status,
+        ).toBe("error"),
       );
       expect(screen.queryByTestId("HerdList")).not.toBeInTheDocument();
       expect(herdRequests()).toHaveLength(0);
+    });
+  });
+
+  describe("shows what the farmer sees", () => {
+    let freshQueryClient;
+
+    const page = () => (
+      <QueryClientProvider client={freshQueryClient}>
+        <MemoryRouter>
+          <AdminViewPlayPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const farmerWith = (fields) => ({
+      gameId: 1,
+      id: 1,
+      userId: 1,
+      totalWealth: 0,
+      ...fields,
+    });
+
+    beforeEach(() => {
+      freshQueryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+    });
+
+    test.each([
+      [100, "PlayPageBackground-Smiling"],
+      [60, "PlayPageBackground-Neutral"],
+      [30, "PlayPageBackground-Frowning"],
+      [10, "PlayPageBackground-Dead"],
+    ])(
+      "with cow health %p, the background is %s",
+      async (cowHealth, picture) => {
+        axiosMock
+          .onGet("/api/farmer", { params: { userId: 1, gameId: 1 } })
+          .reply(200, farmerWith({ cowHealth }));
+
+        render(page());
+
+        await waitFor(() =>
+          expect(
+            screen.getByTestId("adminviewplaypage-div").style.backgroundImage,
+          ).toContain(picture),
+        );
+      },
+    );
+
+    test("cannot buy or sell", async () => {
+      render(page());
+
+      expect(
+        await screen.findByTestId("ManageCows-ViewOnly"),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId("buy-cow-button")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("sell-cow-button")).not.toBeInTheDocument();
+    });
+
+    test("does not count as a visit by the farmer", async () => {
+      render(page());
+
+      await screen.findByTestId("ManageCows-ViewOnly");
+      expect(axiosMock.history.post).toHaveLength(0);
+    });
+
+    test("never shows one farmer's wealth on another farmer's page", async () => {
+      axiosMock
+        .onGet("/api/farmer", { params: { userId: 1, gameId: 1 } })
+        .reply(200, farmerWith({ username: "Ann", totalWealth: 111 }));
+      axiosMock
+        .onGet("/api/farmer", { params: { userId: 42, gameId: 1 } })
+        .reply(404, {});
+      const view = render(page());
+      expect(
+        await screen.findByText("💰 Total Wealth: $111.00"),
+      ).toBeInTheDocument();
+
+      useParams.mockReturnValue({ userId: 42, gameId: 1 });
+      view.rerender(page());
+
+      await waitFor(() =>
+        expect(
+          axiosMock.history.get.some(
+            (call) => call.url === "/api/farmer" && call.params.userId === 42,
+          ),
+        ).toBe(true),
+      );
+      expect(screen.queryByText(/Total Wealth/)).not.toBeInTheDocument();
+      expect(screen.queryByText("Ann")).not.toBeInTheDocument();
     });
   });
 });

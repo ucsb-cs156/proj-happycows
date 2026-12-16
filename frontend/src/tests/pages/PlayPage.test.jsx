@@ -103,7 +103,6 @@ describe("PlayPage tests", () => {
       .onGet("/api/announcements/current")
       .reply(() => [200, currentAnnouncements]);
 
-    axiosMock.onGet("/api/profits/all/gameid").reply(200, []);
     axiosMock
       .onGet("/api/herds/forcurrentuser", { params: { gameId: 1 } })
       .reply(200, herds);

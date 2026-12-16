@@ -240,6 +240,40 @@ describe("PagedProfitsTable tests", () => {
     });
   });
 
+  test.each([
+    ["another farmer", { gameId: "7", userId: "43" }],
+    ["another game", { gameId: "8", userId: "42" }],
+  ])(
+    "does not show the previous profits while %s is loading",
+    async (_description, nextParams) => {
+      useParams.mockReturnValue({ gameId: "7", userId: "42" });
+      axiosMock
+        .onGet("/api/profits/paged")
+        .replyOnce(200, pagedProfitsFixtures.onePage)
+        .onGet("/api/profits/paged")
+        .reply(() => new Promise(() => {}));
+      const table = () => (
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <PagedProfitsTable />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+      const view = render(table());
+      await screen.findByTestId(`${testId}-cell-row-0-col-amount`);
+
+      useParams.mockReturnValue(nextParams);
+      view.rerender(table());
+
+      await waitFor(() =>
+        expect(axiosMock.history.get.at(-1).params).toMatchObject(nextParams),
+      );
+      expect(
+        screen.queryByTestId(`${testId}-cell-row-0-col-amount`),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   test("uses the farmer endpoint when no userId is present", async () => {
     // arrange
     useParams.mockReturnValue({ gameId: "1" });
