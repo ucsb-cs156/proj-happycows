@@ -25,28 +25,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>10/10</span>
+                <span class='fraction'>2/2</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>10/10</span>
+                <span class='fraction'>7/7</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>3/3</span>
+                <span class='fraction'>1/1</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>10/10</span>
+                <span class='fraction'>2/2</span>
             </div>
         
             
@@ -150,34 +150,17 @@
 <a name='L85'></a><a href='#L85'>85</a>
 <a name='L86'></a><a href='#L86'>86</a>
 <a name='L87'></a><a href='#L87'>87</a>
-<a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a>
-<a name='L91'></a><a href='#L91'>91</a>
-<a name='L92'></a><a href='#L92'>92</a>
-<a name='L93'></a><a href='#L93'>93</a>
-<a name='L94'></a><a href='#L94'>94</a>
-<a name='L95'></a><a href='#L95'>95</a>
-<a name='L96'></a><a href='#L96'>96</a>
-<a name='L97'></a><a href='#L97'>97</a>
-<a name='L98'></a><a href='#L98'>98</a>
-<a name='L99'></a><a href='#L99'>99</a>
-<a name='L100'></a><a href='#L100'>100</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L88'></a><a href='#L88'>88</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">280x</span>
-<span class="cline-any cline-yes">280x</span>
-<span class="cline-any cline-yes">280x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">280x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">280x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">296x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -218,8 +201,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -227,11 +208,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4x</span>
-<span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -263,19 +239,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import React from "react";
 import { Card, Button, Row, Col } from "react-bootstrap";
-import { useCurrentUser, hasRole } from "main/utils/currentUser";
-import { useParams } from "react-router";
 &nbsp;
-// add parameters
-const ManageCows = ({ farmer, game, setMessage, openModal }) =&gt; {
-  // update cowPrice from fixture
-  const { data: currentUser } = useCurrentUser();
-  let { userId } = useParams();
-  userId = userId ? parseInt(userId, 10) : NaN;
-  // Stryker disable all
-  const isViewOnly = hasRole(currentUser, "ROLE_ADMIN") &amp;&amp; !isNaN(userId);
-&nbsp;
-  // Stryker restore all
+const ManageCows = ({
+  farmer,
+  game,
+  readOnly = false,
+  onBuyClick,
+  onSellClick,
+}) =&gt; {
   return (
     &lt;Card data-testid="ManageCows"&gt;
       &lt;Card.Header as="h5" className="woodenboardtable"&gt;
@@ -303,8 +274,7 @@ const ManageCows = ({ farmer, game, setMessage, openModal }) =&gt; {
         &lt;Card.Title className="text-center"&gt;
           🥛 Current Milk Price: ${game?.milkPrice}
         &lt;/Card.Title&gt;
-        {/* when the ID doesnt match, dont show the buy/sell button */}
-        {isViewOnly ? (
+        {readOnly ? (
           &lt;&gt;
             &lt;p data-testid="ManageCows-ViewOnly"&gt;
               This page is for viewing only, cannot buy and sell cows.
@@ -316,10 +286,7 @@ const ManageCows = ({ farmer, game, setMessage, openModal }) =&gt; {
               &lt;Col className="text-center"&gt;
                 &lt;Button
                   variant="outline-success"
-                  onClick={() =&gt; {
-                    setMessage("buy");
-                    openModal();
-                  }}
+                  onClick={onBuyClick}
                   data-testid={"buy-cow-button"}
                 &gt;
                   Buy cows
@@ -328,10 +295,7 @@ const ManageCows = ({ farmer, game, setMessage, openModal }) =&gt; {
               &lt;Col className="text-center"&gt;
                 &lt;Button
                   variant="outline-danger"
-                  onClick={() =&gt; {
-                    setMessage("sell");
-                    openModal();
-                  }}
+                  onClick={onSellClick}
                   data-testid={"sell-cow-button"}
                 &gt;
                   Sell cows
@@ -367,7 +331,7 @@ export default ManageCows;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-15T21:50:02.356Z
+                at 2026-12-16T23:50:02.075Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
