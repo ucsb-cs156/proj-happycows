@@ -12,6 +12,18 @@ import { useEffect } from "react";
 import HealthUpdateStrategiesDropdown from "main/components/Game/HealthStrategiesUpdateDropdown";
 import CourseSelectDropdown from "main/components/Courses/CourseSelectDropdown";
 
+// The fields that get their starting values from /api/game/defaults
+const FIELDS_WITH_SERVER_DEFAULTS = [
+  "startingBalance",
+  "cowPrice",
+  "purchaseFee",
+  "sellingFee",
+  "milkPrice",
+  "degradationRate",
+  "carryingCapacity",
+  "capacityPerUser",
+];
+
 function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   let modifiedGame = initialGame ? { ...initialGame } : {}; // make a shallow copy of initialGame
 
@@ -28,7 +40,8 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
     register,
     formState: { errors },
     handleSubmit,
-    reset,
+    resetField,
+    getFieldState,
     getValues,
   } = useForm(
     // modifiedGame is guaranteed to be defined (initialGame or {})
@@ -53,37 +66,19 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   });
   // Stryker restore all
 
-  // Stryker disable all
+  // The defaults can arrive after the admin has started typing, so only fill in
+  // the fields that the admin has not changed. (reset with keepDirtyValues is not
+  // a substitute: it drops untouched fields, such as the dates, from the
+  // submitted values.)
   useEffect(() => {
     if (defaultValuesData && !initialGame) {
-      const {
-        startingBalance,
-        cowPrice,
-        purchaseFee,
-        sellingFee,
-        milkPrice,
-        degradationRate,
-        carryingCapacity,
-        capacityPerUser,
-        aboveCapacityStrategy,
-        belowCapacityStrategy,
-      } = defaultValuesData;
-
-      reset({
-        startingBalance,
-        cowPrice,
-        purchaseFee,
-        sellingFee,
-        milkPrice,
-        degradationRate,
-        carryingCapacity,
-        capacityPerUser,
-        aboveCapacityStrategy,
-        belowCapacityStrategy,
+      FIELDS_WITH_SERVER_DEFAULTS.forEach((field) => {
+        if (!getFieldState(field).isDirty) {
+          resetField(field, { defaultValue: defaultValuesData[field] });
+        }
       });
     }
-  }, [defaultValuesData, initialGame, reset]);
-  // Stryker restore all
+  }, [defaultValuesData, initialGame, getFieldState, resetField]);
 
   const testid = "GameForm";
   const curr = new Date();
