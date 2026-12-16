@@ -7,16 +7,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import edu.ucsb.cs156.happiercows.entities.Farmer;
-import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.Herd;
 import edu.ucsb.cs156.happiercows.entities.User;
-import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
-import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
-import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
-import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
-import edu.ucsb.cs156.happiercows.services.CourseAccessService;
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,19 +19,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = &quot;Herds&quot;)
 @RequestMapping(&quot;/api/herds&quot;)
 @RestController
-<span class="fc" id="L28">public class HerdController extends ApiController {</span>
+<span class="fc" id="L22">public class HerdController extends ApiController {</span>
 
   @Autowired
   private HerdRepository herdRepository;
 
   @Autowired
-  private FarmerRepository farmerRepository;
-
-  @Autowired
-  private GameRepository gameRepository;
-
-  @Autowired
-  private CourseAccessService courseAccessService;
+  private FarmerLookupService farmerLookupService;
 
   @Operation(summary = &quot;Get the herds of a specific farmer in a game (admin only)&quot;)
   @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
@@ -46,10 +34,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
       @Parameter(name = &quot;gameId&quot;) @RequestParam Long gameId,
       @Parameter(name = &quot;userId&quot;) @RequestParam Long userId) {
 
-<span class="fc" id="L49">    farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
-<span class="fc" id="L50">        .orElseThrow(</span>
-<span class="fc" id="L51">            () -&gt; new EntityNotFoundException(Farmer.class, &quot;gameId&quot;, gameId, &quot;userId&quot;, userId));</span>
-<span class="fc" id="L52">    return herdRepository.findByGameIdAndUserId(gameId, userId);</span>
+<span class="fc" id="L37">    farmerLookupService.getAnyFarmer(gameId, userId);</span>
+<span class="fc" id="L38">    return herdRepository.findByGameIdAndUserId(gameId, userId);</span>
   }
 
   /**
@@ -62,17 +48,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
   public Iterable&lt;Herd&gt; getHerdsForCurrentUser(
       @Parameter(name = &quot;gameId&quot;) @RequestParam Long gameId) {
 
-<span class="fc" id="L65">    User u = getCurrentUser().getUser();</span>
-<span class="fc" id="L66">    Long userId = u.getId();</span>
-<span class="fc" id="L67">    Game game = gameRepository.findById(gameId)</span>
-<span class="fc" id="L68">        .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
-<span class="fc bfc" id="L69" title="All 4 branches covered.">    if (game.getCourseId() != null &amp;&amp; !courseAccessService.isEligibleForGame(u, game)) {</span>
-<span class="fc" id="L70">      throw new NotEnrolledInCourseAssociatedWithGameException();</span>
-    }
-<span class="fc" id="L72">    farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
-<span class="fc" id="L73">        .orElseThrow(</span>
-<span class="fc" id="L74">            () -&gt; new EntityNotFoundException(Farmer.class, &quot;gameId&quot;, gameId, &quot;userId&quot;, userId));</span>
-<span class="fc" id="L75">    return herdRepository.findByGameIdAndUserId(gameId, userId);</span>
+<span class="fc" id="L51">    User u = getCurrentUser().getUser();</span>
+<span class="fc" id="L52">    farmerLookupService.getOwnFarmer(u, gameId);</span>
+<span class="fc" id="L53">    return herdRepository.findByGameIdAndUserId(gameId, u.getId());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
