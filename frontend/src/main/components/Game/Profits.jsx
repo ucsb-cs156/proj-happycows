@@ -4,7 +4,7 @@ import PagedProfitsTable from "main/components/Game/PagedProfitsTable";
 
 const Profits = () => {
   return (
-    <Card>
+    <Card data-testid="Profits" className="h-100">
       <Card.Header as="h5" className="woodenboardtable">
         Profits
       </Card.Header>

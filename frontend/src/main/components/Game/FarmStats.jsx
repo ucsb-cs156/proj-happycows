@@ -4,7 +4,7 @@ import { ProgressBar } from "react-bootstrap";
 
 const FarmStats = ({ farmer }) => {
   return (
-    <Card>
+    <Card data-testid="FarmStats" className="h-100">
       <Card.Header as="h5" className="woodenboardtable">
         Your Farm Stats
       </Card.Header>
