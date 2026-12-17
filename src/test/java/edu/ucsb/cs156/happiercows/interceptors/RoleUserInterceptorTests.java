@@ -212,4 +212,63 @@ public class RoleUserInterceptorTests  extends ControllerTestCase {
     assertEquals(response.getStatus(), HttpServletResponse.SC_FORBIDDEN);
     assertNull(SecurityContextHolder.getContext().getAuthentication());
   }
+
+  // What the user's roles are after their next request, when they had oldRoles
+  // before it and their row in the database is userInDatabase.
+  private Set<String> rolesAfterNextRequest(Set<String> oldRoles, User userInDatabase) throws Exception {
+    OAuth2AuthenticationToken old = (OAuth2AuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+    Set<GrantedAuthority> oldAuthorities = new HashSet<>();
+    oldRoles.forEach(role -> oldAuthorities.add(new SimpleGrantedAuthority(role)));
+    SecurityContextHolder.getContext().setAuthentication(
+        new OAuth2AuthenticationToken(old.getPrincipal(), oldAuthorities, old.getAuthorizedClientRegistrationId()));
+    when(userRepository.findByEmail("gauchoMock@ucsb.edu")).thenReturn(Optional.of(userInDatabase));
+
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/currentUser");
+    HandlerExecutionChain chain = mapping.getHandler(request);
+    HandlerInterceptor interceptor = chain.getInterceptorList().stream()
+        .filter(RoleUserInterceptor.class::isInstance).findAny().get();
+    assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), chain.getHandler()));
+
+    Set<String> newRoles = new HashSet<>();
+    SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+        .forEach(authority -> newRoles.add(authority.getAuthority()));
+    return newRoles;
+  }
+
+  @Test
+  public void interceptor_adds_instructor_role_when_user_has_become_an_instructor() throws Exception {
+    User user = User.builder().email("gauchoMock@ucsb.edu").instructor(true).build();
+
+    assertEquals(
+        Set.of("ROLE_USER", "ROLE_INSTRUCTOR"),
+        rolesAfterNextRequest(Set.of("ROLE_USER"), user),
+        "an instructor is not an admin");
+  }
+
+  @Test
+  public void interceptor_removes_instructor_role_when_user_is_no_longer_an_instructor() throws Exception {
+    User user = User.builder().email("gauchoMock@ucsb.edu").instructor(false).build();
+
+    assertEquals(
+        Set.of("ROLE_USER"),
+        rolesAfterNextRequest(Set.of("ROLE_USER", "ROLE_INSTRUCTOR"), user));
+  }
+
+  @Test
+  public void a_user_can_be_both_an_admin_and_an_instructor() throws Exception {
+    User user = User.builder().email("gauchoMock@ucsb.edu").admin(true).instructor(true).build();
+
+    assertEquals(
+        Set.of("ROLE_USER", "ROLE_ADMIN", "ROLE_INSTRUCTOR"),
+        rolesAfterNextRequest(Set.of("ROLE_USER", "ROLE_ADMIN"), user));
+  }
+
+  @Test
+  public void an_admin_who_is_not_an_instructor_does_not_get_the_instructor_role() throws Exception {
+    User user = User.builder().email("gauchoMock@ucsb.edu").admin(true).build();
+
+    assertEquals(
+        Set.of("ROLE_USER", "ROLE_ADMIN"),
+        rolesAfterNextRequest(Set.of("ROLE_USER", "ROLE_ADMIN"), user));
+  }
 }

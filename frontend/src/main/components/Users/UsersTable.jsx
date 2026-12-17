@@ -2,7 +2,12 @@ import React, { useState } from "react";
 import OurTable, { ButtonColumn } from "main/components/OurTable";
 import PageSizeSelector from "main/components/Utils/PageSizeSelector";
 import { formatTime } from "main/utils/dateUtils";
-import { useRestoreUser, useSuspendUser } from "main/utils/users";
+import {
+  useMakeInstructor,
+  useRemoveInstructor,
+  useRestoreUser,
+  useSuspendUser,
+} from "main/utils/users";
 import usePageSize from "main/utils/usePageSize";
 import { Button, Modal } from "react-bootstrap";
 
@@ -13,8 +18,11 @@ const PAGE_SIZE_STORAGE_KEY = "users-page-size";
 export default function UsersTable({ users }) {
   const { mutate: suspendUser } = useSuspendUser();
   const { mutate: restoreUser } = useRestoreUser();
+  const { mutate: makeInstructor } = useMakeInstructor();
+  const { mutate: removeInstructor } = useRemoveInstructor();
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [showRestoreModal, setShowRestoreModal] = useState(false);
+  const [showInstructorModal, setShowInstructorModal] = useState(false);
   const [selectedCell, setSelectedCell] = useState(null);
 
   const [pageSize, handlePageSizeChange] = usePageSize({
@@ -33,6 +41,11 @@ export default function UsersTable({ users }) {
     setShowRestoreModal(true);
   };
 
+  const instructorCallback = (cell) => {
+    setSelectedCell(cell);
+    setShowInstructorModal(true);
+  };
+
   const confirmSuspend = async () => {
     suspendUser(selectedCell);
     setShowSuspendModal(false);
@@ -41,6 +54,16 @@ export default function UsersTable({ users }) {
   const confirmRestore = async () => {
     restoreUser(selectedCell);
     setShowRestoreModal(false);
+  };
+
+  // The window makes the selected user an instructor, or removes the role if
+  // they already have it.
+  const removing = selectedCell?.row.original.instructor;
+
+  const confirmInstructor = () => {
+    const changeRole = removing ? removeInstructor : makeInstructor;
+    changeRole(selectedCell);
+    setShowInstructorModal(false);
   };
 
   const columns = [
@@ -71,12 +94,32 @@ export default function UsersTable({ users }) {
       accessor: (row, _rowIndex) => String(row.admin), // hack needed for boolean values to show up
     },
     {
+      Header: "Instructor",
+      id: "instructor",
+      accessor: (row, _rowIndex) => String(row.instructor), // hack needed for boolean values to show up
+    },
+    {
       Header: "Suspended",
       id: "suspended",
       accessor: (row, _rowIndex) => String(row.suspended), // hack needed for boolean values to show up
     },
     ButtonColumn("Suspend", "danger", suspendCallback, "UsersTable"),
     ButtonColumn("Restore", "primary", restoreCallback, "UsersTable"),
+    {
+      Header: "Instructor Role",
+      id: "instructorRole",
+      Cell: ({ cell }) => (
+        <Button
+          variant={cell.row.original.instructor ? "danger" : "primary"}
+          onClick={() => instructorCallback(cell)}
+          data-testid={`UsersTable-cell-row-${cell.row.index}-col-instructorRole-button`}
+        >
+          {cell.row.original.instructor
+            ? "Remove Instructor"
+            : "Make Instructor"}
+        </Button>
+      ),
+    },
   ];
 
   const suspendModal = (
@@ -117,6 +160,38 @@ export default function UsersTable({ users }) {
     </Modal>
   );
 
+  const instructorModal = (
+    <Modal
+      show={showInstructorModal}
+      onHide={() => setShowInstructorModal(false)}
+    >
+      <Modal.Header closeButton>
+        <Modal.Title>
+          {removing ? "Remove Instructor" : "Make Instructor"}
+        </Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        {removing
+          ? `Are you sure you want to remove the instructor role from ${selectedCell.row.values.email}?`
+          : `Are you sure you want to make ${selectedCell?.row.values.email} an instructor?`}
+      </Modal.Body>
+      <Modal.Footer>
+        <Button
+          variant="secondary"
+          onClick={() => setShowInstructorModal(false)}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant={removing ? "danger" : "primary"}
+          onClick={confirmInstructor}
+        >
+          {removing ? "Confirm Remove Instructor" : "Confirm Make Instructor"}
+        </Button>
+      </Modal.Footer>
+    </Modal>
+  );
+
   return (
     <>
       <PageSizeSelector
@@ -133,6 +208,7 @@ export default function UsersTable({ users }) {
       />
       {suspendModal}
       {restoreModal}
+      {instructorModal}
     </>
   );
 }

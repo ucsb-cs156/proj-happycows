@@ -3,7 +3,13 @@ import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
 import mockConsole from "tests/testutils/mockConsole";
 import { QueryClient, QueryClientProvider } from "react-query";
-import { useRestoreUser, useSuspendUser, useUsers } from "main/utils/users";
+import {
+  useMakeInstructor,
+  useRemoveInstructor,
+  useRestoreUser,
+  useSuspendUser,
+  useUsers,
+} from "main/utils/users";
 import usersFixtures from "fixtures/usersFixtures";
 import { act } from "react";
 import { vi } from "vitest";
@@ -182,6 +188,40 @@ describe("utils/users tests", () => {
       const queryState = queryClient.getQueryState("users");
       expect(queryState).toBeDefined();
       expect(result.current.data).toEqual("User with id 1 restored");
+      expect(axiosMock.history.post[0].params).toEqual({ userId: 1 });
+    });
+  });
+
+  describe("instructor role tests", () => {
+    const axiosMock = new AxiosMockAdapter(axios);
+
+    afterAll(() => {
+      axiosMock.restore();
+    });
+
+    test.each([
+      [useMakeInstructor, "makeInstructor", "is now an instructor"],
+      [useRemoveInstructor, "removeInstructor", "is no longer an instructor"],
+    ])("%o posts to %s", async (useChangeRole, path, message) => {
+      axiosMock.resetHistory();
+      axiosMock
+        .onPost(`/api/admin/users/${path}`)
+        .reply(200, { message: `User with id 1 ${message}` });
+      const queryClient = new QueryClient();
+      const wrapper = ({ children }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      );
+      const { result } = renderHook(() => useChangeRole(), { wrapper });
+
+      act(() => {
+        result.current.mutate({ row: { values: { id: 1 } } });
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(axiosMock.history.post).toHaveLength(1);
+      expect(axiosMock.history.post[0].url).toBe(`/api/admin/users/${path}`);
       expect(axiosMock.history.post[0].params).toEqual({ userId: 1 });
     });
   });

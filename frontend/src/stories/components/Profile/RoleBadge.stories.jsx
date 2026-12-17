@@ -22,3 +22,9 @@ admin.args = {
   role: "ROLE_ADMIN",
   currentUser: currentUserFixtures.adminUser,
 };
+
+export const instructor = Template.bind({});
+instructor.args = {
+  role: "ROLE_INSTRUCTOR",
+  currentUser: currentUserFixtures.instructorUser,
+};
