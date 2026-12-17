@@ -111,9 +111,10 @@ That page also has **Set Cow Health for a Specific Game**. It sets the health of
 
 ## Other Features
 
-There is a chat feature built into the game; there's a chat icon at the lower right hand corner of the screen.
+There is a chat feature built into the game, which an admin can turn on or off for each game.
 
-Try clicking on it while visiting a commons, and try out the chat feature.
+- On a computer, there's a chat icon at the lower right hand corner of the play page. Click on it to open and close the chat.
+- On a phone or a tablet (any screen less than 992 pixels wide), the chat is a card at the bottom of the play page, below Your Herds. It is always open.
 
 ## Other Notes
 

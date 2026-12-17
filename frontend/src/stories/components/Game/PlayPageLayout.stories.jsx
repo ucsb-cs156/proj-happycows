@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { action } from "storybook/actions";
 
 import PlayPageLayout from "main/components/Game/PlayPageLayout";
+import { chatMessageFixtures } from "fixtures/chatMessageFixtures";
 import { currentUserFixtures } from "fixtures/currentUserFixtures";
 import farmerFixtures from "fixtures/farmerFixtures";
 import gamePlusFixtures from "fixtures/gamePlusFixtures";
@@ -16,6 +17,12 @@ export default {
     msw: [
       http.get("/api/profits/paged/gameid", () =>
         HttpResponse.json(pagedProfitsFixtures.onePage),
+      ),
+      http.get("/api/chat/get", () =>
+        HttpResponse.json({
+          content: chatMessageFixtures.threeChatMessages,
+          totalElements: 3,
+        }),
       ),
     ],
   },
@@ -49,6 +56,15 @@ const ownFarm = {
 
 export const OwnFarm = Template.bind({});
 OwnFarm.args = ownFarm;
+
+// On a narrow screen the cards are in one column, with the chat below them.
+// The viewport is for Storybook, and the mode is for Chromatic.
+export const OwnFarmOnPhone = Template.bind({});
+OwnFarmOnPhone.args = ownFarm;
+OwnFarmOnPhone.globals = { viewport: { value: "mobile2" } };
+OwnFarmOnPhone.parameters = {
+  chromatic: { modes: { phone: { viewport: 390 } } },
+};
 
 export const ReadOnly = Template.bind({});
 ReadOnly.args = { ...ownFarm, readOnly: true };

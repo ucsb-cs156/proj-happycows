@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, Col, Container, Row } from "react-bootstrap";
+import { Button, Card, Col, Container, Row } from "react-bootstrap";
 
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ChatPanel from "main/components/Chat/ChatPanel";
@@ -13,6 +13,10 @@ import {
   getPlayPageBackground,
   PLAY_PAGE_GRASS_GREEN,
 } from "main/utils/playPageBackgroundUtils";
+import useMediaQuery from "main/utils/useMediaQuery";
+
+// Bootstrap's lg breakpoint, where the three cards are first side by side
+const WIDE_SCREEN = "(min-width: 992px)";
 
 const chatButtonStyle = {
   width: "60px",
@@ -47,10 +51,14 @@ const emojiStyle = {
  * (768px) up, Manage Cows and Farm Stats are side by side, with Profits below
  * them. From lg (992px) up, all three are side by side.
  *
+ * From lg up, the chat is a window that a round button opens and closes. On a
+ * narrower screen there is no room for that, so the chat is a card below all
+ * of the others, and is always open.
+ *
  * - readOnly: show the farm without the buttons to buy and sell
  * - banner: shown above the farm, for messages that only one page has
  * - showFarm: false when the user may not see this farm
- * - showChat: whether to offer the chat window
+ * - showChat: whether to offer the chat
  * - herds: the result of useHerds
  * - onBuyClick, onSellClick: not needed when readOnly is true
  * - children: for the buy and sell windows
@@ -72,6 +80,7 @@ export default function PlayPageLayout({
   children,
 }) {
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const isWideScreen = useMediaQuery(WIDE_SCREEN);
 
   const toggleChatWindow = () => {
     setIsChatOpen((prevState) => !prevState);
@@ -144,11 +153,24 @@ export default function PlayPageLayout({
                 />
               </Col>
             )}
+
+            {showChat && !isWideScreen && (
+              <Col xs={12}>
+                <Card className="mb-3" data-testid={`${testid}-chat-card`}>
+                  <Card.Header as="h5" className="woodenboardtable">
+                    Chat
+                  </Card.Header>
+                  <Card.Body className="p-2">
+                    <ChatPanel gameId={gameId} />
+                  </Card.Body>
+                </Card>
+              </Col>
+            )}
           </Row>
         </Container>
       </BasicLayout>
 
-      {showChat && (
+      {showChat && isWideScreen && (
         <div style={chatContainerStyle} data-testid={`${testid}-chat-div`}>
           {isChatOpen && <ChatPanel gameId={gameId} />}
           <Button
