@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 
 import ChatDisplay from "main/components/Chat/ChatDisplay";
-import farmerFixtures from "fixtures/farmerFixtures";
 import { chatMessageFixtures } from "fixtures/chatMessageFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
@@ -84,16 +83,13 @@ describe("ChatDisplay tests", () => {
     axiosMock
       .onGet("/api/chat/get")
       .reply(200, { content: chatMessageFixtures.threeChatMessages });
-    axiosMock
-      .onGet("/api/farmer/game/all")
-      .reply(200, farmerFixtures.threeFarmer);
 
     //act
     renderChatDisplay();
 
     //assert
     await waitFor(() => {
-      expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(2);
+      expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(1);
     });
     expect(axiosMock.history.get[0].url).toBe("/api/chat/get");
     expect(axiosMock.history.get[0].params).toEqual({
@@ -101,8 +97,6 @@ describe("ChatDisplay tests", () => {
       page: 0,
       size: 10,
     });
-    expect(axiosMock.history.get[1].url).toBe("/api/farmer/game/all");
-    expect(axiosMock.history.get[1].params).toEqual({ gameId: 1 });
 
     const container = screen.getByTestId("ChatDisplay");
 
@@ -156,17 +150,18 @@ describe("ChatDisplay tests", () => {
   test("displays one message correctly without usernames", async () => {
     //arrange
 
-    axiosMock
-      .onGet("/api/chat/get")
-      .reply(200, { content: chatMessageFixtures.oneChatMessage });
-    axiosMock.onGet("/api/farmer/game/all").reply(200, [{ userId: 1 }]);
+    axiosMock.onGet("/api/chat/get").reply(200, {
+      content: [
+        { ...chatMessageFixtures.oneChatMessage[0], username: undefined },
+      ],
+    });
 
     //act
     renderChatDisplay();
 
     //assert
     await waitFor(() => {
-      expect(axiosMock.history.get.length).toBe(2);
+      expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(1);
     });
     expect(axiosMock.history.get[0].url).toBe("/api/chat/get");
     expect(axiosMock.history.get[0].params).toEqual({
@@ -174,8 +169,6 @@ describe("ChatDisplay tests", () => {
       page: 0,
       size: 10,
     });
-    expect(axiosMock.history.get[1].url).toBe("/api/farmer/game/all");
-    expect(axiosMock.history.get[1].params).toEqual({ gameId: 1 });
 
     await waitFor(() => {
       expect(screen.getByTestId("ChatMessageDisplay-1")).toBeInTheDocument();
@@ -201,16 +194,13 @@ describe("ChatDisplay tests", () => {
     axiosMock
       .onGet("/api/chat/get")
       .reply(200, { content: chatMessageFixtures.twelveChatMessages });
-    axiosMock
-      .onGet("/api/farmer/game/all")
-      .reply(200, farmerFixtures.threeFarmer);
 
     //act
     renderChatDisplay();
 
     //assert
     await waitFor(() => {
-      expect(axiosMock.history.get.length).toBe(2);
+      expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(1);
     });
     expect(axiosMock.history.get[0].url).toBe("/api/chat/get");
     expect(axiosMock.history.get[0].params).toEqual({
@@ -218,8 +208,6 @@ describe("ChatDisplay tests", () => {
       page: 0,
       size: 10,
     });
-    expect(axiosMock.history.get[1].url).toBe("/api/farmer/game/all");
-    expect(axiosMock.history.get[1].params).toEqual({ gameId: 1 });
 
     await waitFor(() => {
       expect(screen.getByTestId("ChatMessageDisplay-12")).toBeInTheDocument();
@@ -246,9 +234,6 @@ describe("ChatDisplay tests", () => {
       content: chatMessageFixtures.twelveChatMessages.slice(0, 10),
       totalElements: 12,
     });
-    axiosMock
-      .onGet("/api/farmer/game/all")
-      .reply(200, farmerFixtures.threeFarmer);
 
     renderChatDisplay();
 
@@ -267,9 +252,6 @@ describe("ChatDisplay tests", () => {
       content: chatMessageFixtures.twelveChatMessages.slice(0, 10),
       totalElements: 10,
     });
-    axiosMock
-      .onGet("/api/farmer/game/all")
-      .reply(200, farmerFixtures.threeFarmer);
 
     renderChatDisplay();
 
@@ -287,9 +269,6 @@ describe("ChatDisplay tests", () => {
       content: chatMessageFixtures.twelveChatMessages,
       totalElements: 12,
     });
-    axiosMock
-      .onGet("/api/farmer/game/all")
-      .reply(200, farmerFixtures.threeFarmer);
 
     renderChatDisplay();
 
@@ -305,9 +284,6 @@ describe("ChatDisplay tests", () => {
       content: chatMessageFixtures.twelveChatMessages,
       totalElements: 12,
     });
-    axiosMock
-      .onGet("/api/farmer/game/all")
-      .reply(200, farmerFixtures.threeFarmer);
 
     renderChatDisplay();
 
@@ -327,14 +303,11 @@ describe("ChatDisplay tests", () => {
 
   test("ignores chat responses whose content field is not an array", async () => {
     axiosMock.onGet("/api/chat/get").reply(200, { content: "invalid" });
-    axiosMock
-      .onGet("/api/farmer/game/all")
-      .reply(200, farmerFixtures.threeFarmer);
 
     renderChatDisplay();
 
     await waitFor(() => {
-      expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(2);
+      expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(1);
     });
 
     const container = screen.getByTestId("ChatDisplay");
@@ -346,35 +319,19 @@ describe("ChatDisplay tests", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("handles user game responses that are not arrays", async () => {
-    const useBackendSpy = vi.spyOn(useBackendModule, "useBackend");
-    useBackendSpy.mockImplementation((queryKey) => {
-      const key = Array.isArray(queryKey) ? queryKey[0] : "";
-      if (key?.startsWith("/api/chat/get")) {
-        return {
-          data: {
-            content: chatMessageFixtures.oneChatMessage,
-            totalElements: 1,
-          },
-        };
-      }
-      if (key?.startsWith("/api/currentUser")) {
-        return { data: { root: { user: { id: 1 }, roles: [] } } };
-      }
-      if (key?.startsWith("/api/farmer/game/all")) {
-        return { data: { invalid: true } };
-      }
-      return { data: [] };
-    });
+  test("does not ask for the list of farmers, which has everyone's numbers", async () => {
+    axiosMock
+      .onGet("/api/chat/get")
+      .reply(200, { content: chatMessageFixtures.threeChatMessages });
 
     renderChatDisplay();
 
-    await waitFor(() => {
-      expect(screen.getByTestId("ChatMessageDisplay-1")).toBeInTheDocument();
-    });
-    expect(screen.getByTestId("ChatMessageDisplay-1-User")).toHaveTextContent(
-      "Anonymous",
-    );
+    expect(
+      await screen.findByTestId("ChatMessageDisplay-1-User"),
+    ).toHaveTextContent("George Washington");
+    expect(
+      axiosMock.history.get.filter((call) => call.url.includes("farmer")),
+    ).toHaveLength(0);
   });
 
   test("renders when chat messages response is undefined", async () => {
@@ -399,7 +356,7 @@ describe("ChatDisplay tests", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("asks for new messages and names only while the messages are on the screen", () => {
+  test("asks for new messages only while the messages are on the screen", () => {
     const useBackendSpy = vi.spyOn(useBackendModule, "useBackend");
 
     renderChatDisplay();
@@ -417,16 +374,6 @@ describe("ChatDisplay tests", () => {
           },
         },
         { content: [], totalElements: 0 },
-        { refetchInterval },
-      );
-      expect(useBackendSpy).toHaveBeenCalledWith(
-        [`/api/farmer/game/all`],
-        {
-          method: "GET",
-          url: "/api/farmer/game/all",
-          params: { gameId },
-        },
-        [],
         { refetchInterval },
       );
     };

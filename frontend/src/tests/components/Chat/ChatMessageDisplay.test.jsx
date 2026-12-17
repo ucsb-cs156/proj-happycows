@@ -105,8 +105,11 @@ describe("ChatMessageDisplay tests", () => {
   });
 
   test("renders correct content with no timestamp or username", async () => {
-    const message_no_name = chatMessageFixtures.oneChatMessage[0];
-    message_no_name.timestamp = null;
+    const message_no_name = {
+      ...chatMessageFixtures.oneChatMessage[0],
+      username: undefined,
+      timestamp: null,
+    };
 
     // act
     render(

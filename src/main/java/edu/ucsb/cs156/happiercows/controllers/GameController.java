@@ -27,7 +27,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 
 
@@ -62,6 +64,9 @@ public class GameController extends ApiController {
 
     @Autowired
     CourseAccessService courseAccessService;
+
+    @Autowired
+    FarmerLookupService farmerLookupService;
 
     @Value("${app.game.default.startingBalance}")
     private double defaultStartingBalance;
@@ -460,21 +465,36 @@ public class GameController extends ApiController {
         game.setShowHealthSection(params.isShowHealthSection());
         game.setShowTotalCowsSection(params.isShowTotalCowsSection());
         game.setShowCapacityOverTimeSection(params.isShowCapacityOverTimeSection());
-        game.setShowFarmerLeaderboardSection(params.isShowFarmerLeaderboardSection());
 
         Game saved = gameRepository.save(game);
 
         return ResponseEntity.ok().body(saved);
     }
 
-    @Operation(summary = "Get the number of cows for each farmer in a game")
+    /**
+     * The data for the histogram of cows per farmer: one number for each
+     * farmer, without names. The numbers are sorted, so that their order does
+     * not show who has them. A player gets them only for a game that they are
+     * in, and only while its dashboard shows them the histogram. See issue #467.
+     */
+    @Operation(summary = "Get the number of cows for each farmer in a game, from lowest to highest")
     @PreAuthorize("hasRole('ROLE_USER')")
     @GetMapping("/numcows")
     public ResponseEntity<List<Integer>> getNumCowsForGameId(
             @Parameter(name="gameId") @RequestParam Long gameId) {
+        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin) {
+            Game game = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId).getGame();
+            if (!game.isShowLeaderboard() || !game.isShowHistogramSection()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+        }
+
         Iterable<Farmer> farmerList = farmerRepository.findByGameId(gameId);
         List<Integer> numCowsList = StreamSupport.stream(farmerList.spliterator(), false)
                 .map(Farmer::getNumOfCows)
+                .sorted()
                 .collect(Collectors.toList());
         return ResponseEntity.ok().body(numCowsList);
     }

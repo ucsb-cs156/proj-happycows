@@ -67,7 +67,6 @@ const baseGamePlus = {
     showHealthSection: true,
     showTotalCowsSection: true,
     showCapacityOverTimeSection: true,
-    showFarmerLeaderboardSection: true,
   },
   totalUsers: 4,
   totalCows: 11,
@@ -190,6 +189,29 @@ describe("DashboardPage as admin", () => {
       .getByText("Avg Cows/Farmer")
       .closest(".card");
     expect(within(avgCowsPerFarmerCard).getByText("2.8")).toBeInTheDocument();
+  });
+
+  test("the leaderboard can't be shown to students, and says so", async () => {
+    renderWithRoute("/dashboard/7");
+
+    const section = await screen.findByTestId(
+      "DashboardPage-LeaderboardSection",
+    );
+    expect(
+      within(section).getByTestId(
+        "DashboardPage-LeaderboardSection-admins-only",
+      ),
+    ).toHaveTextContent("Only admins can see this");
+    expect(within(section).queryByRole("switch")).not.toBeInTheDocument();
+    expect(within(section).queryByRole("checkbox")).not.toBeInTheDocument();
+
+    // the other sections have the switch, and no note
+    expect(
+      screen.getByTestId("DashboardPage-OverviewSection-visible-switch"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("DashboardPage-OverviewSection-admins-only"),
+    ).not.toBeInTheDocument();
   });
 
   test("hides the leaderboard's Activity column when the game is not linked to a course", async () => {
@@ -401,7 +423,6 @@ describe("DashboardPage as admin", () => {
     ["HealthSection", "showHealthSection"],
     ["TotalCowsSection", "showTotalCowsSection"],
     ["CapacityOverTimeSection", "showCapacityOverTimeSection"],
-    ["LeaderboardSection", "showFarmerLeaderboardSection"],
   ])(
     "toggling the %s visibility switch calls the dashboardSettings endpoint and updates the switch",
     async (sectionName, fieldName) => {
@@ -465,6 +486,9 @@ describe("DashboardPage as admin", () => {
         screen.queryByTestId("DashboardPage-HistogramSection"),
       ).not.toBeInTheDocument();
     });
+    expect(
+      screen.queryByTestId("DashboardPage-LeaderboardSection"),
+    ).not.toBeInTheDocument();
     // The admin master controls are still shown even in "View as Student" mode
     expect(
       screen.getByTestId("DashboardPage-showDashboard"),
@@ -816,21 +840,27 @@ describe("DashboardPage as student", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("hides the leaderboard section when the instructor has marked it not visible", async () => {
+  test("never shows the leaderboard, or asks for everyone's numbers", async () => {
     axiosMock.onGet("/api/game/plus").reply(200, {
       ...baseGamePlus,
-      game: {
-        ...baseGamePlus.game,
-        showFarmerLeaderboardSection: false,
-      },
+      // an old setting that used to show the leaderboard to students
+      game: { ...baseGamePlus.game, showFarmerLeaderboardSection: true },
     });
 
     renderWithRoute("/dashboard/7");
 
     await screen.findByTestId("DashboardPage-OverviewSection");
+    await waitFor(() => {
+      expect(
+        axiosMock.history.get.filter((c) => c.url === "/api/game/numcows"),
+      ).not.toHaveLength(0);
+    });
     expect(
       screen.queryByTestId("DashboardPage-LeaderboardSection"),
     ).not.toBeInTheDocument();
+    expect(
+      axiosMock.history.get.filter((c) => c.url === "/api/farmer/game/all"),
+    ).toHaveLength(0);
   });
 
   test("shows 'not authorized' message when showLeaderboard is false", async () => {

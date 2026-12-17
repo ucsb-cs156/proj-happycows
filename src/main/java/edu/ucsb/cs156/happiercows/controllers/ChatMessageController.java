@@ -22,6 +22,7 @@ import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.models.CensorResult;
 import edu.ucsb.cs156.happiercows.models.ChatMessagePostResponse;
+import edu.ucsb.cs156.happiercows.models.ChatMessageWithUsername;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.ProfanityFilterService;
@@ -31,7 +32,11 @@ import org.springframework.security.core.Authentication;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Tag(name = "Chat Message")
 @RequestMapping("/api/chat")
@@ -84,7 +89,7 @@ public class ChatMessageController extends ApiController{
 
         // Return the list of non-hidden chat messages
         Page<ChatMessage> messages = chatMessageRepository.findByGameId(gameId, PageRequest.of(page, size, Sort.by("timestamp").descending()));
-        return ResponseEntity.ok(messages);
+        return ResponseEntity.ok(withUsernames(gameId, messages));
     }
 
     @Operation(summary = "Get all chat messages (Admins)", description = "Get all chat messages associated with a specific game, even the hidden ones. Used only by admins")
@@ -96,7 +101,7 @@ public class ChatMessageController extends ApiController{
         
         // Return the list of chat messages
         Page<ChatMessage> messages = chatMessageRepository.findAllByGameId(gameId, PageRequest.of(page, size, Sort.by("timestamp").descending()));
-        return ResponseEntity.ok(messages);
+        return ResponseEntity.ok(withUsernames(gameId, messages));
     }
 
     
@@ -109,7 +114,7 @@ public class ChatMessageController extends ApiController{
         
         // Return the list of hidden chat messages
         Page<ChatMessage> messages = chatMessageRepository.findByGameIdAndHidden(gameId, PageRequest.of(page, size, Sort.by("timestamp").descending()));
-        return ResponseEntity.ok(messages);
+        return ResponseEntity.ok(withUsernames(gameId, messages));
     }
     
     
@@ -223,6 +228,14 @@ public class ChatMessageController extends ApiController{
         return ResponseEntity.ok(chatMessage);
     }
 
-    
+    // Adds the name of each message's author. This is all that the chat may show about other farmers.
+    private Page<ChatMessageWithUsername> withUsernames(Long gameId, Page<ChatMessage> messages) {
+        Set<Long> authorIds = messages.stream().map(ChatMessage::getUserId).collect(Collectors.toSet());
+        Map<Long, String> usernames = new HashMap<>();
+        farmerRepository.findByGameIdAndUserIdIn(gameId, authorIds)
+            .forEach(farmer -> usernames.put(farmer.getUserId(), farmer.getUsername()));
+        return messages.map(message ->
+            new ChatMessageWithUsername(message, usernames.get(message.getUserId())));
+    }
 
 }

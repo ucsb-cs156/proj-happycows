@@ -106,38 +106,11 @@ describe("ChatHistoryPage", () => {
 
     mockUseParams.mockImplementation(() => ({ gameId: 1 }));
 
-    vi.spyOn(backend, "useBackend").mockReturnValue({
-      data: [
-        { userId: 5, username: "Alice" },
-        { userId: 7, username: "Bob" },
-      ],
-    });
-
     vi.spyOn(backend, "useBackendMutation").mockReturnValue({
       mutate: vi.fn(),
     });
 
     intersectionCallback = null;
-  });
-
-  test("configures user game query with expected polling options when gameId present", () => {
-    const useBackendSpy = vi.spyOn(backend, "useBackend");
-    const useInfiniteQuerySpy = mockInfiniteQuery();
-
-    renderWithProviders();
-
-    expect(useBackendSpy).toHaveBeenCalledWith(
-      [`/api/farmer/game/all?gameId=1`],
-      {
-        method: "GET",
-        url: "/api/farmer/game/all",
-        params: { gameId: 1 },
-      },
-      [],
-      { refetchInterval: 2000, enabled: true },
-    );
-
-    useInfiniteQuerySpy.mockRestore();
   });
 
   test("clicking Back navigates to previous page", async () => {
@@ -259,8 +232,8 @@ describe("ChatHistoryPage", () => {
         pages: [
           {
             content: [
-              { id: 10, userId: 5, hidden: false },
-              { id: 11, userId: 7, hidden: true },
+              { id: 10, userId: 5, username: "Alice", hidden: false },
+              { id: 11, userId: 7, username: "Bob", hidden: true },
             ],
             last: true,
           },
@@ -312,23 +285,6 @@ describe("ChatHistoryPage", () => {
     expect(hiddenLabel).toHaveStyle("font-weight: 700"); // bold computed by jsdom 30
 
     expect(screen.getByText("[no more messages]")).toBeInTheDocument();
-  });
-
-  test("falls back to Anonymous when user game hook returns invalid data", () => {
-    vi.spyOn(backend, "useBackend").mockReturnValue({
-      data: { invalid: true },
-    });
-
-    const useInfiniteQuerySpy = mockInfiniteQuery({
-      data: { pages: [{ content: [{ id: 21, userId: 999, hidden: false }] }] },
-    });
-
-    renderWithProviders();
-
-    expect(screen.getByTestId("ChatMessageDisplay-21-User")).toHaveTextContent(
-      "Anonymous",
-    );
-    useInfiniteQuerySpy.mockRestore();
   });
 
   test("does not render messages when a page is null or content missing/not array", () => {
@@ -497,7 +453,11 @@ describe("ChatHistoryPage", () => {
     const mutate = vi.fn();
     vi.spyOn(backend, "useBackendMutation").mockReturnValue({ mutate });
     mockInfiniteQuery({
-      data: { pages: [{ content: [{ id: 44, userId: 7, hidden: false }] }] },
+      data: {
+        pages: [
+          { content: [{ id: 44, userId: 7, username: "Bob", hidden: false }] },
+        ],
+      },
     });
 
     renderWithProviders(<ChatHistoryPage isAdmin={true} />);
@@ -706,12 +666,8 @@ describe("ChatHistoryPage", () => {
     useInfiniteQuerySpy.mockRestore();
   });
 
-  test("disables queries when gameId is missing", () => {
+  test("disables the query when gameId is missing", () => {
     mockUseParams.mockImplementation(() => ({ gameId: undefined }));
-
-    const useBackendSpy = vi
-      .spyOn(backend, "useBackend")
-      .mockReturnValue({ data: [] });
 
     const useInfiniteQuerySpy = vi.spyOn(reactQuery, "useInfiniteQuery");
     useInfiniteQuerySpy.mockReturnValue({
@@ -725,32 +681,21 @@ describe("ChatHistoryPage", () => {
 
     renderWithProviders();
 
-    const backendCall = useBackendSpy.mock.calls[0];
-    expect(backendCall[3]).toEqual({ refetchInterval: 2000, enabled: false });
-
     const infiniteOptions = useInfiniteQuerySpy.mock.calls[0][2];
     expect(infiniteOptions.enabled).toBe(false);
 
     useInfiniteQuerySpy.mockRestore();
   });
 
-  test("maps userId to username using reduce when farmerList is valid array", () => {
-    vi.spyOn(backend, "useBackend").mockReturnValue({
-      data: [
-        { userId: 1, username: "Alice" },
-        { userId: 2, username: "Bob" },
-        { userId: 3, username: null },
-      ],
-    });
-
+  test("shows the name that comes with each message, without asking for the list of farmers", () => {
     const useInfiniteQuerySpy = mockInfiniteQuery({
       data: {
         pages: [
           {
             content: [
-              { id: 1, userId: 1 },
-              { id: 2, userId: 2 },
-              { id: 3, userId: 3 },
+              { id: 1, userId: 1, username: "Alice" },
+              { id: 2, userId: 2, username: "Bob" },
+              { id: 3, userId: 3 }, // the author is no longer in the game
             ],
           },
         ],
@@ -768,6 +713,10 @@ describe("ChatHistoryPage", () => {
     expect(screen.getByTestId("ChatMessageDisplay-3-User")).toHaveTextContent(
       "Anonymous",
     );
+
+    expect(
+      axiosMock.history.get.filter((call) => call.url.includes("farmer")),
+    ).toHaveLength(0);
 
     useInfiniteQuerySpy.mockRestore();
   });

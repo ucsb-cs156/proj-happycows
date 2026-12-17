@@ -28,6 +28,13 @@ export const AdminHidden = {
   },
 };
 
+export const AdminsOnly = {
+  args: {
+    adminsOnly: true,
+    isAdminView: true,
+  },
+};
+
 export const StudentVisible = {
   args: {
     visible: true,

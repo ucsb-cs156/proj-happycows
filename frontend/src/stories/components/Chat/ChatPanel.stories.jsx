@@ -3,7 +3,6 @@ import { http, HttpResponse } from "msw";
 
 import ChatPanel from "main/components/Chat/ChatPanel";
 import { chatMessageFixtures } from "fixtures/chatMessageFixtures";
-import farmerFixtures from "fixtures/farmerFixtures";
 
 export default {
   title: "components/Chat/ChatPanel",
@@ -31,10 +30,6 @@ Empty.parameters = {
         { status: 200 },
       );
     }),
-
-    http.get("/api/farmer/all?gameId=1", () => {
-      return HttpResponse.json([], { status: 200 });
-    }),
   ],
 };
 
@@ -54,12 +49,6 @@ OneMessage.parameters = {
         },
         { status: 200 },
       );
-    }),
-
-    http.get("/api/farmer/all?gameId=1", () => {
-      return HttpResponse.json(farmerFixtures.oneFarmer, {
-        status: 200,
-      });
     }),
   ],
 };
@@ -81,12 +70,6 @@ ThreeMessages.parameters = {
         { status: 200 },
       );
     }),
-
-    http.get("/api/farmer/all?gameId=1", () => {
-      return HttpResponse.json(farmerFixtures.threeFarmer, {
-        status: 200,
-      });
-    }),
   ],
 };
 
@@ -106,12 +89,6 @@ TwelveMessages.parameters = {
         },
         { status: 200 },
       );
-    }),
-
-    http.get("/api/farmer/all?gameId=1", () => {
-      return HttpResponse.json(farmerFixtures.tenFarmer, {
-        status: 200,
-      });
     }),
   ],
 };

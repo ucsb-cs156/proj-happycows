@@ -24,9 +24,6 @@ export default {
           totalElements: 3,
         }),
       ),
-      http.get("/api/farmer/game/all", () =>
-        HttpResponse.json(farmerFixtures.threeFarmer),
-      ),
     ],
   },
 };

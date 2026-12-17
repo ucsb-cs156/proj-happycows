@@ -35,6 +35,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = FarmerController.class)
@@ -527,38 +528,43 @@ public class FarmerControllerTests extends ControllerTestCase {
     }
 
 
+    // A player may see only their own numbers (see issue #467), so it does not
+    // matter whether they are in the game, or whether its dashboard is shown.
     @WithMockUser(roles = {"USER"})
     @Test
-    public void test_getAllFarmerById_exists() throws Exception {
-        Farmer testexpectedFarmer = getTestFarmer();
-        List<Farmer> expectedFarmer = new ArrayList<>();
-        expectedFarmer.add(testexpectedFarmer);
+    public void test_getAllFarmerById_is_refused_for_players() throws Exception {
+        testGame.setShowLeaderboard(true);
+        testGame.setShowFarmerLeaderboardSection(true);
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
-        when(farmerRepository.findByGameId(eq(1L))).thenReturn(expectedFarmer);
+
+        mockMvc.perform(get("/api/farmer/game/all?gameId=1"))
+                .andExpect(status().isForbidden());
+
+        verify(farmerRepository, times(0)).findByGameId(anyLong());
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void test_getAllFarmerById_is_refused_for_instructors() throws Exception {
+        mockMvc.perform(get("/api/farmer/game/all?gameId=1"))
+                .andExpect(status().isForbidden());
+
+        verify(farmerRepository, times(0)).findByGameId(anyLong());
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void test_Admin_getAllFarmerById_not_a_student() throws Exception {
+        Farmer farmer = getTestFarmer();
+        when(gameRepository.findById(eq(1L))).thenReturn(Optional.of(testGame));
+        when(farmerRepository.findByGameId(eq(1L))).thenReturn(List.of(farmer));
         when(courseAccessService.findMatchingStudentForCourseLinkedGame(
-                testexpectedFarmer.getUser(), testGame)).thenReturn(Optional.empty());
+                farmer.getUser(), testGame)).thenReturn(Optional.empty());
 
-        MvcResult response = mockMvc.perform(get("/api/farmer/game/all?gameId=1"))
-                .andExpect(status().isOk()).andReturn();
-
-        verify(farmerRepository, times(1)).findByGameId(eq(1L));
-
-        FarmerWithStudentStatus expected = FarmerWithStudentStatus.builder()
-                .userId(testexpectedFarmer.getUserId())
-                .gameId(testexpectedFarmer.getGameId())
-                .username(testexpectedFarmer.getUsername())
-                .totalWealth(testexpectedFarmer.getTotalWealth())
-                .numOfCows(testexpectedFarmer.getNumOfCows())
-                .cowHealth(testexpectedFarmer.getCowHealth())
-                .cowsBought(testexpectedFarmer.getCowsBought())
-                .cowsSold(testexpectedFarmer.getCowsSold())
-                .cowDeaths(testexpectedFarmer.getCowDeaths())
-                .student(false)
-                .build();
-        String expectedJson = mapper.writeValueAsString(List.of(expected));
-        String responseString = response.getResponse().getContentAsString();
-
-        assertEquals(expectedJson, responseString);
+        mockMvc.perform(get("/api/farmer/game/all?gameId=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].username").value(farmer.getUsername()))
+                .andExpect(jsonPath("$[0].student").value(false));
     }
 
     @WithMockUser(roles = {"ADMIN"})
@@ -596,7 +602,7 @@ public class FarmerControllerTests extends ControllerTestCase {
         assertEquals(expectedJson, responseString);
     }
 
-    @WithMockUser(roles = {"USER"})
+    @WithMockUser(roles = {"ADMIN"})
     @Test
     public void test_getAllFarmerById_game_does_not_exist() throws Exception {
         when(gameRepository.findById(eq(1L))).thenReturn(Optional.empty());

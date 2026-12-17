@@ -31,32 +31,12 @@ const ChatDisplay = ({ gameId }) => {
     { refetchInterval },
   );
 
-  const { data: farmerList } = useBackend(
-    [`/api/farmer/game/all`],
-    {
-      method: "GET",
-      url: "/api/farmer/game/all",
-      params: {
-        gameId: gameId,
-      },
-    },
-    [],
-    { refetchInterval },
-  );
-
   const messageContent = Array.isArray(messagesPage?.content)
     ? messagesPage.content
     : undefined;
   const sortedMessages = Array.isArray(messageContent)
     ? [...messageContent].sort((a, b) => b.id - a.id)
     : null;
-
-  const userIdToUsername = Array.isArray(farmerList)
-    ? farmerList.reduce((acc, user) => {
-        acc[user.userId] = user.username || "";
-        return acc;
-      }, {})
-    : {};
 
   const totalElements =
     typeof messagesPage?.totalElements === "number"
@@ -86,13 +66,7 @@ const ChatDisplay = ({ gameId }) => {
         {(Array.isArray(sortedMessages) ? sortedMessages : [])
           .slice(0, initialMessagePageSize)
           .map((message) => (
-            <ChatMessageDisplay
-              key={message.id}
-              message={{
-                ...message,
-                username: userIdToUsername[message.userId],
-              }}
-            />
+            <ChatMessageDisplay key={message.id} message={message} />
           ))}
       </div>
       {showHistoryLink && (
