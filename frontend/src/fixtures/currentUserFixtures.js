@@ -171,6 +171,17 @@ const apiCurrentUserFixtures = {
   },
 };
 
+// an instructor who is not an admin
+apiCurrentUserFixtures.instructorUser = {
+  user: { ...apiCurrentUserFixtures.userOnly.user, instructor: true },
+  roles: [
+    ...apiCurrentUserFixtures.userOnly.roles,
+    {
+      authority: "ROLE_INSTRUCTOR",
+    },
+  ],
+};
+
 const currentUserFixtures = {
   adminUser: {
     loggedIn: true,
@@ -195,6 +206,19 @@ const currentUserFixtures = {
         "ROLE_USER",
         "SCOPE_https://www.googleapis.com/auth/userinfo.profile",
         "SCOPE_https://www.googleapis.com/auth/userinfo.email",
+      ],
+    },
+  },
+  instructorUser: {
+    loggedIn: true,
+    root: {
+      ...apiCurrentUserFixtures.instructorUser,
+      rolesList: [
+        "SCOPE_openid",
+        "ROLE_USER",
+        "SCOPE_https://www.googleapis.com/auth/userinfo.profile",
+        "SCOPE_https://www.googleapis.com/auth/userinfo.email",
+        "ROLE_INSTRUCTOR",
       ],
     },
   },

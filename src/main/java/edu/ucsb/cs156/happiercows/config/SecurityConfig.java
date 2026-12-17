@@ -98,6 +98,9 @@ public class SecurityConfig {
               if (isAdmin(email)) {
                 mappedAuthorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
               }
+              if (isInstructor(email)) {
+                mappedAuthorities.add(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
+              }
 
               if (email.endsWith("@ucsb.edu")) {
                 mappedAuthorities.add(new SimpleGrantedAuthority("ROLE_MEMBER"));
@@ -114,6 +117,10 @@ public class SecurityConfig {
     }
     Optional<User> u = userRepository.findByEmail(email);
     return u.isPresent() && u.get().isAdmin();
+  }
+
+  public boolean isInstructor(String email) {
+    return userRepository.findByEmail(email).map(User::isInstructor).orElse(false);
   }
 }
 

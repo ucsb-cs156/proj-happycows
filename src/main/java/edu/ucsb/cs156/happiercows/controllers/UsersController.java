@@ -64,6 +64,28 @@ public class UsersController extends ApiController {
         return genericMessage("User with id %d restored".formatted(userId));
     }
 
+    @Operation(summary="Make a user an instructor by id")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PostMapping("/makeInstructor")
+    public Object makeInstructor(@Parameter(name="userId") @RequestParam long userId ) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException(User.class, userId));
+
+        user.setInstructor(true);
+        userRepository.save(user);
+        return genericMessage("User with id %d is now an instructor".formatted(userId));
+    }
+
+    @Operation(summary="Remove the instructor role from a user by id")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PostMapping("/removeInstructor")
+    public Object removeInstructor(@Parameter(name="userId") @RequestParam long userId ) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException(User.class, userId));
+
+        user.setInstructor(false);
+        userRepository.save(user);
+        return genericMessage("User with id %d is no longer an instructor".formatted(userId));
+    }
+
     @Operation(summary="Put a user on chat cooldown for a number of seconds (0 clears it)")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @PostMapping("/chatCooldown")

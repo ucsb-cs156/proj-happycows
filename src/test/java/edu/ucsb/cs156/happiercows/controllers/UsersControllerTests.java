@@ -15,6 +15,8 @@ import edu.ucsb.cs156.happiercows.testconfig.TestConfig;
 import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureDataJpa;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -146,6 +148,58 @@ public class UsersControllerTests extends ControllerTestCase {
     when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
     mockMvc.perform(post("/api/admin/users/restore").param("userId", "1").with(csrf())).andExpect(status().isNotFound());
+  }
+
+  @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+  @Test
+  public void only_admins_can_make_or_remove_an_instructor() throws Exception {
+    for (String action : Arrays.asList("makeInstructor", "removeInstructor")) {
+      mockMvc.perform(post("/api/admin/users/" + action).param("userId", "1").with(csrf()))
+          .andExpect(status().isForbidden());
+    }
+    verify(userRepository, times(0)).save(any(User.class));
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void admin_can_make_a_user_an_instructor() throws Exception {
+    User user = User.builder().id(1L).build();
+    assertFalse(user.isInstructor(), "users are not instructors unless an admin makes them one");
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    MvcResult response = mockMvc.perform(post("/api/admin/users/makeInstructor").param("userId", "1").with(csrf()))
+        .andExpect(status().isOk()).andReturn();
+
+    verify(userRepository, times(1)).save(user);
+    assertTrue(user.isInstructor());
+    assertFalse(user.isAdmin(), "making a user an instructor must not make them an admin");
+    assertEquals("User with id 1 is now an instructor", responseToJson(response).get("message"));
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void admin_can_remove_the_instructor_role() throws Exception {
+    User user = User.builder().id(1L).instructor(true).admin(true).build();
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    MvcResult response = mockMvc.perform(post("/api/admin/users/removeInstructor").param("userId", "1").with(csrf()))
+        .andExpect(status().isOk()).andReturn();
+
+    verify(userRepository, times(1)).save(user);
+    assertFalse(user.isInstructor());
+    assertTrue(user.isAdmin(), "removing the instructor role must not change whether the user is an admin");
+    assertEquals("User with id 1 is no longer an instructor", responseToJson(response).get("message"));
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void making_or_removing_an_instructor_who_does_not_exist_is_not_found() throws Exception {
+    when(userRepository.findById(1L)).thenReturn(Optional.empty());
+
+    for (String action : Arrays.asList("makeInstructor", "removeInstructor")) {
+      mockMvc.perform(post("/api/admin/users/" + action).param("userId", "1").with(csrf()))
+          .andExpect(status().isNotFound());
+    }
   }
 
   @WithMockUser(roles = {"USER"})

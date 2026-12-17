@@ -28,6 +28,7 @@ const ProfilePage = () => {
           <p className="lead text-muted">{email}</p>
           <RoleBadge role={"ROLE_USER"} currentUser={currentUser} />
           <RoleBadge role={"ROLE_MEMBER"} currentUser={currentUser} />
+          <RoleBadge role={"ROLE_INSTRUCTOR"} currentUser={currentUser} />
           <RoleBadge role={"ROLE_ADMIN"} currentUser={currentUser} />
         </Col>
       </Row>

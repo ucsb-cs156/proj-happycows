@@ -27,14 +27,17 @@ import edu.ucsb.cs156.happiercows.entities.User;
 @Component
 public class RoleUserInterceptor implements HandlerInterceptor {
 
+   private static final Set<String> ROLES_FROM_DATABASE = Set.of("ROLE_ADMIN", "ROLE_INSTRUCTOR");
+
    @Autowired
    UserRepository userRepository;
 
    @Override
    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // Update user's security context on server each time the user makes HTTP request to the backend
-        // If user has admin status in database we will keep ROLE_ADMIN in security context
-        // Otherwise interceptor will remove ROLE_ADMIN before the incoming request is processed by backend API
+        // ROLE_ADMIN and ROLE_INSTRUCTOR are set from the user's row in the database, before the incoming
+        // request is processed by backend API. So when an admin gives or removes one of these roles, it takes
+        // effect on the user's next request, without logging out
         SecurityContext securityContext = SecurityContextHolder.getContext();
         Authentication authentication = securityContext.getAuthentication();
 
@@ -54,13 +57,17 @@ public class RoleUserInterceptor implements HandlerInterceptor {
                 Set<GrantedAuthority> newAuthorities = new HashSet<>();
                 Collection<? extends GrantedAuthority> currentAuthorities = authentication.getAuthorities();
                 currentAuthorities.stream()
-                .filter(authority -> !authority.getAuthority().equals("ROLE_ADMIN"))
+                .filter(authority -> !ROLES_FROM_DATABASE.contains(authority.getAuthority()))
                 .forEach(authority -> {
                     newAuthorities.add(authority);
                 });
 
                 if (user.isAdmin()){
                     newAuthorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+                }
+
+                if (user.isInstructor()){
+                    newAuthorities.add(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
                 }
                 
                 Authentication newAuth = new OAuth2AuthenticationToken(oAuthUser, newAuthorities,(((OAuth2AuthenticationToken)authentication).getAuthorizedClientRegistrationId()));

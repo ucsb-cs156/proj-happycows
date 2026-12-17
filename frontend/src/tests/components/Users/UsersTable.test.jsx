@@ -1,14 +1,24 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import UsersTable from "main/components/Users/UsersTable";
 import { formatTime } from "main/utils/dateUtils";
 import usersFixtures from "fixtures/usersFixtures";
 import { vi } from "vitest";
 
 const mockMutate = vi.fn();
+const mockMakeInstructor = vi.fn();
+const mockRemoveInstructor = vi.fn();
 
 vi.mock("main/utils/users", async () => ({
   useSuspendUser: () => ({ mutate: mockMutate }),
   useRestoreUser: () => ({ mutate: mockMutate }),
+  useMakeInstructor: () => ({ mutate: mockMakeInstructor }),
+  useRemoveInstructor: () => ({ mutate: mockRemoveInstructor }),
 }));
 
 describe("UserTable tests", () => {
@@ -34,7 +44,9 @@ describe("UserTable tests", () => {
       "Email",
       "Last Online",
       "Admin",
+      "Instructor",
       "Suspended",
+      "Instructor Role",
     ];
     const expectedFields = [
       "id",
@@ -43,7 +55,9 @@ describe("UserTable tests", () => {
       "email",
       "lastOnline",
       "admin",
+      "instructor",
       "suspended",
+      "instructorRole",
     ];
     const testId = "UsersTable";
 
@@ -379,4 +393,102 @@ describe("Modal tests", () => {
 
     expect(mockMutate).not.toHaveBeenCalled();
   });
+});
+
+describe("Instructor role tests", () => {
+  const testId = "UsersTable";
+  // the first user in the fixtures is not an instructor, and the second one is
+  const [notInstructor, instructor] = usersFixtures.threeUsers;
+
+  const clickRoleButton = (row) =>
+    fireEvent.click(
+      screen.getByTestId(`${testId}-cell-row-${row}-col-instructorRole-button`),
+    );
+
+  const expectWindowToClose = () =>
+    waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    render(<UsersTable users={usersFixtures.threeUsers} />);
+  });
+
+  test("shows who is an instructor, with a button for the opposite", () => {
+    const expected = [
+      ["false", "Make Instructor", "btn-primary"],
+      ["true", "Remove Instructor", "btn-danger"],
+      ["false", "Make Instructor", "btn-primary"],
+    ];
+    expected.forEach(([isInstructor, label, color], row) => {
+      const cell = `${testId}-cell-row-${row}-col`;
+      expect(screen.getByTestId(`${cell}-instructor`)).toHaveTextContent(
+        isInstructor,
+      );
+      const button = screen.getByTestId(`${cell}-instructorRole-button`);
+      expect(button).toHaveTextContent(label);
+      expect(button).toHaveClass(color);
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("makes a user an instructor after the admin confirms", async () => {
+    clickRoleButton(0);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Make Instructor")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        `Are you sure you want to make ${notInstructor.email} an instructor?`,
+      ),
+    ).toBeInTheDocument();
+    expect(mockMakeInstructor).not.toHaveBeenCalled();
+
+    const confirm = within(dialog).getByText("Confirm Make Instructor");
+    expect(confirm).toHaveClass("btn-primary");
+    fireEvent.click(confirm);
+
+    await expectWindowToClose();
+    expect(mockMakeInstructor).toHaveBeenCalledTimes(1);
+    expect(mockMakeInstructor.mock.calls[0][0].row.values.id).toBe(
+      notInstructor.id,
+    );
+    expect(mockRemoveInstructor).not.toHaveBeenCalled();
+  });
+
+  test("removes the instructor role after the admin confirms", async () => {
+    clickRoleButton(1);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Remove Instructor")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        `Are you sure you want to remove the instructor role from ${instructor.email}?`,
+      ),
+    ).toBeInTheDocument();
+
+    const confirm = within(dialog).getByText("Confirm Remove Instructor");
+    expect(confirm).toHaveClass("btn-danger");
+    fireEvent.click(confirm);
+
+    await expectWindowToClose();
+    expect(mockRemoveInstructor).toHaveBeenCalledTimes(1);
+    expect(mockRemoveInstructor.mock.calls[0][0].row.values.id).toBe(
+      instructor.id,
+    );
+    expect(mockMakeInstructor).not.toHaveBeenCalled();
+  });
+
+  test.each(["Cancel", "Close"])(
+    "%s closes the window without changing anything",
+    async (name) => {
+      clickRoleButton(0);
+      const dialog = await screen.findByRole("dialog");
+
+      fireEvent.click(within(dialog).getByRole("button", { name }));
+
+      await expectWindowToClose();
+      expect(mockMakeInstructor).not.toHaveBeenCalled();
+      expect(mockRemoveInstructor).not.toHaveBeenCalled();
+    },
+  );
 });

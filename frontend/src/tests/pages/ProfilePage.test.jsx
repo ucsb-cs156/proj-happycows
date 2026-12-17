@@ -54,5 +54,25 @@ describe("ProfilePage tests", () => {
     expect(screen.getByTestId("role-badge-user")).toBeInTheDocument();
     expect(screen.getByTestId("role-badge-member")).toBeInTheDocument();
     expect(screen.getByTestId("role-badge-admin")).toBeInTheDocument();
+    expect(screen.getByTestId("role-missing-instructor")).toBeInTheDocument();
+  });
+
+  test("shows an instructor badge for an instructor who is not an admin", async () => {
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ProfilePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("role-badge-instructor"),
+    ).toHaveTextContent("instructor");
+    expect(screen.getByTestId("role-missing-admin")).toBeInTheDocument();
   });
 });
