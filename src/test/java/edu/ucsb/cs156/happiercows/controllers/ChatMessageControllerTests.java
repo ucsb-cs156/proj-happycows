@@ -16,17 +16,22 @@ import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.testconfig.TestConfig;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import edu.ucsb.cs156.happiercows.entities.BannedWord;
 import edu.ucsb.cs156.happiercows.entities.User;
 import org.mockito.ArgumentCaptor;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureDataJpa;
@@ -140,6 +145,51 @@ public class ChatMessageControllerTests extends ControllerTestCase {
         String expectedResponseString = mapper.writeValueAsString(pageOfChatMessages);
         log.info("Got back from API: {}",responseString);
         assertEquals(expectedResponseString, responseString);
+    }
+
+    // All three ways to read the chat add the names of the authors, and nothing else about them.
+    @WithMockUser(roles = {"ADMIN"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/chat/get", "/api/chat/admin/get", "/api/chat/admin/hidden"})
+    public void messagesHaveTheNamesOfTheirAuthors(String url) throws Exception {
+
+        // arrange
+        PageRequest pageRequest = PageRequest.of(0, 10, Sort.by("timestamp").descending());
+        Page<ChatMessage> messages = new PageImpl<ChatMessage>(Arrays.asList(
+                ChatMessage.builder().id(1L).gameId(1L).userId(5L).message("Moo").build(),
+                ChatMessage.builder().id(2L).gameId(1L).userId(7L).message("Oink").build(),
+                ChatMessage.builder().id(3L).gameId(1L).userId(5L).message("Baa").build()),
+                pageRequest, 3);
+        when(chatMessageRepository.findByGameId(1L, pageRequest)).thenReturn(messages);
+        when(chatMessageRepository.findAllByGameId(1L, pageRequest)).thenReturn(messages);
+        when(chatMessageRepository.findByGameIdAndHidden(1L, pageRequest)).thenReturn(messages);
+
+        // The author of message 2 is no longer in the game
+        Farmer author = Farmer.builder()
+                .user(User.builder().id(5L).email("cgaucho@ucsb.edu").build())
+                .username("Chris Gaucho").totalWealth(7654.25).numOfCows(4321).build();
+        when(farmerRepository.findByGameIdAndUserIdIn(1L, Set.of(5L, 7L))).thenReturn(List.of(author));
+
+        // act
+        MvcResult response = mockMvc.perform(get(url + "?gameId=1&page=0&size=10"))
+            .andExpect(status().isOk()).andReturn();
+
+        // assert
+        JsonNode body = mapper.readTree(response.getResponse().getContentAsString());
+        assertEquals(3, body.get("totalElements").asInt());
+        JsonNode first = body.get("content").get(0);
+        assertEquals("Moo", first.get("message").asText());
+        assertEquals("Chris Gaucho", first.get("username").asText());
+        assertEquals("Chris Gaucho", body.get("content").get(2).get("username").asText());
+        assertFalse(body.get("content").get(1).has("username"));
+
+        // a message has the fields of a ChatMessage and the name, and nothing else
+        Set<String> expectedFields = new HashSet<>();
+        mapper.valueToTree(messages.getContent().get(0)).fieldNames().forEachRemaining(expectedFields::add);
+        expectedFields.add("username");
+        Set<String> actualFields = new HashSet<>();
+        first.fieldNames().forEachRemaining(actualFields::add);
+        assertEquals(expectedFields, actualFields);
     }
 
     @WithMockUser(roles = {"USER"})
@@ -804,6 +854,8 @@ when(farmerRepository.findByGameIdAndUserId(gameId, userId)).thenReturn(Optional
 
         ChatMessage chatMessage = ChatMessage.builder().id(messageId).userId(1L).gameId(1L).build();
         when(chatMessageRepository.findById(messageId)).thenReturn(Optional.of(chatMessage));
+        when(chatMessageRepository.findByGameId(gameId, PageRequest.of(page, size, Sort.by("timestamp").descending())))
+            .thenReturn(new PageImpl<ChatMessage>(Arrays.asList(chatMessage)));
 
         Farmer farmer = Farmer.builder()
                 .game(Game.builder().showChat(false).build())

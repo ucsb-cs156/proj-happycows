@@ -17,7 +17,8 @@ beforeAll(() => server.listen());
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-const allSectionTestIds = [
+// The sections that an admin can show to students
+const studentSectionTestIds = [
   "DashboardPage-OverviewSection",
   "DashboardPage-CowsPerFarmerSection",
   "DashboardPage-CapacitySection",
@@ -25,6 +26,10 @@ const allSectionTestIds = [
   "DashboardPage-TrendsSection",
   "DashboardPage-HealthSection",
   "DashboardPage-TotalCowsSection",
+];
+
+const allSectionTestIds = [
+  ...studentSectionTestIds,
   "DashboardPage-LeaderboardSection",
 ];
 
@@ -76,16 +81,19 @@ describe("DashboardPage stories", () => {
     },
   );
 
-  test("StudentViewAllSectionsShown shows every section to a student, with no admin controls", async () => {
+  test("StudentViewAllSectionsShown shows every section but the leaderboard to a student, with no admin controls", async () => {
     renderStory(new QueryClient(), StudentViewAllSectionsShown);
 
     expect(await screen.findByText("Sample Game")).toBeInTheDocument();
     expect(
       screen.queryByTestId("DashboardPage-admin-controls"),
     ).not.toBeInTheDocument();
-    for (const testid of allSectionTestIds) {
+    for (const testid of studentSectionTestIds) {
       expect(await screen.findByTestId(testid)).toBeInTheDocument();
     }
+    expect(
+      screen.queryByTestId("DashboardPage-LeaderboardSection"),
+    ).not.toBeInTheDocument();
   });
 
   test("StudentViewSomeSectionsShown hides the sections the game turned off", async () => {
@@ -95,8 +103,8 @@ describe("DashboardPage stories", () => {
       await screen.findByTestId("DashboardPage-OverviewSection"),
     ).toBeInTheDocument();
     expect(
-      screen.getByTestId("DashboardPage-LeaderboardSection"),
-    ).toBeInTheDocument();
+      screen.queryByTestId("DashboardPage-LeaderboardSection"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("DashboardPage-CowsPerFarmerSection"),
     ).not.toBeInTheDocument();

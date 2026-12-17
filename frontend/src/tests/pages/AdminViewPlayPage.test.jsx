@@ -386,7 +386,6 @@ describe("AdminViewPlayPage tests", () => {
     axiosMock
       .onGet("/api/chat/get")
       .reply(200, { content: [], totalElements: 0 });
-    axiosMock.onGet("/api/farmer/game/all").reply(200, []);
 
     render(
       <QueryClientProvider client={queryClient}>

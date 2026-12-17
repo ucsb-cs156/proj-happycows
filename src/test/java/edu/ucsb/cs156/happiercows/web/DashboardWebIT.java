@@ -62,7 +62,10 @@ public class DashboardWebIT extends WebTestCase {
                 .hasText("Hidden from Students");
         assertThat(page.locator("label[for='DashboardPage-CapacityOverTimeSection-visible-switch']"))
                 .hasText("Hidden from Students");
-        assertThat(page.locator("label[for='DashboardPage-LeaderboardSection-visible-switch']"))
-                .hasText("Hidden from Students");
+
+        // The leaderboard has everyone's numbers, so it can't be shown to students.
+        assertThat(page.getByTestId("DashboardPage-LeaderboardSection-admins-only"))
+                .hasText("Only admins can see this");
+        assertThat(page.getByTestId("DashboardPage-LeaderboardSection-visible-switch")).hasCount(0);
     }
 }
