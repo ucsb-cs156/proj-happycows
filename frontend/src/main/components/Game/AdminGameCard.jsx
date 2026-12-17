@@ -4,6 +4,7 @@ import { useBackendMutation } from "main/utils/useBackend";
 import { onDeleteSuccess } from "main/utils/gameUtils";
 import { useNavigate } from "react-router";
 import { hasRole } from "main/utils/currentUser";
+import Owner from "main/components/Owners/Owner";
 
 export default function AdminGameCard({ commonItem, currentUser }) {
   const [showModal, setShowModal] = useState(false);
@@ -204,6 +205,14 @@ export default function AdminGameCard({ commonItem, currentUser }) {
                 <strong>Eff Cap:</strong>
               </div>
               <div>{commonItem.effectiveCapacity || 0}</div>
+            </Col>
+            <Col xs={12} sm={6} md={3} className="mb-3">
+              <div>
+                <strong>Owner:</strong>
+              </div>
+              <div>
+                <Owner kind="game" id={game.id} name={game.name} />
+              </div>
             </Col>
           </Row>
           <hr />

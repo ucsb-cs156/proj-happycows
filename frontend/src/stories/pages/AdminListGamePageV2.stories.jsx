@@ -2,6 +2,7 @@ import React from "react";
 import AdminListGamePageV2 from "main/pages/AdminListGamePageV2";
 
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
+import { ownersFixtures } from "fixtures/ownersFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import { http, HttpResponse } from "msw";
 import gamePlusFixtures from "fixtures/gamePlusFixtures";
@@ -15,6 +16,9 @@ export const adminListPage = () => <AdminListGamePageV2 />;
 
 adminListPage.parameters = {
   msw: [
+    http.get("/api/admin/owners", () =>
+      HttpResponse.json(ownersFixtures.owners),
+    ),
     http.get("/api/currentUser", () => {
       return HttpResponse.json(apiCurrentUserFixtures.adminUser, {
         status: 200,

@@ -9,6 +9,7 @@ import AdminListGamePageV2 from "main/pages/AdminListGamePageV2";
 import { FOCUS_SCROLL_MARGIN } from "main/utils/focusScrollUtils";
 import gamePlusFixtures from "fixtures/gamePlusFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
+import { ownersFixtures } from "fixtures/ownersFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import { vi } from "vitest";
 
@@ -48,6 +49,7 @@ describe("AdminListGamePageV2 tests", () => {
     axiosMock
       .onGet("/api/currentUser")
       .reply(200, apiCurrentUserFixtures.adminUser);
+    axiosMock.onGet("/api/admin/owners").reply(200, ownersFixtures.owners);
     axiosMock
       .onGet("/api/systemInfo")
       .reply(200, systemInfoFixtures.showingNeither);

@@ -69,7 +69,9 @@ public class CourseController extends ApiController {
     @PostMapping("")
     public Course postCourse(
             @Parameter(name = "course") @RequestBody CourseDTO courseDTO) {
-        Course savedCourse = courseRepository.save(courseDTO.toCourse());
+        Course course = courseDTO.toCourse();
+        course.setOwnerId(getCurrentUser().getUser().getId());
+        Course savedCourse = courseRepository.save(course);
         return savedCourse;
     }
 

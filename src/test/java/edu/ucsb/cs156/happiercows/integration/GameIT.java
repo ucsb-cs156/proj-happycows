@@ -8,8 +8,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.models.CreateGameParams;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
@@ -37,6 +38,7 @@ import edu.ucsb.cs156.happiercows.services.GrantedAuthoritiesService;
 import edu.ucsb.cs156.happiercows.testconfig.TestConfig;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -60,7 +62,7 @@ public class GameIT {
     @Autowired
     public ObjectMapper mapper;
 
-    @MockBean
+    @Autowired
     UserRepository userRepository;
 
     @Autowired
@@ -88,9 +90,10 @@ public class GameIT {
         assertEquals(actualGame, expectedGame);
     }
 
-    @WithMockUser(roles = {"ADMIN"})
     @Test
     public void newGameDefaultsToHiddenSectionsAndChat() throws Exception {
+        User admin = userRepository.save(
+                User.builder().email("admin@example.org").fullName("Fake admin").admin(true).build());
         CreateGameParams parameters = CreateGameParams.builder()
                 .name("Test Game For Defaults")
                 .cowPrice(10.0)
@@ -105,7 +108,14 @@ public class GameIT {
 
         String requestBody = objectMapper.writeValueAsString(parameters);
 
+        // The real CurrentUserService finds the user by this email.
         mockMvc.perform(post("/api/game/new").with(csrf())
+                        .with(oauth2Login()
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                                .attributes(attributes -> {
+                                    attributes.put("email", admin.getEmail());
+                                    attributes.put("email_verified", true);
+                                }))
                         .contentType("application/json")
                         .characterEncoding("utf-8")
                         .content(requestBody))
@@ -113,6 +123,7 @@ public class GameIT {
 
         Game saved = gameRepository.findAll().iterator().next();
 
+        assertEquals(admin.getId(), saved.getOwnerId());
         assertFalse(saved.isShowChat());
         assertFalse(saved.isShowOverviewSection());
         assertFalse(saved.isShowCowsPerFarmerSection());

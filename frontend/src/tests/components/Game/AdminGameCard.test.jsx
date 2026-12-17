@@ -6,6 +6,7 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import AdminGameCard from "main/components/Game/AdminGameCard";
 import gamePlusFixtures from "fixtures/gamePlusFixtures";
 import { currentUserFixtures } from "fixtures/currentUserFixtures";
+import { ownersFixtures } from "fixtures/ownersFixtures";
 import * as useBackend from "main/utils/useBackend";
 import { onDeleteSuccess } from "main/utils/gameUtils";
 import { vi } from "vitest";
@@ -42,6 +43,7 @@ describe("AdminGameCard tests", () => {
   beforeEach(() => {
     axiosMock.reset();
     axiosMock.resetHistory();
+    axiosMock.onGet("/api/admin/owners").reply(200, ownersFixtures.owners);
     mockedNavigate.mockClear();
     mockToast.mockClear();
 
@@ -152,6 +154,27 @@ describe("AdminGameCard tests", () => {
     const effectiveCapacityValue =
       effectiveCapacityLabel.parentElement.nextElementSibling;
     expect(effectiveCapacityValue).toHaveTextContent("100");
+  });
+
+  test("shows the owner of the game, with a button to change it", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminGameCard
+            commonItem={gamePlusFixtures.threeGamePlus[0]}
+            currentUser={currentUserFixtures.adminUser}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId("Owner-game-1")).toHaveTextContent(
+      "Ines Instructor",
+    );
+    const label = screen.getByText("Owner:").parentElement;
+    expect(label.nextElementSibling).toContainElement(
+      screen.getByRole("button", { name: "Change the owner of com" }),
+    );
   });
 
   test("delete mutation invalidates game cache", () => {
@@ -814,7 +837,7 @@ describe("AdminGameCard tests", () => {
 
     vi.spyOn(useBackend, "useBackendMutation").mockImplementation(
       (mutationFn, _config, _deps) => {
-        capturedMutationFn = mutationFn;
+        capturedMutationFn ??= mutationFn; // the next one is for the owner
         return {
           mutate: vi.fn(), // minimal stub so component doesn't crash
         };

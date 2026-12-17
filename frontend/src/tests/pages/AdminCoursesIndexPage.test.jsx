@@ -7,6 +7,7 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import AdminCoursesIndexPage from "main/pages/AdminCoursesIndexPage";
 import { coursesFixtures } from "fixtures/coursesFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
+import { ownersFixtures } from "fixtures/ownersFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import { vi } from "vitest";
 
@@ -49,6 +50,7 @@ describe("AdminCoursesIndexPage tests", () => {
     axiosMock
       .onGet("/api/currentUser")
       .reply(200, apiCurrentUserFixtures.adminUser);
+    axiosMock.onGet("/api/admin/owners").reply(200, ownersFixtures.owners);
     axiosMock
       .onGet("/api/systemInfo")
       .reply(200, systemInfoFixtures.showingNeither);
