@@ -23,7 +23,9 @@ happycows,edu.ucsb.cs156.happiercows.strategies,CowHealthUpdateStrategies.new Co
 happycows,edu.ucsb.cs156.happiercows.strategies,CowHealthUpdateStrategies,0,50,0,0,0,9,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,StaffDTO,0,16,0,0,0,6,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,HealthUpdateStrategyList,0,29,0,0,0,12,0,2,0,2
+happycows,edu.ucsb.cs156.happiercows.models,PossibleOwner,0,15,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,StudentDTO,0,19,0,0,0,7,0,1,0,1
+happycows,edu.ucsb.cs156.happiercows.models,Owners,0,12,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,CourseDTO,0,15,0,0,0,6,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.helpers,GameStatsCSVHelper,0,154,0,2,0,27,0,3,0,2
 happycows,edu.ucsb.cs156.happiercows.helpers,StudentCsvFormat,0,290,0,14,0,53,0,18,0,11
@@ -68,12 +70,13 @@ happycows,edu.ucsb.cs156.happiercows.entities,Farmer,0,15,0,0,0,5,0,4,0,4
 happycows,edu.ucsb.cs156.happiercows.entities,User,0,16,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.entities,Game,0,43,0,6,0,6,0,6,0,3
 happycows,edu.ucsb.cs156.happiercows.entities,Herd,0,8,0,0,0,2,0,2,0,2
-happycows,edu.ucsb.cs156.happiercows.controllers,CourseController,0,115,0,0,0,24,0,11,0,11
+happycows,edu.ucsb.cs156.happiercows.controllers,CourseController,0,124,0,0,0,26,0,11,0,11
 happycows,edu.ucsb.cs156.happiercows.controllers,ChatMessageController,0,414,0,30,0,82,0,29,0,14
 happycows,edu.ucsb.cs156.happiercows.controllers,FarmerController,0,543,0,34,0,107,0,27,0,10
-happycows,edu.ucsb.cs156.happiercows.controllers,GameController,0,969,0,64,0,224,0,60,0,28
+happycows,edu.ucsb.cs156.happiercows.controllers,GameController,0,982,0,64,0,226,0,60,0,28
 happycows,edu.ucsb.cs156.happiercows.controllers,JobsController,0,123,0,8,0,26,0,14,0,10
 happycows,edu.ucsb.cs156.happiercows.controllers,GameStatsController,0,85,0,0,0,17,0,5,0,5
+happycows,edu.ucsb.cs156.happiercows.controllers,OwnersController,0,182,0,14,0,29,0,18,0,11
 happycows,edu.ucsb.cs156.happiercows.controllers,ProfitsController,0,102,0,0,0,19,0,6,0,6
 happycows,edu.ucsb.cs156.happiercows.controllers,BannedWordsController,0,83,0,4,0,12,0,7,0,5
 happycows,edu.ucsb.cs156.happiercows.controllers,UserInfoController,0,24,0,0,0,7,0,3,0,3

@@ -69,8 +69,10 @@ import java.util.stream.Collectors;
     @PostMapping(&quot;&quot;)
     public Course postCourse(
             @Parameter(name = &quot;course&quot;) @RequestBody CourseDTO courseDTO) {
-<span class="fc" id="L72">        Course savedCourse = courseRepository.save(courseDTO.toCourse());</span>
-<span class="fc" id="L73">        return savedCourse;</span>
+<span class="fc" id="L72">        Course course = courseDTO.toCourse();</span>
+<span class="fc" id="L73">        course.setOwnerId(getCurrentUser().getUser().getId());</span>
+<span class="fc" id="L74">        Course savedCourse = courseRepository.save(course);</span>
+<span class="fc" id="L75">        return savedCourse;</span>
     }
 
     @Operation(summary = &quot;Update a single course&quot;)
@@ -78,17 +80,17 @@ import java.util.stream.Collectors;
     @PutMapping(&quot;/{id}&quot;)
     public Course updateCourse(
     	@Parameter(name = &quot;id&quot;) @PathVariable Long id, @RequestBody CourseDTO courseDTO) {
-<span class="fc" id="L81">        Course course = courseRepository.findById(id)</span>
-<span class="fc" id="L82">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, id));</span>
+<span class="fc" id="L83">        Course course = courseRepository.findById(id)</span>
+<span class="fc" id="L84">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, id));</span>
     
-<span class="fc" id="L84">	course.setCode(courseDTO.getCode());</span>
-<span class="fc" id="L85">	course.setName(courseDTO.getName());</span>
-<span class="fc" id="L86">	course.setTerm(courseDTO.getTerm());</span>
-<span class="fc" id="L87">	course.setSchool(courseDTO.getSchool());</span>
+<span class="fc" id="L86">	course.setCode(courseDTO.getCode());</span>
+<span class="fc" id="L87">	course.setName(courseDTO.getName());</span>
+<span class="fc" id="L88">	course.setTerm(courseDTO.getTerm());</span>
+<span class="fc" id="L89">	course.setSchool(courseDTO.getSchool());</span>
 
-<span class="fc" id="L89">	courseRepository.save(course);</span>
+<span class="fc" id="L91">	courseRepository.save(course);</span>
 
-<span class="fc" id="L91">	return course;</span>
+<span class="fc" id="L93">	return course;</span>
 	}
 
     @Operation(summary = &quot;Delete a single course&quot;)
@@ -96,11 +98,11 @@ import java.util.stream.Collectors;
     @DeleteMapping(&quot;/{id}&quot;)
     public Object deleteCourse(
         @Parameter(name = &quot;id&quot;) @PathVariable Long id){
-<span class="fc" id="L99">	Course course = courseRepository.findById(id)</span>
-<span class="fc" id="L100">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, id));</span>
+<span class="fc" id="L101">	Course course = courseRepository.findById(id)</span>
+<span class="fc" id="L102">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, id));</span>
 
-<span class="fc" id="L102">	courseRepository.delete(course);</span>
-<span class="fc" id="L103">	return genericMessage(&quot;Course with id %s deleted&quot;.formatted(id));</span>
+<span class="fc" id="L104">	courseRepository.delete(course);</span>
+<span class="fc" id="L105">	return genericMessage(&quot;Course with id %s deleted&quot;.formatted(id));</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
