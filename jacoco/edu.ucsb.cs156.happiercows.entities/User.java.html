@@ -30,6 +30,7 @@ public class User {
     private String locale;
     private String hostedDomain;
     private boolean admin;
+    private boolean instructor;
     private boolean suspended;
     private Instant chatCooldownUntil;
 
@@ -49,7 +50,7 @@ public class User {
 
     @Override
     public String toString() {
-<span class="fc" id="L52">        return String.format(&quot;User: id=%d email=%s&quot;, id, email);</span>
+<span class="fc" id="L53">        return String.format(&quot;User: id=%d email=%s&quot;, id, email);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

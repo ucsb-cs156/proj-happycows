@@ -27,48 +27,55 @@ import edu.ucsb.cs156.happiercows.entities.User;
 @Component
 <span class="fc" id="L28">public class RoleUserInterceptor implements HandlerInterceptor {</span>
 
+<span class="fc" id="L30">   private static final Set&lt;String&gt; ROLES_FROM_DATABASE = Set.of(&quot;ROLE_ADMIN&quot;, &quot;ROLE_INSTRUCTOR&quot;);</span>
+
    @Autowired
    UserRepository userRepository;
 
    @Override
    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // Update user's security context on server each time the user makes HTTP request to the backend
-        // If user has admin status in database we will keep ROLE_ADMIN in security context
-        // Otherwise interceptor will remove ROLE_ADMIN before the incoming request is processed by backend API
-<span class="fc" id="L38">        SecurityContext securityContext = SecurityContextHolder.getContext();</span>
-<span class="fc" id="L39">        Authentication authentication = securityContext.getAuthentication();</span>
+        // ROLE_ADMIN and ROLE_INSTRUCTOR are set from the user's row in the database, before the incoming
+        // request is processed by backend API. So when an admin gives or removes one of these roles, it takes
+        // effect on the user's next request, without logging out
+<span class="fc" id="L41">        SecurityContext securityContext = SecurityContextHolder.getContext();</span>
+<span class="fc" id="L42">        Authentication authentication = securityContext.getAuthentication();</span>
 
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (authentication instanceof OAuth2AuthenticationToken ) {</span>
-<span class="fc" id="L42">            OAuth2User oAuthUser = ((OAuth2AuthenticationToken) authentication).getPrincipal();</span>
-<span class="fc" id="L43">            String email = oAuthUser.getAttribute(&quot;email&quot;);</span>
-<span class="fc" id="L44">            Optional&lt;User&gt; optionalUser = userRepository.findByEmail(email);</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (optionalUser.isPresent()){</span>
-<span class="fc" id="L46">                User user = optionalUser.get();</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (authentication instanceof OAuth2AuthenticationToken ) {</span>
+<span class="fc" id="L45">            OAuth2User oAuthUser = ((OAuth2AuthenticationToken) authentication).getPrincipal();</span>
+<span class="fc" id="L46">            String email = oAuthUser.getAttribute(&quot;email&quot;);</span>
+<span class="fc" id="L47">            Optional&lt;User&gt; optionalUser = userRepository.findByEmail(email);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (optionalUser.isPresent()){</span>
+<span class="fc" id="L49">                User user = optionalUser.get();</span>
 
-<span class="fc bfc" id="L48" title="All 2 branches covered.">                if(user.isSuspended()) {</span>
-<span class="fc" id="L49">                    response.sendError(HttpServletResponse.SC_FORBIDDEN, &quot;Your account has been suspended. Contact an administrator to restore your account&quot;);</span>
-<span class="fc" id="L50">                    SecurityContextHolder.clearContext();</span>
-<span class="fc" id="L51">                    return false;</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                if(user.isSuspended()) {</span>
+<span class="fc" id="L52">                    response.sendError(HttpServletResponse.SC_FORBIDDEN, &quot;Your account has been suspended. Contact an administrator to restore your account&quot;);</span>
+<span class="fc" id="L53">                    SecurityContextHolder.clearContext();</span>
+<span class="fc" id="L54">                    return false;</span>
                 }
 
-<span class="fc" id="L54">                Set&lt;GrantedAuthority&gt; newAuthorities = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L55">                Collection&lt;? extends GrantedAuthority&gt; currentAuthorities = authentication.getAuthorities();</span>
-<span class="fc" id="L56">                currentAuthorities.stream()</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">                .filter(authority -&gt; !authority.getAuthority().equals(&quot;ROLE_ADMIN&quot;))</span>
-<span class="fc" id="L58">                .forEach(authority -&gt; {</span>
-<span class="fc" id="L59">                    newAuthorities.add(authority);</span>
-<span class="fc" id="L60">                });</span>
+<span class="fc" id="L57">                Set&lt;GrantedAuthority&gt; newAuthorities = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L58">                Collection&lt;? extends GrantedAuthority&gt; currentAuthorities = authentication.getAuthorities();</span>
+<span class="fc" id="L59">                currentAuthorities.stream()</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">                .filter(authority -&gt; !ROLES_FROM_DATABASE.contains(authority.getAuthority()))</span>
+<span class="fc" id="L61">                .forEach(authority -&gt; {</span>
+<span class="fc" id="L62">                    newAuthorities.add(authority);</span>
+<span class="fc" id="L63">                });</span>
 
-<span class="fc bfc" id="L62" title="All 2 branches covered.">                if (user.isAdmin()){</span>
-<span class="fc" id="L63">                    newAuthorities.add(new SimpleGrantedAuthority(&quot;ROLE_ADMIN&quot;));</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">                if (user.isAdmin()){</span>
+<span class="fc" id="L66">                    newAuthorities.add(new SimpleGrantedAuthority(&quot;ROLE_ADMIN&quot;));</span>
+                }
+
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                if (user.isInstructor()){</span>
+<span class="fc" id="L70">                    newAuthorities.add(new SimpleGrantedAuthority(&quot;ROLE_INSTRUCTOR&quot;));</span>
                 }
                 
-<span class="fc" id="L66">                Authentication newAuth = new OAuth2AuthenticationToken(oAuthUser, newAuthorities,(((OAuth2AuthenticationToken)authentication).getAuthorizedClientRegistrationId()));</span>
-<span class="fc" id="L67">                SecurityContextHolder.getContext().setAuthentication(newAuth);</span>
+<span class="fc" id="L73">                Authentication newAuth = new OAuth2AuthenticationToken(oAuthUser, newAuthorities,(((OAuth2AuthenticationToken)authentication).getAuthorizedClientRegistrationId()));</span>
+<span class="fc" id="L74">                SecurityContextHolder.getContext().setAuthentication(newAuth);</span>
             }
         }
 
-<span class="fc" id="L71">      return true;</span>
+<span class="fc" id="L78">      return true;</span>
    }
     
 }
