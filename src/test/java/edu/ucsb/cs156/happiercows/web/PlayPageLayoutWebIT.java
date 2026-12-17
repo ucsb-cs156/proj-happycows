@@ -12,7 +12,9 @@ import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
 
@@ -40,15 +42,75 @@ public class PlayPageLayoutWebIT extends WebTestCase {
         page.getByText("Create Game").click();
         page.getByTestId("GameForm-name").fill("Layout Test Game");
         assertThat(page.getByTestId("GameForm-capacityPerUser")).not().hasValue("");
+        page.getByTestId("GameForm-showChat").click();
         page.getByTestId("GameForm-Submit-Button").click();
         page.getByTestId("gameCard-button-Join-1").click();
         page.getByTestId("gameCard-button-Visit-1").click();
         checkLayoutAtEachWidth();
+        checkChatAtEachWidth("playpage");
 
         // an admin's read-only view of the same farm
         page.navigate("http://localhost:8080/admin/play/1/user/1");
         assertThat(page.getByTestId("ManageCows-ViewOnly")).isVisible();
         checkLayoutAtEachWidth();
+        checkChatAtEachWidth("adminviewplaypage");
+    }
+
+    private void checkChatAtEachWidth(String testid) {
+        Locator card = page.getByTestId(testid + "-chat-card");
+        Locator button = page.getByTestId(testid + "-chat-toggle");
+        String message = "Can we all agree to hold at 50 cows each for this week, " + testid + "?";
+
+        // phones held upright and sideways, and a tablet: an open card, below everything else
+        for (int width : new int[] {360, 390, 844, 991}) {
+            setWidth(width);
+            assertThat(card).isVisible();
+            assertThat(button).not().isAttached();
+            assertBelow(testid + "-chat-card", "HerdList");
+            assertSameWidth(testid + "-chat-card", "GameOverview");
+        }
+
+        // a message can be sent from a small phone, and all of it can be seen
+        setWidth(360);
+        page.getByTestId("ChatMessageCreate-Message").fill(message);
+        page.getByTestId("ChatMessageCreate-Send").click();
+        for (int width : new int[] {360, 844}) {
+            setWidth(width);
+            for (Locator part : new Locator[] {
+                page.getByText(message),
+                page.getByTestId("ChatMessageCreate-Message"),
+                page.getByTestId("ChatMessageCreate-Send")
+            }) {
+                part.scrollIntoViewIfNeeded();
+                assertThat(part).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+            }
+        }
+
+        // on a phone held sideways, the whole card fits below the menu bar,
+        // even with more messages than it has room for
+        page.setViewportSize(844, 390);
+        for (int i = 1; i <= 3; i++) {
+            page.getByTestId("ChatMessageCreate-Message").fill(testid + " " + i);
+            page.getByTestId("ChatMessageCreate-Send").click();
+            assertThat(page.getByText(testid + " " + i)).isVisible();
+        }
+        card.evaluate("card => card.scrollIntoView({ block: 'end', behavior: 'instant' })");
+        assertThat(card).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+        BoundingBox menuBar = page.locator(".navbar").boundingBox();
+        assertTrue(
+                card.boundingBox().y >= menuBar.y + menuBar.height,
+                "the chat should not be behind the menu bar on a phone held sideways");
+
+        // laptops: a button that opens and closes a window
+        for (int width : new int[] {992, 1200}) {
+            setWidth(width);
+            assertThat(card).not().isAttached();
+            assertThat(page.getByTestId("ChatPanel")).not().isAttached();
+            button.click();
+            assertThat(page.getByText(testid + " 3")).isInViewport();
+            button.click();
+            assertThat(page.getByTestId("ChatPanel")).not().isAttached();
+        }
     }
 
     private void checkLayoutAtEachWidth() {

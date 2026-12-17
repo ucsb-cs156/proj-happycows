@@ -12,6 +12,7 @@ import * as useBackendModule from "main/utils/useBackend";
 
 import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
+import { setOnScreen } from "tests/testutils/mockScreen";
 
 describe("ChatDisplay tests", () => {
   const axiosMock = new AxiosMockAdapter(axios);
@@ -49,7 +50,9 @@ describe("ChatDisplay tests", () => {
     });
 
     expect(screen.getByTestId("ChatDisplay")).toHaveStyle("overflowY: scroll");
-    expect(screen.getByTestId("ChatDisplay")).toHaveStyle("maxHeight: 300px");
+    expect(screen.getByTestId("ChatDisplay").style.maxHeight).toBe(
+      "clamp(100px, 100dvh - 210px, 300px)",
+    );
     expect(screen.getByTestId("ChatDisplay")).toHaveStyle("display: flex");
     expect(screen.getByTestId("ChatDisplay")).toHaveStyle(
       "flexDirection: column-reverse",
@@ -396,39 +399,46 @@ describe("ChatDisplay tests", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("configures chat and user game queries with expected arguments", () => {
+  test("asks for new messages and names only while the messages are on the screen", () => {
     const useBackendSpy = vi.spyOn(useBackendModule, "useBackend");
-    useBackendSpy
-      .mockReturnValueOnce({ data: { content: [], totalElements: 0 } })
-      .mockReturnValueOnce({ data: [] });
 
     renderChatDisplay();
 
-    expect(useBackendSpy).toHaveBeenNthCalledWith(
-      1,
-      [`/api/chat/get?page=0&size=10&gameId=${gameId}`],
-      {
-        method: "GET",
-        url: "/api/chat/get",
-        params: {
-          gameId,
-          page: 0,
-          size: 10,
+    const expectRefetchInterval = (refetchInterval) => {
+      expect(useBackendSpy).toHaveBeenCalledWith(
+        [`/api/chat/get?page=0&size=10&gameId=${gameId}`],
+        {
+          method: "GET",
+          url: "/api/chat/get",
+          params: {
+            gameId,
+            page: 0,
+            size: 10,
+          },
         },
-      },
-      { content: [], totalElements: 0 },
-      { refetchInterval: 2000 },
-    );
-    expect(useBackendSpy).toHaveBeenNthCalledWith(
-      2,
-      [`/api/farmer/game/all`],
-      {
-        method: "GET",
-        url: "/api/farmer/game/all",
-        params: { gameId },
-      },
-      [],
-      { refetchInterval: 2000 },
-    );
+        { content: [], totalElements: 0 },
+        { refetchInterval },
+      );
+      expect(useBackendSpy).toHaveBeenCalledWith(
+        [`/api/farmer/game/all`],
+        {
+          method: "GET",
+          url: "/api/farmer/game/all",
+          params: { gameId },
+        },
+        [],
+        { refetchInterval },
+      );
+    };
+
+    expectRefetchInterval(false);
+
+    useBackendSpy.mockClear();
+    setOnScreen(screen.getByTestId("ChatDisplay"), true);
+    expectRefetchInterval(2000);
+
+    useBackendSpy.mockClear();
+    setOnScreen(screen.getByTestId("ChatDisplay"), false);
+    expectRefetchInterval(false);
   });
 });

@@ -1,13 +1,20 @@
-import React from "react";
+import React, { useRef } from "react";
 import ChatMessageDisplay from "main/components/Chat/ChatMessageDisplay";
 import { useBackend } from "main/utils/useBackend";
+import useIsOnScreen from "main/utils/useIsOnScreen";
 import { Link } from "react-router";
 
 // Props for storybook manual injection
 
 const ChatDisplay = ({ gameId }) => {
   const initialMessagePageSize = 10;
-  const refreshRate = 2000;
+
+  // On a phone the chat is always open, at the bottom of a long page. Asking
+  // for new messages only while the player can see them keeps every open play
+  // page from sending requests all the time.
+  const messagesRef = useRef(null);
+  const isOnScreen = useIsOnScreen(messagesRef);
+  const refetchInterval = isOnScreen ? 2000 : false;
 
   const { data: messagesPage } = useBackend(
     [`/api/chat/get?page=0&size=${initialMessagePageSize}&gameId=${gameId}`],
@@ -21,7 +28,7 @@ const ChatDisplay = ({ gameId }) => {
       },
     },
     { content: [], totalElements: 0 },
-    { refetchInterval: refreshRate },
+    { refetchInterval },
   );
 
   const { data: farmerList } = useBackend(
@@ -34,7 +41,7 @@ const ChatDisplay = ({ gameId }) => {
       },
     },
     [],
-    { refetchInterval: refreshRate },
+    { refetchInterval },
   );
 
   const messageContent = Array.isArray(messagesPage?.content)
@@ -65,11 +72,14 @@ const ChatDisplay = ({ gameId }) => {
   return (
     <>
       <div
+        ref={messagesRef}
         style={{
           display: "flex",
           flexDirection: "column-reverse",
           overflowY: "scroll",
-          maxHeight: "300px",
+          // On a phone held sideways, 300px is too tall. The menu bar and the
+          // rest of the chat need about 210px, so use what is left.
+          maxHeight: "clamp(100px, 100dvh - 210px, 300px)",
         }}
         data-testid="ChatDisplay"
       >
