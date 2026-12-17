@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Button, CardGroup, Container } from "react-bootstrap";
+import { Button, Col, Container, Row } from "react-bootstrap";
 
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ChatPanel from "main/components/Chat/ChatPanel";
@@ -42,13 +42,18 @@ const emojiStyle = {
  * farmer, and AdminViewPlayPage uses it to show an admin the same thing, so a
  * change made here appears on both pages.
  *
+ * Each part of the farm is in a Col of its own, so it can be placed
+ * independently of the others. On a phone they are in one column. From md
+ * (768px) up, Manage Cows and Farm Stats are side by side, with Profits below
+ * them. From lg (992px) up, all three are side by side.
+ *
  * - readOnly: show the farm without the buttons to buy and sell
  * - banner: shown above the farm, for messages that only one page has
  * - showFarm: false when the user may not see this farm
  * - showChat: whether to offer the chat window
  * - herds: the result of useHerds
  * - onBuyClick, onSellClick: not needed when readOnly is true
- * - children: shown next to the farm, for the buy and sell windows
+ * - children: for the buy and sell windows
  */
 export default function PlayPageLayout({
   testid,
@@ -90,41 +95,56 @@ export default function PlayPageLayout({
       <BasicLayout>
         {banner}
         <Container>
-          {showFarm && !!currentUser && <GamePlay currentUser={currentUser} />}
+          <Row className="gx-3 gx-lg-0" data-testid={`${testid}-sections`}>
+            {showFarm && !!currentUser && (
+              <Col xs={12}>
+                <GamePlay currentUser={currentUser} />
+              </Col>
+            )}
 
-          {showFarm && !!gamePlus && (
-            <GameOverview
-              gamePlus={gamePlus}
-              currentUser={currentUser}
-              currentAnnouncements={currentAnnouncements}
-              emulatingStudentView={readOnly}
-            />
-          )}
+            {showFarm && !!gamePlus && (
+              <Col xs={12} className="mb-4">
+                <GameOverview
+                  gamePlus={gamePlus}
+                  currentUser={currentUser}
+                  currentAnnouncements={currentAnnouncements}
+                  emulatingStudentView={readOnly}
+                />
+              </Col>
+            )}
 
-          <br />
+            {showFarm && !!farmer && !!gamePlus && (
+              <>
+                <Col xs={12} md={6} lg={4} className="mb-3">
+                  <ManageCows
+                    farmer={farmer}
+                    game={gamePlus.game}
+                    readOnly={readOnly}
+                    onBuyClick={onBuyClick}
+                    onSellClick={onSellClick}
+                  />
+                </Col>
+                <Col xs={12} md={6} lg={4} className="mb-3">
+                  <FarmStats farmer={farmer} />
+                </Col>
+                <Col xs={12} lg={4} className="mb-3">
+                  <Profits />
+                </Col>
+                {children}
+              </>
+            )}
 
-          {showFarm && !!farmer && !!gamePlus && (
-            <CardGroup data-testid={`${testid}-card-group`}>
-              <ManageCows
-                farmer={farmer}
-                game={gamePlus.game}
-                readOnly={readOnly}
-                onBuyClick={onBuyClick}
-                onSellClick={onSellClick}
-              />
-              <FarmStats farmer={farmer} />
-              <Profits />
-              {children}
-            </CardGroup>
-          )}
-          {showFarm && !!farmer && (
-            <HerdList
-              herds={herds.data}
-              isLoading={herds.isLoading}
-              isError={herds.isError}
-              onRetry={herds.refetch}
-            />
-          )}
+            {showFarm && !!farmer && (
+              <Col xs={12}>
+                <HerdList
+                  herds={herds.data}
+                  isLoading={herds.isLoading}
+                  isError={herds.isError}
+                  onRetry={herds.refetch}
+                />
+              </Col>
+            )}
+          </Row>
         </Container>
       </BasicLayout>
 

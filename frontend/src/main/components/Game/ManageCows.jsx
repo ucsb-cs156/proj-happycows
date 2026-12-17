@@ -9,7 +9,7 @@ const ManageCows = ({
   onSellClick,
 }) => {
   return (
-    <Card data-testid="ManageCows">
+    <Card data-testid="ManageCows" className="h-100">
       <Card.Header as="h5" className="woodenboardtable">
         Manage Cows
       </Card.Header>

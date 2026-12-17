@@ -45,7 +45,7 @@ export default function HerdList({ herds = [], isLoading, isError, onRetry }) {
     );
   }
   return (
-    <Card className="my-3" data-testid="HerdList">
+    <Card className="mb-3" data-testid="HerdList">
       <Card.Header as="h5" className="woodenboardtable">
         Your Herds
       </Card.Header>

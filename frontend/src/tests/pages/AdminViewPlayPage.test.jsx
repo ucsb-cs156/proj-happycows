@@ -279,7 +279,7 @@ describe("AdminViewPlayPage tests", () => {
     expect(await screen.findByText(/Visiting Farmer/)).toBeInTheDocument();
     expect(await screen.findByText(/Play Page for game/)).toBeInTheDocument();
   });
-  test("renders CardGroup when farmer and gamePlus are truthy", async () => {
+  test("renders the farm when farmer and gamePlus are truthy", async () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
@@ -288,10 +288,9 @@ describe("AdminViewPlayPage tests", () => {
       </QueryClientProvider>,
     );
 
-    // Ensure that the component renders the CardGroup when conditions are met
-    expect(
-      await screen.findByTestId("adminviewplaypage-card-group"),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId("ManageCows")).toBeInTheDocument();
+    expect(screen.getByTestId("FarmStats")).toBeInTheDocument();
+    expect(screen.getByTestId("Profits")).toBeInTheDocument();
   });
 
   test("Dashboard button is hidden when the game's showLeaderboard is false, even though the viewer is an admin", async () => {
