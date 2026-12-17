@@ -10,7 +10,7 @@ This document says what data researchers get from HappyCows, and how far it is a
 * It has data only from players who agreed.
 * It has **no names or email addresses**. Each player has a random **participant number**.
 * There is only one version of the file. There is no version with names.
-* People who can see the numbers of a game in the app can still match the file to names. Nobody else can. See [How anonymous is it?](#how-anonymous-is-it)
+* Admins and the instructor, who can see everyone's numbers in the app, can still match the file to names. Players and other people can't. See [How anonymous is it?](#how-anonymous-is-it)
 
 ## Decisions
 
@@ -171,28 +171,25 @@ The app does not store a player's wealth over time, when cows died, or earlier s
 
 ## How anonymous is it?
 
-**For somebody who can't see the game in the app,** nothing in the file itself leads to a name.
+**For most people, it is anonymous.** Nothing in the file itself leads to a name. This includes the other players, because a player can see only their own numbers in the app ([#467](https://github.com/ucsb-cs156/proj-happycows/issues/467)). A player can find their own row, and nobody else's.
 
-**For somebody who can,** it is not anonymous. The file has exact numbers, and the app shows the same numbers next to names. One exact wealth is normally enough to find a player. We accept this, because these people already know how the players did:
+**For people who can see everyone's numbers in the app, it is not.** The file has exact numbers, and the app shows them the same numbers next to names. One exact wealth is normally enough to find a player. We accept this, because these people already know how the players did:
 
 | Who | What they see in the app, with names | What the file would add |
 | --- | --- | --- |
 | Admins | Everything in the file, and who agreed | Nothing |
 | The instructor who owns the game, after [#438](https://github.com/ucsb-cs156/proj-happycows/issues/438) and [#439](https://github.com/ucsb-cs156/proj-happycows/issues/439) | Results, and what each player did each day | Who agreed |
-| Players | The results of every player, if the game shows its dashboard | Who agreed, and what each player did each day |
 
-So two rules protect what the file would add:
+So the one thing to protect is **who agreed**, and only from the instructor and the course staff. Two rules do that:
 
 * **The file is not made before grades are final** ([#447](https://github.com/ucsb-cs156/proj-happycows/issues/447)). The example briefing promises this.
-* **It is given only to researchers who are not staff of that course.** Anyone else, including the instructor, could match it to names and see who agreed. If the research team wants to publish the file, or give it to the instructor, the plan for the committee and the briefing should say so.
-
-This depends on the app not showing the players' numbers to everybody, and **today it does**. `GET /api/farmer/game/all` sends the names and exact numbers of all players in any game to anyone who is logged in. They don't have to be in the game, or to have an `@ucsb.edu` address, and the game can be hidden. This should be limited to people in that game, and only while the game shows its dashboard, before any file is given to researchers. (The chat uses it too, but needs only the names.)
+* **It is given only to researchers who are not staff of that course.** If the research team wants to give it to the instructor, or publish it, the plan for the committee and the briefing should say so.
 
 ## Questions for the committee
 
 Issue [#448](https://github.com/ucsb-cs156/proj-happycows/issues/448) has a list of questions. This document adds two:
 
-* Is the file anonymous enough under the federal student privacy law (FERPA)? Data without names may be shared if a student can't be identified, "taking into account other reasonably available information" ([34 CFR 99.31(b)(1)](https://www.law.cornell.edu/cfr/text/34/99.31)). Other students in the class can see the results with names.
+* Is the file anonymous enough under the federal student privacy law (FERPA)? Data without names may be shared if a student can't be identified, "taking into account other reasonably available information" ([34 CFR 99.31(b)(1)](https://www.law.cornell.edu/cfr/text/34/99.31)).
 * May the file be published, or given to other researchers?
 
 ## What this means for the download
