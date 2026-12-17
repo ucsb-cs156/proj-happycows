@@ -251,35 +251,40 @@ import org.springframework.transaction.annotation.Transactional;
 <span class="fc bfc" id="L251" title="All 2 branches covered.">        return cows &gt; 0 ? totalHealth / cows : 100.0;</span>
     }
 
-    @Operation(summary = &quot;Get all user game for a specific game&quot;)
-    @PreAuthorize(&quot;hasAnyRole('ROLE_USER', 'ROLE_ADMIN')&quot;)
+    /**
+     * Every farmer in a game, with their names and numbers. A player may see
+     * only their own numbers, so this must never be opened to players, not
+     * even when the dashboard is shown to them. See issue #467.
+     */
+    @Operation(summary = &quot;Get the names and numbers of all farmers in a game (admin only)&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @GetMapping(&quot;/game/all&quot;)
     public List&lt;FarmerWithStudentStatus&gt; getFarmersByGameId(
         @Parameter(name=&quot;gameId&quot;) @RequestParam Long gameId) {
 
-<span class="fc" id="L260">      Game game = gameRepository.findById(gameId)</span>
-<span class="fc" id="L261">          .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc" id="L265">      Game game = gameRepository.findById(gameId)</span>
+<span class="fc" id="L266">          .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
 
-<span class="fc" id="L263">      List&lt;FarmerWithStudentStatus&gt; result = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L264" title="All 2 branches covered.">      for (Farmer farmer : farmerRepository.findByGameId(gameId)) {</span>
-<span class="fc" id="L265">        boolean isStudent = courseAccessService</span>
-<span class="fc" id="L266">            .findMatchingStudentForCourseLinkedGame(farmer.getUser(), game)</span>
-<span class="fc" id="L267">            .isPresent();</span>
+<span class="fc" id="L268">      List&lt;FarmerWithStudentStatus&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">      for (Farmer farmer : farmerRepository.findByGameId(gameId)) {</span>
+<span class="fc" id="L270">        boolean isStudent = courseAccessService</span>
+<span class="fc" id="L271">            .findMatchingStudentForCourseLinkedGame(farmer.getUser(), game)</span>
+<span class="fc" id="L272">            .isPresent();</span>
 
-<span class="fc" id="L269">        result.add(FarmerWithStudentStatus.builder()</span>
-<span class="fc" id="L270">            .userId(farmer.getUserId())</span>
-<span class="fc" id="L271">            .gameId(farmer.getGameId())</span>
-<span class="fc" id="L272">            .username(farmer.getUsername())</span>
-<span class="fc" id="L273">            .totalWealth(farmer.getTotalWealth())</span>
-<span class="fc" id="L274">            .numOfCows(farmer.getNumOfCows())</span>
-<span class="fc" id="L275">            .cowHealth(farmer.getCowHealth())</span>
-<span class="fc" id="L276">            .cowsBought(farmer.getCowsBought())</span>
-<span class="fc" id="L277">            .cowsSold(farmer.getCowsSold())</span>
-<span class="fc" id="L278">            .cowDeaths(farmer.getCowDeaths())</span>
-<span class="fc" id="L279">            .student(isStudent)</span>
-<span class="fc" id="L280">            .build());</span>
-<span class="fc" id="L281">      }</span>
-<span class="fc" id="L282">      return result;</span>
+<span class="fc" id="L274">        result.add(FarmerWithStudentStatus.builder()</span>
+<span class="fc" id="L275">            .userId(farmer.getUserId())</span>
+<span class="fc" id="L276">            .gameId(farmer.getGameId())</span>
+<span class="fc" id="L277">            .username(farmer.getUsername())</span>
+<span class="fc" id="L278">            .totalWealth(farmer.getTotalWealth())</span>
+<span class="fc" id="L279">            .numOfCows(farmer.getNumOfCows())</span>
+<span class="fc" id="L280">            .cowHealth(farmer.getCowHealth())</span>
+<span class="fc" id="L281">            .cowsBought(farmer.getCowsBought())</span>
+<span class="fc" id="L282">            .cowsSold(farmer.getCowsSold())</span>
+<span class="fc" id="L283">            .cowDeaths(farmer.getCowDeaths())</span>
+<span class="fc" id="L284">            .student(isStudent)</span>
+<span class="fc" id="L285">            .build());</span>
+<span class="fc" id="L286">      }</span>
+<span class="fc" id="L287">      return result;</span>
   }
 
 }
