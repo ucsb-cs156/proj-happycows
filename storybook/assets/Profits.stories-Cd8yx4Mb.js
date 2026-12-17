@@ -1,0 +1,3 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./farmerFixtures-DpaiTxJq.js";import{n as a,t as o}from"./Profits-C4jKFQyY.js";var s,c,l,u,d;function f(){return(f=e((()=>{t(),a(),r(),s=n(),c={title:`components/Game/Profits`,component:o},l=e=>(0,s.jsx)(o,{...e}),u=l.bind({}),u.args={farmer:i.oneFarmer[0]},d=[`Uncontrolled`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <Profits {...args} />;
+}`,...u.parameters?.docs?.source}}}})))()}f();export{u as Uncontrolled,d as __namedExportsOrder,c as default};
