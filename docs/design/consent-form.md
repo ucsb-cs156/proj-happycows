@@ -37,7 +37,7 @@ where they only have access to this after the course is concluded, and maybe the
   may be anonymized or not; the use case for non-anonymized data is when it is being provided to researchers that were NOT
   instructors, and combined with other data such as pre- and post- test data.
   (Note: we will need considerable detail about what data we provide, and in what form, along with an analysis of the extent to
-  which it is anonymized).
+  which it is anonymized.  See the [research data design document](research-data.md)).
 * As an instructor, I cannot see individual consent decisions at any time; these are available only to admins.
 
 # Elements of informed consent
