@@ -168,6 +168,7 @@ public class GameController extends ApiController {
             status = HttpStatus.NO_CONTENT;
         } else {
             updated = new Game();
+            updated.setOwnerId(getCurrentUser().getUser().getId());
             status = HttpStatus.CREATED;
         }
 
@@ -267,7 +268,8 @@ public class GameController extends ApiController {
                 .capacityPerUser(params.getCapacityPerUser())
                 .carryingCapacity(params.getCarryingCapacity())
                 .hidden(params.isHidden())
-                .courseId(params.getCourseId());
+                .courseId(params.getCourseId())
+                .ownerId(getCurrentUser().getUser().getId());
 
         // ok to set null values for these, so old backend still works
         if (params.getAboveCapacityHealthUpdateStrategy() != null) {

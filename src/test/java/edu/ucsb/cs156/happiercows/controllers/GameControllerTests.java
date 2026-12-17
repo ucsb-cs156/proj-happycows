@@ -1,7 +1,9 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -148,6 +150,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .aboveCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.Constant)
                 .belowCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.Linear)
                 .hidden(false)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         CreateGameParams parameters = CreateGameParams.builder()
@@ -213,6 +216,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .belowCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.Linear)
                 .hidden(false)
                 .courseId(5L)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         CreateGameParams parameters = CreateGameParams.builder()
@@ -276,6 +280,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .capacityPerUser(10)
                 .carryingCapacity(100)
                 .hidden(false)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         CreateGameParams parameters = CreateGameParams.builder()
@@ -337,6 +342,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .capacityPerUser(10)
                 .carryingCapacity(100)
                 .hidden(false)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         CreateGameParams parameters = CreateGameParams.builder()
@@ -538,6 +544,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .aboveCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.Constant)
                 .belowCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.Linear)
                 .hidden(false)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         String requestBody = objectMapper.writeValueAsString(parameters);
@@ -694,6 +701,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .capacityPerUser(10)
                 .carryingCapacity(100)
                 .hidden(false)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         String requestBody = objectMapper.writeValueAsString(parameters);
@@ -771,6 +779,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .capacityPerUser(10)
                 .carryingCapacity(100)
                 .hidden(false)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         String requestBody = objectMapper.writeValueAsString(parameters);
@@ -842,6 +851,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .capacityPerUser(10)
                 .carryingCapacity(100)
                 .hidden(true)
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         String requestBody = objectMapper.writeValueAsString(parameters);
@@ -2235,5 +2245,60 @@ public class GameControllerTests extends ControllerTestCase {
                 .andExpect(status().isBadRequest());
 
         verify(gameRepository, times(0)).save(any());
+    }
+
+    private static final String GAME_REQUEST_WITH_AN_OWNER = """
+            {
+              "name": "Chem Cows", "cowPrice": 100, "milkPrice": 1, "startingBalance": 1000,
+              "startingDate": "2026-01-05T00:00:00", "lastDate": "2026-03-20T00:00:00",
+              "carryingCapacity": 100, "ownerId": 42
+            }
+            """;
+
+    private Game savedGame() {
+        ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
+        verify(gameRepository).save(captor.capture());
+        assertEquals("Chem Cows", captor.getValue().getName());
+        return captor.getValue();
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void a_new_game_is_owned_by_its_creator_whatever_the_request_says() throws Exception {
+        mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(GAME_REQUEST_WITH_AN_OWNER))
+                .andExpect(status().isOk());
+
+        assertEquals(1L, savedGame().getOwnerId());
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void editing_a_game_does_not_change_its_owner_whatever_the_request_says() throws Exception {
+        when(gameRepository.findById(9L))
+                .thenReturn(Optional.of(Game.builder().id(9L).ownerId(7L).build()));
+
+        mockMvc.perform(put("/api/game/update?id=9").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(GAME_REQUEST_WITH_AN_OWNER))
+                .andExpect(status().isNoContent());
+
+        assertEquals(7L, savedGame().getOwnerId());
+    }
+
+    @Test
+    public void the_lists_that_need_no_login_do_not_mention_owners() throws Exception {
+        Game game = Game.builder().id(9L).name("Chem Cows").ownerId(7L).build();
+        when(gameRepository.findAll()).thenReturn(List.of(game));
+        when(gamePlusBuilderService.convertToGamePlus(any()))
+                .thenReturn(List.of(GamePlus.builder().game(game).totalUsers(0).build()));
+
+        for (String url : List.of("/api/game/all", "/api/game/allplus")) {
+            String response = mockMvc.perform(get(url))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertTrue(response.contains("Chem Cows"), url);
+            assertFalse(response.toLowerCase().contains("owner"), url);
+        }
     }
 }

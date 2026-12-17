@@ -1,5 +1,6 @@
 package edu.ucsb.cs156.happiercows.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import edu.ucsb.cs156.happiercows.enums.School;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,4 +25,10 @@ public class Course {
 
     @Enumerated(EnumType.STRING)
     private School school;
+
+    // The id of the user who owns this course, or null if only admins can manage it.
+    // It is left out of the JSON because players are sent courses too. Admins get
+    // it from OwnersController.
+    @JsonIgnore
+    private Long ownerId;
 }

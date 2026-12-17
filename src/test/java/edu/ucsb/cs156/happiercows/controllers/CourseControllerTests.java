@@ -7,6 +7,7 @@ import edu.ucsb.cs156.happiercows.models.CourseDTO;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -169,6 +170,7 @@ public class CourseControllerTests extends ControllerTestCase {
                 .code("CMPSC 156")
                 .name("Advanced App Programming")
                 .term("F24")
+                .ownerId(1L) // whoever is logged in
                 .build();
 
         Course savedCourse = Course.builder()
@@ -356,6 +358,7 @@ public class CourseControllerTests extends ControllerTestCase {
             .name("Advanced App Programming")
             .term("F24")
             .school(School.UCSB)
+            .ownerId(1L) // whoever is logged in
             .build();
 
     Course savedCourse = Course.builder()
@@ -422,5 +425,55 @@ public class CourseControllerTests extends ControllerTestCase {
     verify(courseRepository, times(1)).save(courseEdited);
     String responseString = response.getResponse().getContentAsString();
     assertEquals(requestBody, responseString);
+  }
+
+  private static final String COURSE_REQUEST_WITH_AN_OWNER =
+      """
+      { "code": "CHEM 123", "name": "Environmental Chemistry", "term": "W27", "ownerId": 42 }
+      """;
+
+  private Course savedCourse() {
+    ArgumentCaptor<Course> captor = ArgumentCaptor.forClass(Course.class);
+    verify(courseRepository).save(captor.capture());
+    assertEquals("CHEM 123", captor.getValue().getCode());
+    return captor.getValue();
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void a_new_course_is_owned_by_its_creator_whatever_the_request_says() throws Exception {
+    mockMvc.perform(post("/api/course").with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(COURSE_REQUEST_WITH_AN_OWNER))
+        .andExpect(status().isOk());
+
+    assertEquals(1L, savedCourse().getOwnerId());
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void editing_a_course_does_not_change_its_owner_whatever_the_request_says() throws Exception {
+    when(courseRepository.findById(7L))
+        .thenReturn(Optional.of(Course.builder().id(7L).ownerId(3L).build()));
+
+    mockMvc.perform(put("/api/course/7").with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(COURSE_REQUEST_WITH_AN_OWNER))
+        .andExpect(status().isOk());
+
+    assertEquals(3L, savedCourse().getOwnerId());
+  }
+
+  @WithMockUser(roles = {"USER"})
+  @Test
+  public void the_list_that_players_can_read_does_not_mention_owners() throws Exception {
+    when(courseRepository.findAll())
+        .thenReturn(List.of(Course.builder().id(7L).code("CHEM 123").ownerId(3L).build()));
+
+    String response = mockMvc.perform(get("/api/course/all"))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+    assertTrue(response.contains("CHEM 123"));
+    assertFalse(response.toLowerCase().contains("owner"));
   }
 }

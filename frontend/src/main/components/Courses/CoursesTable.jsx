@@ -5,6 +5,7 @@ import OurTable, {
   ButtonColumn,
   HrefButtonColumn,
 } from "main/components/OurTable";
+import Owner from "main/components/Owners/Owner";
 import { useBackendMutation } from "main/utils/useBackend";
 import {
   cellToAxiosParamsDelete,
@@ -12,6 +13,17 @@ import {
 } from "main/utils/courseUtils";
 import { useNavigate } from "react-router";
 import { hasRole } from "main/utils/currentUser";
+
+// This is outside of the component so that Cell is the same function each time
+// the table is drawn. Otherwise, React would replace every Owner each time,
+// and the window for changing the owner would close by itself.
+const OWNER_COLUMN = {
+  Header: "Owner",
+  id: "owner",
+  Cell: ({ row }) => (
+    <Owner kind="course" id={row.original.id} name={row.original.code} />
+  ),
+};
 
 export default function CoursesTable({
   courses,
@@ -73,6 +85,7 @@ export default function CoursesTable({
 
   const columnsIfAdmin = [
     ...columns,
+    OWNER_COLUMN,
     ButtonColumn("Manage", "secondary", manageCallback, testid),
     ButtonColumn("Edit", "primary", editCallback, testid),
     ButtonColumn("Delete", "danger", deleteCallback, testid),

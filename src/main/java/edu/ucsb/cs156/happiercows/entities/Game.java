@@ -58,6 +58,12 @@ public class Game {
     // staff enrolled in this course (or admins) may see/join this game.
     private Long courseId;
 
+    // The id of the user who owns this game, or null if only admins can manage it.
+    // It is left out of the JSON because players are sent games too. Admins get
+    // it from OwnersController.
+    @JsonIgnore
+    private Long ownerId;
+
     // these defaults match old behavior
     @Enumerated(EnumType.STRING)
     @Builder.Default

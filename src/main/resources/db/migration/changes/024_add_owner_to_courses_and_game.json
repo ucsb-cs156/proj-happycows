@@ -1,0 +1,84 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "024-add-owner-to-courses",
+        "author": "pconrad",
+        "comment": "The user who owns each course (see issue #436). Courses from before this change have no owner.",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          {
+            "not": [
+              {
+                "columnExists": {
+                  "tableName": "courses",
+                  "columnName": "owner_id"
+                }
+              }
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "addColumn": {
+              "tableName": "courses",
+              "columns": [
+                { "column": { "name": "owner_id", "type": "BIGINT" } }
+              ]
+            }
+          },
+          {
+            "addForeignKeyConstraint": {
+              "baseColumnNames": "owner_id",
+              "baseTableName": "courses",
+              "constraintName": "FK_COURSES_OWNER",
+              "onDelete": "SET NULL",
+              "referencedColumnNames": "id",
+              "referencedTableName": "users"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "changeSet": {
+        "id": "024-add-owner-to-game",
+        "author": "pconrad",
+        "comment": "The user who owns each game (see issue #436). Games from before this change have no owner.",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          {
+            "not": [
+              {
+                "columnExists": {
+                  "tableName": "game",
+                  "columnName": "owner_id"
+                }
+              }
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "addColumn": {
+              "tableName": "game",
+              "columns": [
+                { "column": { "name": "owner_id", "type": "BIGINT" } }
+              ]
+            }
+          },
+          {
+            "addForeignKeyConstraint": {
+              "baseColumnNames": "owner_id",
+              "baseTableName": "game",
+              "constraintName": "FK_GAME_OWNER",
+              "onDelete": "SET NULL",
+              "referencedColumnNames": "id",
+              "referencedTableName": "users"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

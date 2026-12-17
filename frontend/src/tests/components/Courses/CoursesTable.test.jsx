@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter } from "react-router";
+import axios from "axios";
+import AxiosMockAdapter from "axios-mock-adapter";
 
 import { coursesFixtures } from "fixtures/coursesFixtures";
 import { currentUserFixtures } from "fixtures/currentUserFixtures";
+import { ownersFixtures } from "fixtures/ownersFixtures";
 import CoursesTable from "main/components/Courses/CoursesTable";
 import {
   cellToAxiosParamsDelete,
@@ -34,12 +37,15 @@ vi.mock("react-router", async () => {
 });
 
 describe("CoursesTable tests", () => {
+  const axiosMock = new AxiosMockAdapter(axios);
   const queryClient = new QueryClient();
   const testId = "CoursesTable";
   const expectedHeaders = ["id", "Code", "Name", "Term", "School"];
   const expectedFields = ["id", "code", "name", "term", "school"];
 
   beforeEach(() => {
+    axiosMock.reset();
+    axiosMock.onGet("/api/admin/owners").reply(200, ownersFixtures.owners);
     mockMutate.mockReset();
     mockUseBackendMutation.mockReset();
     mockUseBackendMutation.mockReturnValue({ mutate: mockMutate });
@@ -139,6 +145,54 @@ describe("CoursesTable tests", () => {
     );
     expect(deleteButton).toBeInTheDocument();
     expect(deleteButton).toHaveClass("btn-danger");
+  });
+
+  test("Shows the owner of each course to an admin", async () => {
+    renderTable(coursesFixtures.threeCourses, currentUserFixtures.adminUser);
+
+    expect(await screen.findByTestId("Owner-course-1")).toHaveTextContent(
+      "Ines Instructor",
+    );
+    expect(screen.getByTestId(`${testId}-header-owner`)).toHaveTextContent(
+      "Owner",
+    );
+    expect(
+      screen.getByTestId(`${testId}-cell-row-0-col-owner`),
+    ).toContainElement(
+      screen.getByRole("button", { name: "Change the owner of CMPSC 156" }),
+    );
+    expect(
+      screen.getByTestId(`${testId}-cell-row-2-col-owner`),
+    ).toHaveTextContent("None");
+  });
+
+  test("Does not show owners, or ask for them, for an ordinary user", () => {
+    renderTable(coursesFixtures.threeCourses, currentUserFixtures.userOnly);
+
+    expect(
+      screen.queryByTestId(`${testId}-header-owner`),
+    ).not.toBeInTheDocument();
+    expect(axiosMock.history.get).toHaveLength(0);
+  });
+
+  test("The window to change the owner stays open when the table is drawn again", async () => {
+    const admin = currentUserFixtures.adminUser;
+    const { rerender } = renderTable(coursesFixtures.threeCourses, admin);
+
+    fireEvent.click(await screen.findByTestId("Owner-course-1-change"));
+    const ownerWindow = await screen.findByTestId("Owner-course-1-modal");
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <CoursesTable
+            courses={[...coursesFixtures.threeCourses]}
+            currentUser={{ ...admin }}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId("Owner-course-1-modal")).toBe(ownerWindow);
   });
 
   test("Edit button navigates to the edit page for admin user", async () => {
