@@ -46,7 +46,6 @@ const baseGame = {
   showHealthSection: true,
   showTotalCowsSection: true,
   showCapacityOverTimeSection: true,
-  showFarmerLeaderboardSection: true,
 };
 
 const baseGamePlus = {
@@ -98,7 +97,8 @@ AdminView.parameters = {
   ],
 };
 
-// A student whose game shows every section - the "everything showing" case.
+// A student whose game shows every section that students can see. The
+// leaderboard is only for admins.
 export const StudentViewAllSectionsShown = makeTemplate(2);
 StudentViewAllSectionsShown.parameters = {
   msw: [
@@ -117,8 +117,8 @@ StudentViewAllSectionsShown.parameters = {
 };
 
 // A student whose game only shows some sections - the "just some things
-// showing" case. Overview and the Leaderboard are visible; the rest are
-// hidden and so should be entirely absent from the page for this student.
+// showing" case. Only the Overview is visible; the rest are hidden and so
+// should be entirely absent from the page for this student.
 export const StudentViewSomeSectionsShown = makeTemplate(3);
 StudentViewSomeSectionsShown.parameters = {
   msw: [

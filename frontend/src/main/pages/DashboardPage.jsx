@@ -64,8 +64,6 @@ export default function DashboardPage() {
   const showTotalCowsSection = game?.showTotalCowsSection !== false;
   const showCapacityOverTimeSection =
     game?.showCapacityOverTimeSection !== false;
-  const showFarmerLeaderboardSection =
-    game?.showFarmerLeaderboardSection !== false;
 
   const canSeeDashboard = isAdminView || showDashboardToStudents;
 
@@ -104,6 +102,8 @@ export default function DashboardPage() {
   );
   // Stryker restore all
 
+  // Everyone's names and numbers. The backend sends this to admins only: a
+  // player may see only their own numbers (see issue #467).
   // Stryker disable all
   const { data: farmer } = useBackend(
     [`/api/farmer/game/all?gameId=${id}`],
@@ -113,10 +113,7 @@ export default function DashboardPage() {
     },
     [],
     {
-      enabled:
-        !!id &&
-        canSeeDashboard &&
-        (isAdminView || showFarmerLeaderboardSection),
+      enabled: !!id && isAdminView,
     },
   );
   // Stryker restore all
@@ -145,7 +142,6 @@ export default function DashboardPage() {
       showHealthSection: showHealthSection,
       showTotalCowsSection: showTotalCowsSection,
       showCapacityOverTimeSection: showCapacityOverTimeSection,
-      showFarmerLeaderboardSection: showFarmerLeaderboardSection,
       [field]: value,
     });
   };
@@ -504,11 +500,8 @@ export default function DashboardPage() {
 
           <DashboardSectionCard
             title="Leaderboard"
-            visible={showFarmerLeaderboardSection}
+            adminsOnly
             isAdminView={isAdminView}
-            onToggleVisible={(v) =>
-              updateDashboardSetting("showFarmerLeaderboardSection", v)
-            }
             testid="DashboardPage-LeaderboardSection"
           >
             <LeaderboardTable

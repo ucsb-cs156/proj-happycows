@@ -251,8 +251,13 @@ public class FarmerController extends ApiController {
         return cows > 0 ? totalHealth / cows : 100.0;
     }
 
-    @Operation(summary = "Get all user game for a specific game")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    /**
+     * Every farmer in a game, with their names and numbers. A player may see
+     * only their own numbers, so this must never be opened to players, not
+     * even when the dashboard is shown to them. See issue #467.
+     */
+    @Operation(summary = "Get the names and numbers of all farmers in a game (admin only)")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     @GetMapping("/game/all")
     public List<FarmerWithStudentStatus> getFarmersByGameId(
         @Parameter(name="gameId") @RequestParam Long gameId) {

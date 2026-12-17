@@ -10,7 +10,6 @@ import ChatMessageDisplay from "main/components/Chat/ChatMessageDisplay";
 import ChatMessageCreate from "main/components/Chat/ChatMessageCreate";
 import ChatCooldownModal from "main/components/Chat/ChatCooldownModal";
 import { useBackendMutation } from "main/utils/useBackend";
-import { useBackend } from "main/utils/useBackend";
 
 const PAGE_SIZE = 25;
 const REFRESH_RATE = 2000;
@@ -19,27 +18,6 @@ const ChatHistoryPage = ({ readOnly = false, isAdmin = false }) => {
   const { gameId } = useParams();
   const navigate = useNavigate();
   const loadMoreRef = useRef(null);
-
-  const { data: farmerList } = useBackend(
-    [`/api/farmer/game/all?gameId=${gameId}`],
-    {
-      method: "GET",
-      url: "/api/farmer/game/all",
-      params: {
-        gameId: gameId,
-      },
-    },
-    [],
-    { refetchInterval: REFRESH_RATE, enabled: !!gameId },
-  );
-
-  const hasValidFarmer = Array.isArray(farmerList);
-  const userIdToUsername = hasValidFarmer
-    ? farmerList.reduce((acc, user) => {
-        acc[user.userId] = user.username || "";
-        return acc;
-      }, {})
-    : {};
 
   const deleteMutation = useBackendMutation(
     (id) => ({
@@ -129,10 +107,7 @@ const ChatHistoryPage = ({ readOnly = false, isAdmin = false }) => {
         if (!page || !Array.isArray(page.content)) {
           return [];
         }
-        return page.content.map((message) => ({
-          ...message,
-          username: userIdToUsername[message.userId],
-        }));
+        return page.content;
       })
     : [];
 

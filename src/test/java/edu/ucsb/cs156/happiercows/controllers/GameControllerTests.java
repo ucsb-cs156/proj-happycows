@@ -24,6 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -42,6 +44,8 @@ import edu.ucsb.cs156.happiercows.entities.GamePlus;
 import edu.ucsb.cs156.happiercows.entities.GameStats;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import edu.ucsb.cs156.happiercows.models.CreateGameParams;
 import edu.ucsb.cs156.happiercows.models.DashboardSettingsParams;
 import edu.ucsb.cs156.happiercows.models.HealthUpdateStrategyList;
@@ -51,6 +55,7 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 
 @WebMvcTest(controllers = GameController.class)
@@ -73,6 +78,9 @@ public class GameControllerTests extends ControllerTestCase {
 
     @MockBean
     CourseAccessService courseAccessService;
+
+    @MockBean
+    FarmerLookupService farmerLookupService;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -1796,51 +1804,78 @@ public class GameControllerTests extends ControllerTestCase {
         assertEquals(100, gamePlus.getEffectiveCapacity());
     }
 
-    @WithMockUser(roles = {"USER"})
-    @Test
-    public void getNumCowsForGameId_user_multiple_farmers() throws Exception {
-        Game c = Game.builder().id(1L).name("Test Game").build();
-
-        Farmer uc1 = Farmer.builder()
-                .game(c)
-                .numOfCows(3)
-                .build();
-
-        Farmer uc2 = Farmer.builder()
-                .game(c)
-                .numOfCows(7)
-                .build();
-
-        List<Farmer> farmerList = new ArrayList<>();
-        farmerList.add(uc1);
-        farmerList.add(uc2);
-
-        when(farmerRepository.findByGameId(eq(1L))).thenReturn(farmerList);
-
-        MvcResult response = mockMvc.perform(get("/api/game/numcows?gameId=1"))
-                .andExpect(status().isOk()).andReturn();
-
-        verify(farmerRepository, times(1)).findByGameId(eq(1L));
-
-        String responseString = response.getResponse().getContentAsString();
-        List<Integer> actual = objectMapper.readValue(responseString, new TypeReference<List<Integer>>() {});
-        List<Integer> expected = List.of(3, 7);
-        assertEquals(expected, actual);
+    // Three farmers whose cows are not in order, and the game they are in.
+    private void setUpNumCows(boolean showDashboard, boolean showHistogram) {
+        Game game = Game.builder().id(1L).name("Test Game")
+                .showLeaderboard(showDashboard).showHistogramSection(showHistogram).build();
+        Farmer own = Farmer.builder().game(game).numOfCows(7).build();
+        when(farmerLookupService.getOwnFarmer(any(User.class), eq(1L))).thenReturn(own);
+        when(farmerRepository.findByGameId(eq(1L))).thenReturn(List.of(
+                own,
+                Farmer.builder().game(game).numOfCows(12).build(),
+                Farmer.builder().game(game).numOfCows(3).build()));
     }
 
     @WithMockUser(roles = {"USER"})
     @Test
-    public void getNumCowsForGameId_user_no_farmers() throws Exception {
-        when(farmerRepository.findByGameId(eq(2L))).thenReturn(new ArrayList<>());
+    public void getNumCowsForGameId_player_gets_sorted_numbers_when_the_histogram_is_shown() throws Exception {
+        setUpNumCows(true, true);
+        User user = currentUserService.getCurrentUser().getUser();
 
-        MvcResult response = mockMvc.perform(get("/api/game/numcows?gameId=2"))
+        MvcResult response = mockMvc.perform(get("/api/game/numcows?gameId=1"))
                 .andExpect(status().isOk()).andReturn();
 
-        verify(farmerRepository, times(1)).findByGameId(eq(2L));
+        // Not 7, 12, 3: that order would show which number belongs to which farmer
+        assertEquals("[3,7,12]", response.getResponse().getContentAsString());
+        verify(farmerLookupService, times(1)).getOwnFarmer(eq(user), eq(1L));
+    }
 
-        String responseString = response.getResponse().getContentAsString();
-        List<Integer> actual = objectMapper.readValue(responseString, new TypeReference<List<Integer>>() {});
-        assertEquals(new ArrayList<>(), actual);
+    @WithMockUser(roles = {"USER"})
+    @ParameterizedTest
+    @CsvSource({"false,true", "true,false", "false,false"})
+    public void getNumCowsForGameId_player_is_refused_when_the_histogram_is_not_shown(
+            boolean showDashboard, boolean showHistogram) throws Exception {
+        setUpNumCows(showDashboard, showHistogram);
+
+        MvcResult response = mockMvc.perform(get("/api/game/numcows?gameId=1"))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertEquals("", response.getResponse().getContentAsString());
+        verify(farmerRepository, times(0)).findByGameId(anyLong());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void getNumCowsForGameId_user_who_is_not_in_the_game_gets_nothing() throws Exception {
+        when(farmerLookupService.getOwnFarmer(any(User.class), eq(1L)))
+                .thenThrow(new EntityNotFoundException(Farmer.class, "gameId", 1L, "userId", 1L));
+
+        mockMvc.perform(get("/api/game/numcows?gameId=1")).andExpect(status().isNotFound());
+
+        verify(farmerRepository, times(0)).findByGameId(anyLong());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void getNumCowsForGameId_user_who_is_no_longer_on_the_roster_is_refused() throws Exception {
+        when(farmerLookupService.getOwnFarmer(any(User.class), eq(1L)))
+                .thenThrow(new NotEnrolledInCourseAssociatedWithGameException());
+
+        mockMvc.perform(get("/api/game/numcows?gameId=1")).andExpect(status().isForbidden());
+
+        verify(farmerRepository, times(0)).findByGameId(anyLong());
+    }
+
+    @WithMockUser(roles = {"USER", "ADMIN"})
+    @Test
+    public void getNumCowsForGameId_admin_does_not_need_to_be_in_the_game() throws Exception {
+        setUpNumCows(false, false);
+
+        MvcResult response = mockMvc.perform(get("/api/game/numcows?gameId=1"))
+                .andExpect(status().isOk()).andReturn();
+
+        assertEquals("[3,7,12]", response.getResponse().getContentAsString());
+        verify(farmerLookupService, times(0)).getOwnFarmer(any(), any());
     }
 
     @WithMockUser(roles = {"ADMIN"})
@@ -1873,7 +1908,7 @@ public class GameControllerTests extends ControllerTestCase {
                 .showHealthSection(false)
                 .showTotalCowsSection(true)
                 .showCapacityOverTimeSection(false)
-                .showFarmerLeaderboardSection(false)
+                .showFarmerLeaderboardSection(true) // not a setting, so it does not change
                 .build();
 
         DashboardSettingsParams params = DashboardSettingsParams.builder()
@@ -1886,7 +1921,6 @@ public class GameControllerTests extends ControllerTestCase {
                 .showHealthSection(false)
                 .showTotalCowsSection(true)
                 .showCapacityOverTimeSection(false)
-                .showFarmerLeaderboardSection(false)
                 .build();
 
         when(gameRepository.findById(eq(5L))).thenReturn(Optional.of(existing));
@@ -1922,7 +1956,6 @@ public class GameControllerTests extends ControllerTestCase {
                 .showHealthSection(true)
                 .showTotalCowsSection(true)
                 .showCapacityOverTimeSection(true)
-                .showFarmerLeaderboardSection(true)
                 .build();
 
         when(gameRepository.findById(eq(99L))).thenReturn(Optional.empty());
@@ -1951,15 +1984,6 @@ public class GameControllerTests extends ControllerTestCase {
                         .characterEncoding("utf-8")
                         .content(requestBody))
                 .andExpect(status().is(403));
-    }
-
-    @WithMockUser(roles = {"USER"})
-    @Test
-    public void getNumCowsForGameId_user_ok() throws Exception {
-        when(farmerRepository.findByGameId(eq(1L))).thenReturn(new ArrayList<>());
-
-        mockMvc.perform(get("/api/game/numcows?gameId=1"))
-                .andExpect(status().isOk()).andReturn();
     }
 
     @WithMockUser(roles = {"USER"})
