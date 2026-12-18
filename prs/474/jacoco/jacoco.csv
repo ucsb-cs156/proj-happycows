@@ -76,7 +76,7 @@ happycows,edu.ucsb.cs156.happiercows.entities,Herd,0,8,0,0,0,2,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.controllers,CourseController,0,124,0,0,0,26,0,11,0,11
 happycows,edu.ucsb.cs156.happiercows.controllers,ChatMessageController,0,414,0,30,0,82,0,29,0,14
 happycows,edu.ucsb.cs156.happiercows.controllers,FarmerController,0,543,0,34,0,107,0,27,0,10
-happycows,edu.ucsb.cs156.happiercows.controllers,GameController,86,1151,11,83,12,267,13,72,4,34
+happycows,edu.ucsb.cs156.happiercows.controllers,GameController,90,1159,12,86,12,267,13,72,3,33
 happycows,edu.ucsb.cs156.happiercows.controllers,JobsController,0,123,0,8,0,26,0,14,0,10
 happycows,edu.ucsb.cs156.happiercows.controllers,GameStatsController,0,85,0,0,0,17,0,5,0,5
 happycows,edu.ucsb.cs156.happiercows.controllers,OwnersController,0,182,0,14,0,29,0,18,0,11
