@@ -162,10 +162,10 @@ import java.util.stream.StreamSupport;
     @PreAuthorize(&quot;hasAnyRole('ADMIN', 'INSTRUCTOR')&quot;)
     @GetMapping(&quot;/mine&quot;)
     public Iterable&lt;GamePlus&gt; getMyGames() {
-<span class="nc bnc" id="L165" title="All 2 branches missed.">        List&lt;Game&gt; games = isAdmin()</span>
-<span class="nc" id="L166">                ? StreamSupport.stream(gameRepository.findAll().spliterator(), false).toList()</span>
-<span class="nc" id="L167">                : gameRepository.findByOwnerId(getCurrentUser().getUser().getId());</span>
-<span class="nc" id="L168">        return gamePlusBuilderService.convertToGamePlus(games);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        List&lt;Game&gt; games = isAdmin()</span>
+<span class="fc" id="L166">                ? StreamSupport.stream(gameRepository.findAll().spliterator(), false).toList()</span>
+<span class="fc" id="L167">                : gameRepository.findByOwnerId(getCurrentUser().getUser().getId());</span>
+<span class="fc" id="L168">        return gamePlusBuilderService.convertToGamePlus(games);</span>
     }
 
     @Operation(summary = &quot;Get the number of cows/users in a game&quot;)
@@ -195,8 +195,8 @@ import java.util.stream.StreamSupport;
 
 <span class="fc bfc" id="L196" title="All 2 branches covered.">        if (existing.isPresent()) {</span>
 <span class="fc" id="L197">            updated = existing.get();</span>
-<span class="pc bpc" id="L198" title="3 of 4 branches missed.">            if (!isAdmin() &amp;&amp; !Objects.equals(updated.getOwnerId(), getCurrentUser().getUser().getId())) {</span>
-<span class="nc" id="L199">                throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+<span class="fc bfc" id="L198" title="All 4 branches covered.">            if (!isAdmin() &amp;&amp; !Objects.equals(updated.getOwnerId(), getCurrentUser().getUser().getId())) {</span>
+<span class="fc" id="L199">                throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
             }
 <span class="fc" id="L201">            status = HttpStatus.NO_CONTENT;</span>
         } else {
@@ -264,8 +264,8 @@ import java.util.stream.StreamSupport;
 <span class="fc" id="L264">        updated.setCourseId(params.getCourseId());</span>
 <span class="fc" id="L265">        updateConsentBriefing(updated, params.getConsentBriefingId());</span>
 <span class="fc" id="L266">        Game saved = gameRepository.save(updated);</span>
-<span class="pc bpc" id="L267" title="1 of 4 branches missed.">        if (creating &amp;&amp; params.getConsentBriefingId() != null) {</span>
-<span class="nc" id="L268">            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());</span>
+<span class="fc bfc" id="L267" title="All 4 branches covered.">        if (creating &amp;&amp; params.getConsentBriefingId() != null) {</span>
+<span class="fc" id="L268">            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());</span>
         }
 
 <span class="fc" id="L271">        return ResponseEntity.status(status).build();</span>
@@ -290,14 +290,14 @@ import java.util.stream.StreamSupport;
 <span class="fc" id="L290">        User user = getCurrentUser().getUser();</span>
 <span class="fc" id="L291">        Game game = gameRepository.findById(gameId)</span>
 <span class="pc" id="L292">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
-<span class="pc bpc" id="L293" title="1 of 2 branches missed.">        if (game.isHidden()) {</span>
-<span class="nc" id="L294">            throw new GameHiddenException(gameId);</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">        if (game.isHidden()) {</span>
+<span class="fc" id="L294">            throw new GameHiddenException(gameId);</span>
         }
-<span class="pc bpc" id="L296" title="1 of 2 branches missed.">        if (!courseAccessService.isEligibleForGame(user, game)) {</span>
-<span class="nc" id="L297">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">        if (!courseAccessService.isEligibleForGame(user, game)) {</span>
+<span class="fc" id="L297">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
         }
-<span class="pc bpc" id="L299" title="1 of 2 branches missed.">        if (game.getConsentBriefingId() == null) {</span>
-<span class="nc" id="L300">            throw new EntityNotFoundException(&quot;Consent briefing for game&quot;, gameId);</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">        if (game.getConsentBriefingId() == null) {</span>
+<span class="fc" id="L300">            throw new EntityNotFoundException(&quot;Consent briefing for game&quot;, gameId);</span>
         }
 <span class="fc" id="L302">        return consentBriefingRepository.findById(game.getConsentBriefingId())</span>
 <span class="pc" id="L303">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;ConsentBriefing&quot;, game.getConsentBriefingId()));</span>
@@ -399,7 +399,7 @@ import java.util.stream.StreamSupport;
 <span class="fc" id="L399">            return;</span>
         }
 
-<span class="pc bpc" id="L402" title="1 of 2 branches missed.">        if (requestedBriefingId != null) {</span>
+<span class="fc bfc" id="L402" title="All 2 branches covered.">        if (requestedBriefingId != null) {</span>
 <span class="fc" id="L403">            consentBriefingService.lockForAttachment(</span>
 <span class="fc" id="L404">                    requestedBriefingId, getCurrentUser().getUser().getId(), isAdmin());</span>
         }
@@ -413,7 +413,7 @@ import java.util.stream.StreamSupport;
         }
 <span class="fc" id="L414">        game.setConsentBriefingId(requestedBriefingId);</span>
 
-<span class="pc bpc" id="L416" title="1 of 4 branches missed.">        if (requestedBriefingId != null &amp;&amp; game.getId() != 0) {</span>
+<span class="fc bfc" id="L416" title="All 4 branches covered.">        if (requestedBriefingId != null &amp;&amp; game.getId() != 0) {</span>
 <span class="fc" id="L417">            recordConsentBriefingAttachment(game, requestedBriefingId);</span>
         }
 <span class="fc" id="L419">    }</span>
@@ -526,10 +526,10 @@ import java.util.stream.StreamSupport;
 <span class="fc" id="L526">            farmerRepository.delete(game);</span>
 <span class="fc" id="L527">        }</span>
 
-<span class="pc bpc" id="L529" title="1 of 2 branches missed.">        for (GameConsentBriefing history : gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(id)) {</span>
-<span class="nc" id="L530">            history.setDetachedAt(Instant.now());</span>
-<span class="nc" id="L531">            gameConsentBriefingRepository.save(history);</span>
-<span class="nc" id="L532">        }</span>
+<span class="fc bfc" id="L529" title="All 2 branches covered.">        for (GameConsentBriefing history : gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(id)) {</span>
+<span class="fc" id="L530">            history.setDetachedAt(Instant.now());</span>
+<span class="fc" id="L531">            gameConsentBriefingRepository.save(history);</span>
+<span class="fc" id="L532">        }</span>
 <span class="fc" id="L533">        gameRepository.deleteById(id);</span>
 
 <span class="fc" id="L535">        String responseString = String.format(&quot;game with id %d deleted&quot;, id);</span>
