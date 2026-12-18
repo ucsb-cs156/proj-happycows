@@ -2,6 +2,7 @@ package edu.ucsb.cs156.happiercows.services;
 
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.ConsentElement;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import java.util.List;
@@ -45,5 +46,8 @@ public class ConsentBriefingServiceTests {
         content.setTitle("Title");
         assertTrue(service.lockForAttachment(1, 2, true).isLocked());
         verify(repository, times(1)).save(briefing);
+        briefing.setContent(null);
+        assertThrows(ResponseStatusException.class, () -> service.lockForAttachment(1, 1, false));
+        assertThrows(EntityNotFoundException.class, () -> service.lockForAttachment(99, 1, false));
     }
 }

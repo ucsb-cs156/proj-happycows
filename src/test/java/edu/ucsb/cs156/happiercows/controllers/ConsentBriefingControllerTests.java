@@ -12,6 +12,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -71,15 +72,18 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
         ConsentBriefing original = briefing(1, true);
         original.setBetaTestMode(false);
         original.setProtocolReference("reference");
+        original.getContent().setTitle("Original");
         when(repository.findById(7L)).thenReturn(Optional.of(original));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         mockMvc.perform(post("/api/consent-briefings").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Draft\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ownerId").value(1))
+                .andExpect(jsonPath("$.content.title").value("Draft"))
                 .andExpect(jsonPath("$.betaTestMode").value(true)).andExpect(jsonPath("$.locked").value(false));
         mockMvc.perform(post("/api/consent-briefings/7/clone").with(csrf()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(0))
                 .andExpect(jsonPath("$.ownerId").value(1)).andExpect(jsonPath("$.clonedFromId").value(7))
+                .andExpect(jsonPath("$.content.title").value("Original"))
                 .andExpect(jsonPath("$.betaTestMode").value(true)).andExpect(jsonPath("$.locked").value(false))
                 .andExpect(jsonPath("$.protocolReference").doesNotExist());
     }
@@ -121,9 +125,17 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"  \"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"protocol\"}"))
                 .andExpect(status().isBadRequest());
         var content = briefing.getContent();
+        briefing.setContent(null);
+        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"protocol\"}"))
+                .andExpect(status().isBadRequest());
+        briefing.setContent(content);
         content.setTitle("Study");
         List.of(content.getElement1(), content.getElement2(), content.getElement3(), content.getElement4(),
                 content.getElement5(), content.getElement6(), content.getElement7(), content.getElement8(),
@@ -145,8 +157,17 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
     @WithMockUser(roles = "INSTRUCTOR")
     void ownerCanDeleteAndMissingBriefingIsNotFound() throws Exception {
         when(repository.findForUpdate(7L)).thenReturn(Optional.of(briefing(1, false)));
-        mockMvc.perform(delete("/api/consent-briefings/7").with(csrf())).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/consent-briefings/7").with(csrf())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Consent briefing with id 7 deleted"));
         verify(repository).delete(any());
         mockMvc.perform(get("/api/consent-briefings/99")).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/consent-briefings/99").with(csrf())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void nullContentIsRejected() {
+        ConsentBriefingController controller = new ConsentBriefingController(repository);
+        assertThrows(ResponseStatusException.class, () -> controller.create(null));
+        assertThrows(ResponseStatusException.class, () -> controller.update(7, null));
     }
 }
