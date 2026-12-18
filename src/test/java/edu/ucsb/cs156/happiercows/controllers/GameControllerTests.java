@@ -372,8 +372,11 @@ public class GameControllerTests extends ControllerTestCase {
         when(courseAccessService.isEligibleForGame(any(User.class), eq(game))).thenReturn(true);
         when(consentBriefingRepository.findById(8L)).thenReturn(Optional.of(briefing));
 
-        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
-                .andExpect(status().isOk());
+        MvcResult response = mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertEquals(objectMapper.writeValueAsString(briefing),
+                response.getResponse().getContentAsString());
     }
 
     @WithMockUser(roles = {"USER"})
@@ -389,12 +392,20 @@ public class GameControllerTests extends ControllerTestCase {
     @Test
     public void instructorGameListContainsOnlyOwnedGames() throws Exception {
         List<Game> ownedGames = List.of(Game.builder().id(12L).ownerId(1L).build());
+        List<GamePlus> convertedGames = List.of(GamePlus.builder()
+                .game(Game.builder().id(12L).capacityPerUser(10).carryingCapacity(20).build())
+                .totalCows(2)
+                .totalUsers(1)
+                .build());
         when(gameRepository.findByOwnerId(1L)).thenReturn(ownedGames);
-        when(gamePlusBuilderService.convertToGamePlus(ownedGames)).thenReturn(List.of());
+        when(gamePlusBuilderService.convertToGamePlus(ownedGames)).thenReturn(convertedGames);
 
-        mockMvc.perform(get("/api/game/mine"))
-                .andExpect(status().isOk());
+        MvcResult response = mockMvc.perform(get("/api/game/mine"))
+                .andExpect(status().isOk())
+                .andReturn();
 
+        assertEquals(objectMapper.writeValueAsString(convertedGames),
+                response.getResponse().getContentAsString());
         verify(gameRepository).findByOwnerId(1L);
     }
 
