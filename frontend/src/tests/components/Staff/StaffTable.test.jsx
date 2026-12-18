@@ -197,6 +197,23 @@ describe("StaffTable tests", () => {
     });
   });
 
+  test("An instructor can edit and delete, from the course's own page", async () => {
+    axiosMock.onDelete("/api/staff/1").reply(200, { message: "deleted" });
+
+    renderTable(staffFixtures.threeStaff, currentUserFixtures.instructorUser);
+
+    fireEvent.click(screen.getByTestId(`${testId}-cell-row-0-col-Edit-button`));
+    expect(await screen.findByTestId("StaffForm-lastName")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByTestId(`${testId}-cell-row-0-col-Delete-button`),
+    );
+    fireEvent.click(await screen.findByTestId(`${testId}-Modal-Delete`));
+
+    await waitFor(() => expect(axiosMock.history.delete.length).toBe(1));
+    expect(axiosMock.history.delete[0].url).toBe("/api/staff/1");
+  });
+
   test("Delete button calls delete callback", async () => {
     axiosMock.onDelete("/api/staff/1").reply(200, {
       message: "Staff with id 1 deleted",

@@ -175,6 +175,32 @@ describe("CoursesTable tests", () => {
     expect(axiosMock.history.get).toHaveLength(0);
   });
 
+  test("An instructor can manage, edit and delete courses, but sees no owners", async () => {
+    renderTable(
+      coursesFixtures.threeCourses,
+      currentUserFixtures.instructorUser,
+    );
+
+    expect(
+      screen.getByTestId(`${testId}-cell-row-0-col-Manage-button`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId(`${testId}-cell-row-0-col-Edit-button`),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`${testId}-header-owner`),
+    ).not.toBeInTheDocument();
+    expect(axiosMock.history.get).toHaveLength(0);
+
+    fireEvent.click(
+      screen.getByTestId(`${testId}-cell-row-0-col-Delete-button`),
+    );
+    fireEvent.click(await screen.findByTestId(`${testId}-Modal-Delete`));
+
+    await waitFor(() => expect(mockMutate).toHaveBeenCalledTimes(1));
+    expect(mockMutate.mock.calls[0][0].row.values.id).toBe(1);
+  });
+
   test("The window to change the owner stays open when the table is drawn again", async () => {
     const admin = currentUserFixtures.adminUser;
     const { rerender } = renderTable(coursesFixtures.threeCourses, admin);
@@ -331,7 +357,7 @@ describe("CoursesTable tests", () => {
     expect(mockUseBackendMutation).toHaveBeenCalledWith(
       cellToAxiosParamsDelete,
       expect.objectContaining({ onSuccess: onDeleteSuccess }),
-      ["/api/course/all"],
+      ["/api/course/managed"],
     );
   });
 

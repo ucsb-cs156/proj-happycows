@@ -9,14 +9,15 @@ import { Button } from "react-bootstrap";
 export default function AdminCoursesIndexPage() {
   const { data: currentUser } = useCurrentUser();
 
+  // Every course for an admin, and their own courses for an instructor
   // Stryker disable  all
   const {
     data: courses,
     error: _error,
     status: _status,
   } = useBackend(
-    ["/api/course/all"],
-    { method: "GET", url: "/api/course/all" },
+    ["/api/course/managed"],
+    { method: "GET", url: "/api/course/managed" },
     [],
   );
   // Stryker restore  all

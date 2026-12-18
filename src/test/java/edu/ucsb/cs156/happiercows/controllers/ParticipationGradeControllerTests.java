@@ -3,9 +3,14 @@ package edu.ucsb.cs156.happiercows.controllers;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
+import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.models.ParticipationGrade;
 import edu.ucsb.cs156.happiercows.models.ParticipationGradeParams;
+import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
+import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
+import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.ParticipationGradeService;
 
 import org.junit.jupiter.api.Test;
@@ -13,14 +18,18 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = ParticipationGradeController.class)
+@Import(CourseAccessService.class)
 public class ParticipationGradeControllerTests extends ControllerTestCase {
 
     @Autowired
@@ -39,6 +49,16 @@ public class ParticipationGradeControllerTests extends ControllerTestCase {
 
     @MockBean
     ParticipationGradeService participationGradeService;
+
+    // for CourseAccessService, which decides who may manage a course
+    @MockBean
+    CourseRepository courseRepository;
+
+    @MockBean
+    StudentRepository studentRepository;
+
+    @MockBean
+    StaffRepository staffRepository;
 
     private final ParticipationGrade grade1 = ParticipationGrade.builder()
             .studentId(10L)
@@ -69,7 +89,11 @@ public class ParticipationGradeControllerTests extends ControllerTestCase {
             .build();
 
     private String queryString() {
-        return "courseId=1&startDate=2026-01-01&endDate=2026-01-10"
+        return queryString(1L);
+    }
+
+    private String queryString(long courseId) {
+        return "courseId=" + courseId + "&startDate=2026-01-01&endDate=2026-01-10"
                 + "&criterion1Weight=40&criterion2Weight=40&criterion2MinDays=5&criterion2PartialCredit=true"
                 + "&criterion3Weight=20&totalPoints=100";
     }
@@ -149,5 +173,74 @@ public class ParticipationGradeControllerTests extends ControllerTestCase {
                 "perm,lastName,firstMiddleName,interactedAtLeastOnce,daysInteracted,ownedAndCheckedInOnACow,"
                         + "criterion1PointsEarned,criterion2PointsEarned,criterion3PointsEarned,totalPointsEarned\r\n";
         assertEquals(expected, response.getResponse().getContentAsString());
+    }
+
+    // Instructors (issue #437). The mock user has id 1, so they own course 1.
+
+    private void setUpCourses() {
+        when(courseRepository.findById(1L))
+                .thenReturn(Optional.of(Course.builder().id(1L).ownerId(1L).build()));
+        when(courseRepository.findById(2L))
+                .thenReturn(Optional.of(Course.builder().id(2L).ownerId(2L).build()));
+    }
+
+    @WithMockUser(roles = { "USER" })
+    @Test
+    public void regular_user_cannot_compute_grades() throws Exception {
+        mockMvc.perform(get("/api/participationgrade/compute?" + queryString()))
+                .andExpect(status().isForbidden());
+        verify(participationGradeService, never()).computeGrades(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_compute_grades_for_their_own_course() throws Exception {
+        setUpCourses();
+        when(participationGradeService.computeGrades(any(ParticipationGradeParams.class)))
+                .thenReturn(List.of(grade1));
+
+        mockMvc.perform(get("/api/participationgrade/compute?" + queryString(1L)))
+                .andExpect(status().isOk());
+
+        verify(participationGradeService, times(1)).computeGrades(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_compute_grades_for_someone_elses_course() throws Exception {
+        setUpCourses();
+
+        MvcResult response = mockMvc.perform(get("/api/participationgrade/compute?" + queryString(2L)))
+                .andExpect(status().isForbidden()).andReturn();
+
+        Map<String, Object> json = responseToJson(response);
+        assertEquals("You cannot manage the course with id 2", json.get("message"));
+        verify(participationGradeService, never()).computeGrades(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_download_grades_for_their_own_course() throws Exception {
+        setUpCourses();
+        when(participationGradeService.computeGrades(any(ParticipationGradeParams.class)))
+                .thenReturn(List.of(grade1));
+
+        mockMvc.perform(get("/api/participationgrade/download?" + queryString(1L)))
+                .andExpect(status().isOk());
+
+        verify(participationGradeService, times(1)).computeGrades(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_download_grades_for_someone_elses_course() throws Exception {
+        setUpCourses();
+
+        MvcResult response = mockMvc.perform(get("/api/participationgrade/download?" + queryString(2L)))
+                .andExpect(status().isForbidden()).andReturn();
+
+        Map<String, Object> json = responseToJson(response);
+        assertEquals("You cannot manage the course with id 2", json.get("message"));
+        verify(participationGradeService, never()).computeGrades(any());
     }
 }

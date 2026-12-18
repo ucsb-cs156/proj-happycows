@@ -89,6 +89,19 @@ export default function AppNavbar({
                   </NavDropdown.Item>
                 </NavDropdown>
               )}
+              {/* An admin already has all of these in the Admin menu */}
+              {hasRole(currentUser, "ROLE_INSTRUCTOR") &&
+                !hasRole(currentUser, "ROLE_ADMIN") && (
+                  <NavDropdown
+                    title="Instructor"
+                    id="appnavbar-instructor-dropdown"
+                    data-testid="appnavbar-instructor-dropdown"
+                  >
+                    <NavDropdown.Item href="/admin/listcourses">
+                      Courses
+                    </NavDropdown.Item>
+                  </NavDropdown>
+                )}
             </Nav>
 
             <Nav className="ml-auto">

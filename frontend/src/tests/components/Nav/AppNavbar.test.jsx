@@ -24,6 +24,57 @@ describe("AppNavbar tests", () => {
     expect(
       await screen.findByText("Welcome, pconrad.cis@gmail.com"),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("appnavbar-instructor-dropdown"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("an instructor has an Instructor menu with their Courses", async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AppNavbar currentUser={currentUserFixtures.instructorUser} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("appnavbar-instructor-dropdown"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("appnavbar-admin-dropdown"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Instructor"));
+    expect(await screen.findByText("Courses")).toHaveAttribute(
+      "href",
+      "/admin/listcourses",
+    );
+  });
+
+  test("an admin who is also an instructor has only the Admin menu", async () => {
+    const admin = currentUserFixtures.adminUser;
+    const adminAndInstructor = {
+      ...admin,
+      root: {
+        ...admin.root,
+        rolesList: [...admin.root.rolesList, "ROLE_INSTRUCTOR"],
+      },
+    };
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AppNavbar currentUser={adminAndInstructor} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("appnavbar-admin-dropdown"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("appnavbar-instructor-dropdown"),
+    ).not.toBeInTheDocument();
   });
 
   test("renders correctly for admin user", async () => {

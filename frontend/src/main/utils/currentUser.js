@@ -50,3 +50,12 @@ export function hasRole(currentUser, role) {
     currentUser.root.rolesList.includes(role)
   );
 }
+
+// Admins can manage every course, and instructors the courses they own. This
+// only decides what the page offers: the backend checks which courses (#437).
+export function canManageCourses(currentUser) {
+  return (
+    hasRole(currentUser, "ROLE_ADMIN") ||
+    hasRole(currentUser, "ROLE_INSTRUCTOR")
+  );
+}

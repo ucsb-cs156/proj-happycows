@@ -8,7 +8,7 @@ import {
   cellToAxiosParamsDelete,
   onDeleteSuccess,
 } from "main/utils/staffUtils";
-import { hasRole } from "main/utils/currentUser";
+import { canManageCourses } from "main/utils/currentUser";
 import { toast } from "react-toastify";
 
 export default function StaffTable({
@@ -85,14 +85,15 @@ export default function StaffTable({
     },
   ];
 
-  const columnsIfAdmin = [
+  const columnsIfCanManage = [
     ...columns,
     ButtonColumn("Edit", "primary", editCallback, testid),
     ButtonColumn("Delete", "danger", deleteCallback, testid),
   ];
 
-  const columnsToDisplay = hasRole(currentUser, "ROLE_ADMIN")
-    ? columnsIfAdmin
+  // The backend checks that an instructor owns this course (#437)
+  const columnsToDisplay = canManageCourses(currentUser)
+    ? columnsIfCanManage
     : columns;
 
   const editModal = (
@@ -154,8 +155,8 @@ export default function StaffTable({
         testid={testid}
         centered={false}
       />
-      {hasRole(currentUser, "ROLE_ADMIN") && editModal}
-      {hasRole(currentUser, "ROLE_ADMIN") && staffModal}
+      {canManageCourses(currentUser) && editModal}
+      {canManageCourses(currentUser) && staffModal}
     </>
   );
 }

@@ -1,9 +1,14 @@
 package edu.ucsb.cs156.happiercows.services;
 
+import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.Staff;
 import edu.ucsb.cs156.happiercows.entities.Student;
 import edu.ucsb.cs156.happiercows.entities.User;
+import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.models.CurrentUser;
+import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
 import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
 import edu.ucsb.cs156.happiercows.utilities.CanonicalFormConverter;
@@ -12,12 +17,21 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 /**
- * Determines whether a user has access to a course-linked Game, based on
- * whether their email appears on the roster (as a Student or Staff member)
- * of the course the Game is linked to. See issue #251.
+ * Who may do what with a course.
+ *
+ * <ul>
+ * <li>Who may play in a course-linked Game: anyone whose email appears on
+ * the roster (as a Student or Staff member) of the course the Game is
+ * linked to. See issue #251.</li>
+ * <li>Who may manage a course: admins, and the instructor who owns it. See
+ * {@link #canManageCourse} and issue #437.</li>
+ * </ul>
  */
 @Service
 public class CourseAccessService {
@@ -27,6 +41,82 @@ public class CourseAccessService {
 
     @Autowired
     private StaffRepository staffRepository;
+
+    @Autowired
+    private CourseRepository courseRepository;
+
+    /**
+     * Whether this user may manage this course: change or delete it, and
+     * manage its students, staff and participation grades. This is the only
+     * place that rule is written down.
+     *
+     * <p>Admins may manage every course. An instructor may manage only the
+     * courses that they own, so a course with no owner is for admins only.
+     *
+     * <p>Roles are read from the request's granted authorities, the same ones
+     * {@code @PreAuthorize} checks. RoleUserInterceptor sets them from the
+     * database on every request, so a role that was taken away no longer
+     * counts.
+     */
+    public boolean canManageCourse(CurrentUser currentUser, Course course) {
+        if (hasRole(currentUser, "ROLE_ADMIN")) {
+            return true;
+        }
+        return hasRole(currentUser, "ROLE_INSTRUCTOR")
+                && Objects.equals(course.getOwnerId(), currentUser.getUser().getId());
+    }
+
+    /**
+     * Returns the course with this id, if the current user may manage it.
+     *
+     * @throws EntityNotFoundException if there is no such course
+     * @throws CourseManagementDeniedException if the user may not manage it
+     */
+    public Course findCourseToManage(CurrentUser currentUser, Long courseId) {
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new EntityNotFoundException(Course.class, courseId));
+        if (!canManageCourse(currentUser, course)) {
+            throw new CourseManagementDeniedException(courseId);
+        }
+        return course;
+    }
+
+    /**
+     * Refuses the request unless the current user may manage the course with
+     * this id. For the endpoints about one course's students, staff and
+     * grades, which take a course id but do not need the course itself.
+     *
+     * <p>Admins are let through without looking the course up, so they can
+     * still manage students and staff who are in no course (a null id), as
+     * they could before instructors existed.
+     *
+     * @throws EntityNotFoundException if there is no such course
+     * @throws CourseManagementDeniedException if the user may not manage it
+     */
+    public void checkCanManageCourse(CurrentUser currentUser, Long courseId) {
+        if (hasRole(currentUser, "ROLE_ADMIN")) {
+            return;
+        }
+        if (courseId == null) {
+            throw new CourseManagementDeniedException(null);
+        }
+        findCourseToManage(currentUser, courseId);
+    }
+
+    /**
+     * The courses this user may manage: every course for an admin, and their
+     * own courses for an instructor.
+     */
+    public List<Course> getCoursesUserCanManage(CurrentUser currentUser) {
+        return StreamSupport.stream(courseRepository.findAll().spliterator(), false)
+                .filter(course -> canManageCourse(currentUser, course))
+                .collect(Collectors.toList());
+    }
+
+    private static boolean hasRole(CurrentUser currentUser, String role) {
+        return currentUser.getRoles().stream()
+                .anyMatch(authority -> role.equals(authority.getAuthority()));
+    }
 
     /**
      * A user is eligible for a course-linked game if they are an admin, or

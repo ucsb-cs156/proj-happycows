@@ -9,6 +9,7 @@ import edu.ucsb.cs156.happiercows.models.StudentDTO;
 import edu.ucsb.cs156.happiercows.models.StudentWithLastLogin;
 import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.utilities.CanonicalFormConverter;
 import edu.ucsb.cs156.happiercows.utilities.PacificTimeUtils;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,6 +45,10 @@ public class StudentController extends ApiController {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private CourseAccessService courseAccessService;
+
+    // The rosters of every course, so for admins only
     @Operation(summary = "List all roster students")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @GetMapping("/all")
@@ -52,10 +57,11 @@ public class StudentController extends ApiController {
     }
 
     @Operation(summary = "List the roster students for a single course, including each student's last login (null if the student has never logged in)")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/course/{courseId}")
     public Iterable<StudentWithLastLogin> studentsForCourse(
             @Parameter(name = "courseId") @PathVariable Long courseId) {
+        courseAccessService.checkCanManageCourse(getCurrentUser(), courseId);
         List<StudentWithLastLogin> result = new ArrayList<>();
         for (Student student : studentRepository.findByCourseId(courseId)) {
             Optional<User> user = userRepository.findByEmail(student.getEmail());
@@ -77,29 +83,30 @@ public class StudentController extends ApiController {
     }
 
     @Operation(summary = "Get a roster student by id")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/{id}")
     public Student getStudentById(
             @Parameter(name = "id") @PathVariable Long id) {
-        return studentRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Student.class, id));
+        return findStudentToManage(id);
     }
 
     @Operation(summary = "Add a roster student to a course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping("")
     public Student postStudent(
             @Parameter(name = "student") @RequestBody StudentDTO studentDTO) {
+        courseAccessService.checkCanManageCourse(getCurrentUser(), studentDTO.getCourseId());
         return studentRepository.save(studentDTO.toStudent());
     }
 
     @Operation(summary = "Update a single roster student")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PutMapping("/{id}")
     public Student updateStudent(
             @Parameter(name = "id") @PathVariable Long id, @RequestBody StudentDTO studentDTO) {
-        Student student = studentRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Student.class, id));
+        Student student = findStudentToManage(id);
+        // and the course they would be moved to
+        courseAccessService.checkCanManageCourse(getCurrentUser(), studentDTO.getCourseId());
 
         student.setLastName(studentDTO.getLastName());
         student.setFirstMiddleName(studentDTO.getFirstMiddleName());
@@ -113,12 +120,11 @@ public class StudentController extends ApiController {
     }
 
     @Operation(summary = "Remove a roster student from a course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("/{id}")
     public Object deleteStudent(
             @Parameter(name = "id") @PathVariable Long id) {
-        Student student = studentRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Student.class, id));
+        Student student = findStudentToManage(id);
 
         studentRepository.delete(student);
         return genericMessage("Student with id %s deleted".formatted(id));
@@ -136,11 +142,12 @@ public class StudentController extends ApiController {
      *         were skipped as already-on-roster
      */
     @Operation(summary = "Upload a CSV file of roster students for a course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping(value = "/upload/csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public CsvUploadResult uploadStudentsCsv(
             @Parameter(name = "courseId") @RequestParam Long courseId,
             @Parameter(name = "file") @RequestParam("file") MultipartFile file) throws IOException {
+        courseAccessService.checkCanManageCourse(getCurrentUser(), courseId);
 
         List<CSVRecord> records;
         try (CSVParser parser = CSVFormat.DEFAULT.parse(
@@ -189,5 +196,16 @@ public class StudentController extends ApiController {
                 .created(created)
                 .skippedEmails(skippedEmails)
                 .build();
+    }
+
+    /**
+     * Returns the student with this id, if the current user may manage the
+     * course that the student is in.
+     */
+    private Student findStudentToManage(Long id) {
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(Student.class, id));
+        courseAccessService.checkCanManageCourse(getCurrentUser(), student.getCourseId());
+        return student;
     }
 }
