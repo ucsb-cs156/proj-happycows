@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 @Embeddable
 public class ConsentElement {
-    @Column(columnDefinition = "TEXT")
+    @Column(length = 1048576)
     private String text;
     private boolean notApplicable;
 

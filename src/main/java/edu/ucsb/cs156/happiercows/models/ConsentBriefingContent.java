@@ -14,39 +14,39 @@ public class ConsentBriefingContent {
     private String title;
 
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element1_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element1_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element1_not_applicable"))})
     private ConsentElement element1 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element2_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element2_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element2_not_applicable"))})
     private ConsentElement element2 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element3_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element3_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element3_not_applicable"))})
     private ConsentElement element3 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element4_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element4_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element4_not_applicable"))})
     private ConsentElement element4 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element5_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element5_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element5_not_applicable"))})
     private ConsentElement element5 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element6_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element6_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element6_not_applicable"))})
     private ConsentElement element6 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element7_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element7_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element7_not_applicable"))})
     private ConsentElement element7 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element8_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element8_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element8_not_applicable"))})
     private ConsentElement element8 = new ConsentElement();
     @Embedded
-    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element9_text", columnDefinition = "TEXT")),
+    @AttributeOverrides({@AttributeOverride(name = "text", column = @Column(name = "element9_text", length = 1048576)),
             @AttributeOverride(name = "notApplicable", column = @Column(name = "element9_not_applicable"))})
     private ConsentElement element9 = new ConsentElement();
 

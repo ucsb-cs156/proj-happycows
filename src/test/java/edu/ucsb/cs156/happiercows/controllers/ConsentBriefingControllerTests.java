@@ -3,6 +3,7 @@ package edu.ucsb.cs156.happiercows.controllers;
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class ConsentBriefingControllerTests extends ControllerTestCase {
     @MockBean
     ConsentBriefingRepository repository;
+    @MockBean
+    UserRepository userRepository;
 
     private ConsentBriefing briefing(long owner, boolean locked) {
         ConsentBriefing briefing = new ConsentBriefing();
@@ -117,6 +120,14 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
         mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"  \"}"))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"protocol\"}"))
+                .andExpect(status().isBadRequest());
+        var content = briefing.getContent();
+        content.setTitle("Study");
+        List.of(content.getElement1(), content.getElement2(), content.getElement3(), content.getElement4(),
+                content.getElement5(), content.getElement6(), content.getElement7(), content.getElement8(),
+                content.getElement9()).forEach(element -> element.setText("text"));
         mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"  protocol  \"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.betaTestMode").value(false))

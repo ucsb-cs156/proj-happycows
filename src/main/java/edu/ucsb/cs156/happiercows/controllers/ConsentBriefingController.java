@@ -45,6 +45,12 @@ public class ConsentBriefingController extends ApiController {
         }
     }
 
+    private void requireContent(ConsentBriefingContent content) {
+        if (content == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Briefing content is required");
+        }
+    }
+
     @GetMapping
     public Iterable<ConsentBriefing> list() {
         return isAdmin() ? repository.findAll() : repository.findByOwnerId(getCurrentUser().getUser().getId());
@@ -58,6 +64,7 @@ public class ConsentBriefingController extends ApiController {
 
     @PostMapping
     public ConsentBriefing create(@RequestBody ConsentBriefingContent content) {
+        requireContent(content);
         ConsentBriefing briefing = new ConsentBriefing();
         briefing.setOwnerId(getCurrentUser().getUser().getId());
         briefing.setContent(content);
@@ -67,6 +74,7 @@ public class ConsentBriefingController extends ApiController {
     @PutMapping("/{id}")
     @Transactional
     public ConsentBriefing update(@PathVariable long id, @RequestBody ConsentBriefingContent content) {
+        requireContent(content);
         ConsentBriefing briefing = forUpdate(id);
         requireUnlocked(briefing);
         briefing.setContent(content);
@@ -94,6 +102,9 @@ public class ConsentBriefingController extends ApiController {
         String reference = request.get("protocolReference");
         if (reference == null || reference.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Protocol or exemption reference is required");
+        }
+        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Briefing is incomplete");
         }
         briefing.setProtocolReference(reference.trim());
         briefing.setBetaTestMode(false);
