@@ -5,6 +5,8 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.eq;
 
 import static org.mockito.ArgumentMatchers.any;
 
@@ -58,6 +60,9 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.services.ProfanityFilterService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -78,6 +83,12 @@ public class ChatMessageControllerTests extends ControllerTestCase {
 
     @MockBean
     BannedWordRepository bannedWordRepository;
+
+    @MockBean
+    GameRepository gameRepository;
+
+    @MockBean
+    GameAccessService gameAccessService;
 
     @Autowired
     ObjectMapper mapper;
@@ -872,5 +883,78 @@ when(farmerRepository.findByGameIdAndUserId(gameId, userId)).thenReturn(Optional
 
         // assert
         verify(chatMessageRepository, atLeastOnce()).findById(messageId);
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void ownerCanManageAndUseChatWithoutJoiningGame() throws Exception {
+        Game game = Game.builder().id(42L).showChat(false).build();
+        ChatMessage message = ChatMessage.builder().id(7L).gameId(42L).userId(2L).build();
+        PageRequest page = PageRequest.of(0, 10, Sort.by("timestamp").descending());
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameAccessService.canManageGame(any(), eq(game))).thenReturn(true);
+        when(chatMessageRepository.findById(Long.valueOf(7L))).thenReturn(Optional.of(message));
+        when(chatMessageRepository.findByGameId(42L, page)).thenReturn(Page.empty());
+        when(chatMessageRepository.findAllByGameId(42L, page)).thenReturn(Page.empty());
+        when(chatMessageRepository.findByGameIdAndHidden(42L, page)).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/chat/get?gameId=42&page=0&size=10")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/chat/post?gameId=42&content=hello").with(csrf())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/chat/admin/get?gameId=42&page=0&size=10")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/chat/admin/hidden?gameId=42&page=0&size=10")).andExpect(status().isOk());
+        mockMvc.perform(put("/api/chat/hide?chatMessageId=7").with(csrf())).andExpect(status().isOk());
+        verify(gameAccessService, times(2)).checkCanManageGame(any(), eq(42L));
+        assertEquals(true, message.isHidden());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void userWithoutInstructorRoleCannotManageChat() throws Exception {
+        Game game = Game.builder().id(42L).showChat(false).build();
+        PageRequest page = PageRequest.of(0, 10, Sort.by("timestamp").descending());
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameAccessService.canManageGame(any(), eq(game))).thenReturn(true);
+        when(chatMessageRepository.findByGameId(42L, page)).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/chat/get?gameId=42&page=0&size=10")).andExpect(status().isForbidden());
+
+        verify(gameRepository, never()).findById(42L);
+        verify(gameAccessService, never()).canManageGame(any(), any());
+        verify(chatMessageRepository, never()).findByGameId(42L, page);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void nonOwnerHasOnlyPlayerChatRights() throws Exception {
+        Game game = Game.builder().id(42L).showChat(true).build();
+        ChatMessage otherMessage = ChatMessage.builder().id(7L).gameId(42L).userId(2L).build();
+        ChatMessage ownMessage = ChatMessage.builder().id(8L).gameId(42L).userId(1L).build();
+        PageRequest page = PageRequest.of(0, 10, Sort.by("timestamp").descending());
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(chatMessageRepository.findById(Long.valueOf(7L))).thenReturn(Optional.of(otherMessage));
+        when(chatMessageRepository.findById(Long.valueOf(8L))).thenReturn(Optional.of(ownMessage));
+        when(chatMessageRepository.findByGameId(42L, page)).thenReturn(Page.empty());
+        doThrow(new GameManagementDeniedException(42L)).when(gameAccessService).checkCanManageGame(any(), eq(42L));
+
+        mockMvc.perform(get("/api/chat/admin/get?gameId=42&page=0&size=10")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/chat/admin/hidden?gameId=42&page=0&size=10")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/chat/get?gameId=42&page=0&size=10")).andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/chat/hide?chatMessageId=7").with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/chat/hide?chatMessageId=8").with(csrf())).andExpect(status().isForbidden());
+        verify(chatMessageRepository, never()).save(any());
+
+        when(farmerRepository.findByGameIdAndUserId(42L, 1L))
+            .thenReturn(Optional.of(Farmer.builder().game(game).build()));
+        mockMvc.perform(get("/api/chat/get?gameId=42&page=0&size=10")).andExpect(status().isOk());
+        mockMvc.perform(put("/api/chat/hide?chatMessageId=8").with(csrf())).andExpect(status().isOk());
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void adminCanHideWithoutFarmerRecord() throws Exception {
+        ChatMessage message = ChatMessage.builder().id(7L).gameId(42L).userId(2L).build();
+        when(chatMessageRepository.findById(Long.valueOf(7L))).thenReturn(Optional.of(message));
+        mockMvc.perform(put("/api/chat/hide?chatMessageId=7").with(csrf())).andExpect(status().isOk());
+        verify(chatMessageRepository).save(message);
     }
 }

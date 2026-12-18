@@ -7,6 +7,7 @@ import edu.ucsb.cs156.happiercows.errors.NotEnoughMoneyException;
 import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
 import edu.ucsb.cs156.happiercows.errors.CourseAccessDeniedException;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
+import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -48,7 +49,7 @@ public abstract class ApiController {
     );
   }
 
-  @ExceptionHandler({ NotEnrolledInCourseAssociatedWithGameException.class, CourseManagementDeniedException.class })
+  @ExceptionHandler({ NotEnrolledInCourseAssociatedWithGameException.class, CourseManagementDeniedException.class, GameManagementDeniedException.class })
   @ResponseStatus(HttpStatus.FORBIDDEN)
   public Object handleForbidden(Throwable e) {
     return Map.of(

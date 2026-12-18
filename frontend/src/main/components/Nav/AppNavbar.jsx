@@ -100,6 +100,12 @@ export default function AppNavbar({
                     id="appnavbar-instructor-dropdown"
                     data-testid="appnavbar-instructor-dropdown"
                   >
+                    <NavDropdown.Item href="/admin/creategame">
+                      Create Game
+                    </NavDropdown.Item>
+                    <NavDropdown.Item href="/admin/listgamev2">
+                      List Games
+                    </NavDropdown.Item>
                     <NavDropdown.Item href="/admin/listcourses">
                       Courses
                     </NavDropdown.Item>

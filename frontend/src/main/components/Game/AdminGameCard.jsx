@@ -19,7 +19,11 @@ export default function AdminGameCard({ commonItem, currentUser }) {
       params: { id: commonItem.game.id },
     }),
     { onSuccess: onDeleteSuccess },
-    ["/api/game/allplus"],
+    [
+      hasRole(currentUser, "ROLE_ADMIN")
+        ? "/api/game/allplus"
+        : "/api/game/managedplus",
+    ],
   );
 
   const handleEdit = () => {
@@ -68,7 +72,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
     </Modal>
   );
 
-  if (!hasRole(currentUser, "ROLE_ADMIN")) {
+  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  if (!isAdmin && !hasRole(currentUser, "ROLE_INSTRUCTOR")) {
     return null;
   }
 
@@ -206,14 +211,16 @@ export default function AdminGameCard({ commonItem, currentUser }) {
               </div>
               <div>{commonItem.effectiveCapacity || 0}</div>
             </Col>
-            <Col xs={12} sm={6} md={3} className="mb-3">
-              <div>
-                <strong>Owner:</strong>
-              </div>
-              <div>
-                <Owner kind="game" id={game.id} name={game.name} />
-              </div>
-            </Col>
+            {isAdmin && (
+              <Col xs={12} sm={6} md={3} className="mb-3">
+                <div>
+                  <strong>Owner:</strong>
+                </div>
+                <div>
+                  <Owner kind="game" id={game.id} name={game.name} />
+                </div>
+              </Col>
+            )}
           </Row>
           <hr />
           <div className="d-flex flex-wrap gap-2">
@@ -233,14 +240,16 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             >
               Delete
             </Button>
-            <Button
-              variant="success"
-              size="sm"
-              href={`/api/gamestats/download?gameId=${game.id}`}
-              data-testid={`AdminGameCard-StatsCSV-${game.id}`}
-            >
-              Stats CSV
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="success"
+                size="sm"
+                href={`/api/gamestats/download?gameId=${game.id}`}
+                data-testid={`AdminGameCard-StatsCSV-${game.id}`}
+              >
+                Stats CSV
+              </Button>
+            )}
             <Button
               variant="info"
               size="sm"

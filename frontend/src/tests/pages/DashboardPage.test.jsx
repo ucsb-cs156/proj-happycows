@@ -16,6 +16,7 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
+import { toast } from "react-toastify";
 
 const mockNavigate = vi.fn();
 vi.mock("react-router", async () => {
@@ -38,9 +39,11 @@ const createTestQueryClient = () =>
     },
   });
 
-function renderWithRoute(initialEntry, routePath = "/dashboard/:gameId") {
-  const queryClient = createTestQueryClient();
-
+function renderWithRoute(
+  initialEntry,
+  routePath = "/dashboard/:gameId",
+  queryClient = createTestQueryClient(),
+) {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
@@ -91,6 +94,91 @@ beforeEach(() => {
   axiosMock.onPut("/api/game/dashboardSettings").reply(200, {
     ...baseGamePlus.game,
   });
+});
+
+describe("DashboardPage as instructor", () => {
+  beforeEach(() => {
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock.onGet("/api/game/plus").reply(200, baseGamePlus);
+  });
+
+  test("shows management controls for an owned game", async () => {
+    axiosMock.onGet("/api/game/managedplus").reply(200, [baseGamePlus]);
+    const queryClient = createTestQueryClient();
+    renderWithRoute("/dashboard/7", "/dashboard/:gameId", queryClient);
+    expect(
+      await screen.findByTestId("DashboardPage-admin-controls"),
+    ).toBeInTheDocument();
+    expect(queryClient.getQueryData(["/api/game/managedplus"])).toEqual([
+      baseGamePlus,
+    ]);
+  });
+
+  test("does not show management controls for another game", async () => {
+    const otherGame = {
+      ...baseGamePlus,
+      game: { ...baseGamePlus.game, id: 8 },
+    };
+    axiosMock.onGet("/api/game/managedplus").reply(200, [otherGame]);
+    const queryClient = createTestQueryClient();
+    renderWithRoute("/dashboard/7", "/dashboard/:gameId", queryClient);
+    await screen.findByRole("heading", { name: /test game 7/i });
+    await waitFor(() =>
+      expect(queryClient.getQueryData(["/api/game/managedplus"])).toEqual([
+        otherGame,
+      ]),
+    );
+    expect(
+      screen.queryByTestId("DashboardPage-admin-controls"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("reports the GET request when managed games cannot be loaded", async () => {
+    axiosMock.onGet("/api/game/managedplus").reply(500, {});
+    const toastError = vi.spyOn(toast, "error").mockImplementation(() => {});
+    try {
+      renderWithRoute("/dashboard/7");
+      await waitFor(() =>
+        expect(toastError).toHaveBeenCalledWith(
+          "Error communicating with backend via GET on /api/game/managedplus",
+        ),
+      );
+    } finally {
+      toastError.mockRestore();
+    }
+  });
+});
+
+test.each([
+  ["ordinary users", apiCurrentUserFixtures.userOnly],
+  ["site admins", apiCurrentUserFixtures.adminUser],
+  [
+    "site admins who are also instructors",
+    {
+      ...apiCurrentUserFixtures.adminUser,
+      roles: [
+        ...apiCurrentUserFixtures.adminUser.roles,
+        { authority: "ROLE_INSTRUCTOR" },
+      ],
+    },
+  ],
+])("does not fetch managed games for %s", async (_label, user) => {
+  axiosMock.onGet("/api/currentUser").reply(200, user);
+  axiosMock.onGet("/api/game/plus").reply(200, baseGamePlus);
+  axiosMock.onGet("/api/game/managedplus").reply(200, [baseGamePlus]);
+  const queryClient = createTestQueryClient();
+  renderWithRoute("/dashboard/7", "/dashboard/:gameId", queryClient);
+  await screen.findByRole("heading", { name: /test game 7/i });
+  await waitFor(() =>
+    expect(queryClient.getQueryData("/api/currentUser")?.root?.roles).toEqual(
+      user.roles,
+    ),
+  );
+  expect(
+    axiosMock.history.get.filter((r) => r.url === "/api/game/managedplus"),
+  ).toHaveLength(0);
 });
 
 describe("DashboardPage as admin", () => {

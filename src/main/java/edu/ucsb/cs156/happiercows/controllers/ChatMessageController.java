@@ -24,7 +24,9 @@ import edu.ucsb.cs156.happiercows.models.CensorResult;
 import edu.ucsb.cs156.happiercows.models.ChatMessagePostResponse;
 import edu.ucsb.cs156.happiercows.models.ChatMessageWithUsername;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.services.ProfanityFilterService;
 
 import org.springframework.security.core.Authentication;
@@ -35,6 +37,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -51,6 +54,12 @@ public class ChatMessageController extends ApiController{
     private FarmerRepository farmerRepository;
 
     @Autowired
+    private GameRepository gameRepository;
+
+    @Autowired
+    private GameAccessService gameAccessService;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -63,15 +72,14 @@ public class ChatMessageController extends ApiController{
     static final Duration BANNED_WORD_COOLDOWN = Duration.ofMinutes(5);
 
     @Operation(summary = "Get all chat messages", description = "Get all chat messages associated with a specific game.")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @GetMapping("/get")
     public ResponseEntity<Object> getChatMessages(@Parameter(description = "The id of the common") @RequestParam Long gameId,
                                             @Parameter(name="page") @RequestParam int page,
                                             @Parameter(name="size") @RequestParam int size) {
         
-        // Make sure the user is part of the game and showChat is true, or user is an admin
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))){
+        // Managers may use chat even when they are not players or chat is disabled.
+        if (!canManageGame(gameId)){
             log.info("User is not an admin");
             User user = getCurrentUser().getUser();
             Long userId = user.getId();
@@ -92,26 +100,28 @@ public class ChatMessageController extends ApiController{
         return ResponseEntity.ok(withUsernames(gameId, messages));
     }
 
-    @Operation(summary = "Get all chat messages (Admins)", description = "Get all chat messages associated with a specific game, even the hidden ones. Used only by admins")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Get all chat messages (Managers)", description = "Get all chat messages associated with a specific game, even the hidden ones.")
+    @PreAuthorize("hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @GetMapping("/admin/get")
     public ResponseEntity<Object> getAllChatMessages(@Parameter(description = "The id of the common") @RequestParam Long gameId,
                                                     @Parameter(name="page") @RequestParam int page,
                                                     @Parameter(name="size") @RequestParam int size) {
         
+        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
         // Return the list of chat messages
         Page<ChatMessage> messages = chatMessageRepository.findAllByGameId(gameId, PageRequest.of(page, size, Sort.by("timestamp").descending()));
         return ResponseEntity.ok(withUsernames(gameId, messages));
     }
 
     
-    @Operation(summary = "Get hidden chat messages", description = "Get all hidden chat messages associated with a specific game. Used only by admins")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Get hidden chat messages", description = "Get all hidden chat messages associated with a specific game.")
+    @PreAuthorize("hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @GetMapping("/admin/hidden")
     public ResponseEntity<Object> getHiddenChatMessages(@Parameter(description = "The id of the common") @RequestParam Long gameId,
                                                     @Parameter(name="page") @RequestParam int page,
                                                     @Parameter(name="size") @RequestParam int size) {
         
+        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
         // Return the list of hidden chat messages
         Page<ChatMessage> messages = chatMessageRepository.findByGameIdAndHidden(gameId, PageRequest.of(page, size, Sort.by("timestamp").descending()));
         return ResponseEntity.ok(withUsernames(gameId, messages));
@@ -119,7 +129,7 @@ public class ChatMessageController extends ApiController{
     
     
     @Operation(summary = "Create a chat message", description = "Create a chat message associated with a specific game")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @PostMapping("/post")
     public ResponseEntity<Object> createChatMessage(@Parameter(description = "The id of the common") @RequestParam Long gameId,
                                                     @Parameter(description = "The message to be sent") @RequestParam String content) {
@@ -136,9 +146,8 @@ public class ChatMessageController extends ApiController{
                 .body(genericMessage("You are on a chat cooldown for %d more seconds".formatted(secondsLeft)));
         }
 
-        // Make sure the user is part of the game and showChat is true, or user is an admin
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))){
+        // Managers may use chat even when they are not players or chat is disabled.
+        if (!canManageGame(gameId)){
             log.info("User is not an admin");
             Optional<Farmer> farmerLookup = farmerRepository.findByGameIdAndUserId(gameId, userId);
 
@@ -187,7 +196,7 @@ public class ChatMessageController extends ApiController{
     }
 
     @Operation(summary = "Delete a chat message", description = "Delete a chat message associated with a specific game")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @PutMapping("/hide")
     public ResponseEntity<Object> hideChatMessage(@Parameter(description = "The id of the chat message") @RequestParam Long chatMessageId) {
 
@@ -201,22 +210,12 @@ public class ChatMessageController extends ApiController{
         User user = getCurrentUser().getUser();
         Long userId = user.getId();
 
-        // Check if the user is the author of the message
-        if (chatMessage.getUserId() != userId) {
-            // Check if the user is an admin
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))){
+        if (!canManageGame(chatMessage.getGameId())) {
+            if (!Objects.equals(chatMessage.getUserId(), userId)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
-        }
-
-        // Check if showChat is true
-        Optional<Farmer> farmerLookup = farmerRepository.findByGameIdAndUserId(chatMessage.getGameId(), userId);
-        Farmer farmer = farmerLookup.get();
-        if (!farmer.getGame().isShowChat()){
-            // Check if the user is an admin
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))){
+            Optional<Farmer> farmerLookup = farmerRepository.findByGameIdAndUserId(chatMessage.getGameId(), userId);
+            if (farmerLookup.isEmpty() || !farmerLookup.get().getGame().isShowChat()) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
         }
@@ -226,6 +225,16 @@ public class ChatMessageController extends ApiController{
         chatMessageRepository.save(chatMessage);
 
         return ResponseEntity.ok(chatMessage);
+    }
+
+    private boolean canManageGame(Long gameId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+            return true;
+        }
+        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_INSTRUCTOR"))
+            && gameRepository.findById(gameId)
+                .map(game -> gameAccessService.canManageGame(getCurrentUser(), game)).orElse(false);
     }
 
     // Adds the name of each message's author. This is all that the chat may show about other farmers.
