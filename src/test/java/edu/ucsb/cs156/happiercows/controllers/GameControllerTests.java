@@ -329,8 +329,8 @@ public class GameControllerTests extends ControllerTestCase {
         oldHistory.setAttachedAt(Instant.parse("2026-01-01T00:00:00Z"));
         when(gameRepository.findById(72L)).thenReturn(Optional.of(game));
         when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(gameConsentBriefingRepository.findByGameIdAndDetachedAtIsNull(72L))
-                .thenReturn(Optional.of(oldHistory));
+        when(gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(72L))
+                .thenReturn(List.of(oldHistory));
         when(consentBriefingService.lockForAttachment(9L, 1L, true))
                 .thenReturn(new ConsentBriefing());
 

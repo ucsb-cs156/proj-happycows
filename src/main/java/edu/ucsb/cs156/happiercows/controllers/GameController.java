@@ -405,10 +405,11 @@ public class GameController extends ApiController {
         }
 
         if (currentBriefingId != null) {
-            gameConsentBriefingRepository.findByGameIdAndDetachedAtIsNull(game.getId()).ifPresent(history -> {
+            for (GameConsentBriefing history :
+                    gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(game.getId())) {
                 history.setDetachedAt(Instant.now());
                 gameConsentBriefingRepository.save(history);
-            });
+            }
         }
         game.setConsentBriefingId(requestedBriefingId);
 
@@ -525,10 +526,10 @@ public class GameController extends ApiController {
             farmerRepository.delete(game);
         }
 
-        gameConsentBriefingRepository.findByGameIdAndDetachedAtIsNull(id).ifPresent(history -> {
+        for (GameConsentBriefing history : gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(id)) {
             history.setDetachedAt(Instant.now());
             gameConsentBriefingRepository.save(history);
-        });
+        }
         gameRepository.deleteById(id);
 
         String responseString = String.format("game with id %d deleted", id);
