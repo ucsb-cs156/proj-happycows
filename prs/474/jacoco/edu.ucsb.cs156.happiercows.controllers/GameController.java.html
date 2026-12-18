@@ -289,7 +289,7 @@ import java.util.stream.StreamSupport;
     public ConsentBriefing getGameConsentBriefing(@RequestParam long gameId) {
 <span class="fc" id="L290">        User user = getCurrentUser().getUser();</span>
 <span class="fc" id="L291">        Game game = gameRepository.findById(gameId)</span>
-<span class="pc" id="L292">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc" id="L292">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
 <span class="fc bfc" id="L293" title="All 2 branches covered.">        if (game.isHidden()) {</span>
 <span class="fc" id="L294">            throw new GameHiddenException(gameId);</span>
         }
@@ -300,7 +300,7 @@ import java.util.stream.StreamSupport;
 <span class="fc" id="L300">            throw new EntityNotFoundException(&quot;Consent briefing for game&quot;, gameId);</span>
         }
 <span class="fc" id="L302">        return consentBriefingRepository.findById(game.getConsentBriefingId())</span>
-<span class="pc" id="L303">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;ConsentBriefing&quot;, game.getConsentBriefingId()));</span>
+<span class="fc" id="L303">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;ConsentBriefing&quot;, game.getConsentBriefingId()));</span>
     }
 
     @Operation(summary = &quot;Create a new game&quot;)
