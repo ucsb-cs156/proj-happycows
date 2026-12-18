@@ -3,6 +3,7 @@ package edu.ucsb.cs156.happiercows.controllers;
 import edu.ucsb.cs156.happiercows.helpers.ParticipationGradeCSVHelper;
 import edu.ucsb.cs156.happiercows.models.ParticipationGrade;
 import edu.ucsb.cs156.happiercows.models.ParticipationGradeParams;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.ParticipationGradeService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,8 +36,11 @@ public class ParticipationGradeController extends ApiController {
     @Autowired
     ParticipationGradeService participationGradeService;
 
+    @Autowired
+    CourseAccessService courseAccessService;
+
     @Operation(summary = "Compute participation grades for a course's roster over a date range")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/compute")
     public List<ParticipationGrade> compute(
             @Parameter(name = "courseId") @RequestParam Long courseId,
@@ -49,6 +53,8 @@ public class ParticipationGradeController extends ApiController {
             @Parameter(name = "criterion3Weight") @RequestParam int criterion3Weight,
             @Parameter(name = "totalPoints") @RequestParam double totalPoints) {
 
+        courseAccessService.checkCanManageCourse(getCurrentUser(), courseId);
+
         ParticipationGradeParams params = toParams(courseId, startDate, endDate, criterion1Weight,
                 criterion2Weight, criterion2MinDays, criterion2PartialCredit, criterion3Weight, totalPoints);
 
@@ -56,7 +62,7 @@ public class ParticipationGradeController extends ApiController {
     }
 
     @Operation(summary = "Download computed participation grades for a course's roster as a csv")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/download")
     public ResponseEntity<Resource> download(
             @Parameter(name = "courseId") @RequestParam Long courseId,
@@ -68,6 +74,8 @@ public class ParticipationGradeController extends ApiController {
             @Parameter(name = "criterion2PartialCredit") @RequestParam boolean criterion2PartialCredit,
             @Parameter(name = "criterion3Weight") @RequestParam int criterion3Weight,
             @Parameter(name = "totalPoints") @RequestParam double totalPoints) throws IOException {
+
+        courseAccessService.checkCanManageCourse(getCurrentUser(), courseId);
 
         ParticipationGradeParams params = toParams(courseId, startDate, endDate, criterion1Weight,
                 criterion2Weight, criterion2MinDays, criterion2PartialCredit, criterion3Weight, totalPoints);

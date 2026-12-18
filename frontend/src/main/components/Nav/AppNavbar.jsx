@@ -92,6 +92,7 @@ export default function AppNavbar({
                   </NavDropdown.Item>
                 </NavDropdown>
               )}
+              {/* An admin already has all of these in the Admin menu */}
               {hasRole(currentUser, "ROLE_INSTRUCTOR") &&
                 !hasRole(currentUser, "ROLE_ADMIN") && (
                   <NavDropdown
@@ -99,6 +100,9 @@ export default function AppNavbar({
                     id="appnavbar-instructor-dropdown"
                     data-testid="appnavbar-instructor-dropdown"
                   >
+                    <NavDropdown.Item href="/admin/listcourses">
+                      Courses
+                    </NavDropdown.Item>
                     <NavDropdown.Item href="/admin/consent-briefings">
                       Consent Briefings
                     </NavDropdown.Item>

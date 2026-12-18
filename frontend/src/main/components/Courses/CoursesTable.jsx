@@ -12,7 +12,7 @@ import {
   onDeleteSuccess,
 } from "main/utils/courseUtils";
 import { useNavigate } from "react-router";
-import { hasRole } from "main/utils/currentUser";
+import { canManageCourses, hasRole } from "main/utils/currentUser";
 
 // This is outside of the component so that Cell is the same function each time
 // the table is drawn. Otherwise, React would replace every Owner each time,
@@ -46,7 +46,7 @@ export default function CoursesTable({
   const deleteMutation = useBackendMutation(
     cellToAxiosParamsDelete,
     { onSuccess: onDeleteSuccess },
-    ["/api/course/all"],
+    ["/api/course/managed"],
   );
 
   const deleteCallback = async (cell) => {
@@ -83,16 +83,20 @@ export default function CoursesTable({
     },
   ];
 
-  const columnsIfAdmin = [
+  // Only admins can see and change owners. An instructor sees only the
+  // courses that they own.
+  const ownerColumn = hasRole(currentUser, "ROLE_ADMIN") ? [OWNER_COLUMN] : [];
+
+  const columnsIfCanManage = [
     ...columns,
-    OWNER_COLUMN,
+    ...ownerColumn,
     ButtonColumn("Manage", "secondary", manageCallback, testid),
     ButtonColumn("Edit", "primary", editCallback, testid),
     ButtonColumn("Delete", "danger", deleteCallback, testid),
   ];
 
-  const columnsToDisplay = hasRole(currentUser, "ROLE_ADMIN")
-    ? columnsIfAdmin
+  const columnsToDisplay = canManageCourses(currentUser)
+    ? columnsIfCanManage
     : columns;
 
   const coursesModal = (
@@ -127,7 +131,7 @@ export default function CoursesTable({
   return (
     <>
       <OurTable data={courses} columns={columnsToDisplay} testid={testid} />
-      {hasRole(currentUser, "ROLE_ADMIN") && coursesModal}
+      {canManageCourses(currentUser) && coursesModal}
     </>
   );
 }

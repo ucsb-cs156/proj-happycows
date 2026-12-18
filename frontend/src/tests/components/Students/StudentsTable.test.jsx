@@ -274,6 +274,28 @@ describe("StudentsTable tests", () => {
     });
   });
 
+  test("An instructor can edit and delete, from the course's own page", async () => {
+    axiosMock.onDelete("/api/student/1").reply(200, { message: "deleted" });
+
+    renderTable(
+      studentsFixtures.threeStudents,
+      currentUserFixtures.instructorUser,
+    );
+
+    fireEvent.click(screen.getByTestId(`${testId}-cell-row-0-col-Edit-button`));
+    expect(
+      await screen.findByTestId("StudentsForm-lastName"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByTestId(`${testId}-cell-row-0-col-Delete-button`),
+    );
+    fireEvent.click(await screen.findByTestId(`${testId}-Modal-Delete`));
+
+    await waitFor(() => expect(axiosMock.history.delete.length).toBe(1));
+    expect(axiosMock.history.delete[0].url).toBe("/api/student/1");
+  });
+
   test("Delete button calls delete callback", async () => {
     axiosMock.onDelete("/api/student/1").reply(200, {
       message: "Student with id 1 deleted",

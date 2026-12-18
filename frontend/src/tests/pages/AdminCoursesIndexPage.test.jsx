@@ -44,6 +44,17 @@ describe("AdminCoursesIndexPage tests", () => {
       .reply(200, systemInfoFixtures.showingNeither);
   };
 
+  const setupInstructorUser = () => {
+    axiosMock.reset();
+    axiosMock.resetHistory();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock
+      .onGet("/api/systemInfo")
+      .reply(200, systemInfoFixtures.showingNeither);
+  };
+
   const setupAdminUser = () => {
     axiosMock.reset();
     axiosMock.resetHistory();
@@ -59,7 +70,7 @@ describe("AdminCoursesIndexPage tests", () => {
   test("renders without crashing for regular user", () => {
     setupUserOnly();
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/course/all").reply(200, []);
+    axiosMock.onGet("/api/course/managed").reply(200, []);
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -73,7 +84,7 @@ describe("AdminCoursesIndexPage tests", () => {
   test("renders without crashing for admin user", () => {
     setupAdminUser();
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/course/all").reply(200, []);
+    axiosMock.onGet("/api/course/managed").reply(200, []);
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -87,7 +98,9 @@ describe("AdminCoursesIndexPage tests", () => {
   test("renders three game without crashing for admin user", async () => {
     setupAdminUser();
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, coursesFixtures.threeCourses);
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -113,7 +126,7 @@ describe("AdminCoursesIndexPage tests", () => {
     setupUserOnly();
 
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/course/all").timeout();
+    axiosMock.onGet("/api/course/managed").timeout();
 
     const restoreConsole = mockConsole();
 
@@ -140,7 +153,9 @@ describe("AdminCoursesIndexPage tests", () => {
     setupAdminUser();
 
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, coursesFixtures.threeCourses);
     axiosMock
       .onDelete(`/api/course/${coursesFixtures.threeCourses[0].id}`)
       .reply(200, "Course with id 1 was deleted");
@@ -185,7 +200,9 @@ describe("AdminCoursesIndexPage tests", () => {
     setupAdminUser();
 
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, coursesFixtures.threeCourses);
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -217,7 +234,9 @@ describe("AdminCoursesIndexPage tests", () => {
     setupAdminUser();
 
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, coursesFixtures.threeCourses);
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -236,5 +255,37 @@ describe("AdminCoursesIndexPage tests", () => {
     expect(createButton).toBeInTheDocument();
     expect(createButton).toHaveAttribute("href", "/admin/createcourses");
     expect(createButton).toHaveAttribute("style", "float: right;");
+  });
+
+  test("an instructor sees the courses they can manage, with no owners", async () => {
+    setupInstructorUser();
+    const queryClient = new QueryClient();
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, [coursesFixtures.threeCourses[0]]);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AdminCoursesIndexPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId(`${testId}-cell-row-0-col-Edit-button`),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`${testId}-cell-row-1-col-id`),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`${testId}-header-owner`),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Create New Course")).toBeInTheDocument();
+    expect(
+      axiosMock.history.get.some(
+        (request) => request.url === "/api/admin/owners",
+      ),
+    ).toBe(false);
   });
 });

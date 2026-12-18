@@ -2,9 +2,9 @@ package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.enums.School;
-import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.CourseDTO;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,6 +24,9 @@ import java.util.stream.Collectors;
 public class CourseController extends ApiController {
     @Autowired
     private CourseRepository courseRepository;
+
+    @Autowired
+    private CourseAccessService courseAccessService;
 
     /**
      * This method returns a list of all courses.
@@ -54,18 +57,23 @@ public class CourseController extends ApiController {
                 .collect(Collectors.toList());
     }
 
+    @Operation(summary = "List the courses the current user can manage: every course for an admin, and their own courses for an instructor")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
+    @GetMapping("/managed")
+    public List<Course> coursesUserCanManage() {
+        return courseAccessService.getCoursesUserCanManage(getCurrentUser());
+    }
+
     @Operation(summary = "Get a course by id")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/{id}")
     public Course getCourseById(
             @Parameter(name = "id") @PathVariable Long id) {
-        Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Course.class, id));
-        return course;
+        return courseAccessService.findCourseToManage(getCurrentUser(), id);
     }
 
-    @Operation(summary = "Create a course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Create a course, owned by the current user")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping("")
     public Course postCourse(
             @Parameter(name = "course") @RequestBody CourseDTO courseDTO) {
@@ -76,32 +84,30 @@ public class CourseController extends ApiController {
     }
 
     @Operation(summary = "Update a single course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PutMapping("/{id}")
     public Course updateCourse(
-    	@Parameter(name = "id") @PathVariable Long id, @RequestBody CourseDTO courseDTO) {
-        Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Course.class, id));
-    
-	course.setCode(courseDTO.getCode());
-	course.setName(courseDTO.getName());
-	course.setTerm(courseDTO.getTerm());
-	course.setSchool(courseDTO.getSchool());
+            @Parameter(name = "id") @PathVariable Long id, @RequestBody CourseDTO courseDTO) {
+        Course course = courseAccessService.findCourseToManage(getCurrentUser(), id);
 
-	courseRepository.save(course);
+        course.setCode(courseDTO.getCode());
+        course.setName(courseDTO.getName());
+        course.setTerm(courseDTO.getTerm());
+        course.setSchool(courseDTO.getSchool());
 
-	return course;
-	}
+        courseRepository.save(course);
+
+        return course;
+    }
 
     @Operation(summary = "Delete a single course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("/{id}")
     public Object deleteCourse(
-        @Parameter(name = "id") @PathVariable Long id){
-	Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Course.class, id));
+            @Parameter(name = "id") @PathVariable Long id) {
+        Course course = courseAccessService.findCourseToManage(getCurrentUser(), id);
 
-	courseRepository.delete(course);
-	return genericMessage("Course with id %s deleted".formatted(id));
-	}
+        courseRepository.delete(course);
+        return genericMessage("Course with id %s deleted".formatted(id));
+    }
 }
