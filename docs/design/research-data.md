@@ -1,6 +1,6 @@
 # Research Data Design Document
 
-This document says what data researchers get from HappyCows, and how far it is anonymized. It belongs to the [consent form design document](consent-form.md), and answers the questions in issue [#446](https://github.com/ucsb-cs156/proj-happycows/issues/446).
+This document says what data researchers get from HappyCows, and how far it is anonymized. It belongs to the [consent form design document](consent-form-design.md), and answers the questions in issue [#446](https://github.com/ucsb-cs156/proj-happycows/issues/446).
 
 **This is a starting point.** It describes a way to share data that can support an application to the UCSB Human Subjects Committee. The research team will decide what it wants to study and which data it needs, and the committee will review that plan. The columns below, and the text of the briefing, may change then.
 
