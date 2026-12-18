@@ -23,11 +23,11 @@ public class ConsentBriefingService {
     @Transactional
     public ConsentBriefing lockForAttachment(long id, long userId, boolean admin) {
 <span class="fc" id="L25">        ConsentBriefing briefing = repository.findForUpdate(id)</span>
-<span class="pc" id="L26">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, id));</span>
+<span class="fc" id="L26">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, id));</span>
 <span class="fc bfc" id="L27" title="All 4 branches covered.">        if (!admin &amp;&amp; briefing.getOwnerId() != userId) {</span>
 <span class="fc" id="L28">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
         }
-<span class="pc bpc" id="L30" title="1 of 4 branches missed.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
+<span class="fc bfc" id="L30" title="All 4 branches covered.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
 <span class="fc" id="L31">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing is incomplete&quot;);</span>
         }
 <span class="fc" id="L33">        briefing.setLocked(true);</span>

@@ -36,7 +36,7 @@ public class ConsentBriefingController extends ApiController {
 
     private ConsentBriefing forUpdate(long id) {
 <span class="fc" id="L38">        return accessible(repository.findForUpdate(id)</span>
-<span class="pc" id="L39">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, id)));</span>
+<span class="fc" id="L39">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, id)));</span>
     }
 
     private void requireUnlocked(ConsentBriefing briefing) {
@@ -46,8 +46,8 @@ public class ConsentBriefingController extends ApiController {
 <span class="fc" id="L46">    }</span>
 
     private void requireContent(ConsentBriefingContent content) {
-<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (content == null) {</span>
-<span class="nc" id="L50">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing content is required&quot;);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (content == null) {</span>
+<span class="fc" id="L50">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing content is required&quot;);</span>
         }
 <span class="fc" id="L52">    }</span>
 
@@ -100,10 +100,10 @@ public class ConsentBriefingController extends ApiController {
 <span class="fc" id="L100">        ConsentBriefing briefing = forUpdate(id);</span>
 <span class="fc" id="L101">        requireUnlocked(briefing);</span>
 <span class="fc" id="L102">        String reference = request.get(&quot;protocolReference&quot;);</span>
-<span class="pc bpc" id="L103" title="1 of 4 branches missed.">        if (reference == null || reference.isBlank()) {</span>
+<span class="fc bfc" id="L103" title="All 4 branches covered.">        if (reference == null || reference.isBlank()) {</span>
 <span class="fc" id="L104">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Protocol or exemption reference is required&quot;);</span>
         }
-<span class="pc bpc" id="L106" title="1 of 4 branches missed.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
+<span class="fc bfc" id="L106" title="All 4 branches covered.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
 <span class="fc" id="L107">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing is incomplete&quot;);</span>
         }
 <span class="fc" id="L109">        briefing.setProtocolReference(reference.trim());</span>
