@@ -1,5 +1,6 @@
 ---
 report_result: failed
-report_written: false
+report_written: true
+report_score: 99.2
 ---
-{"result": "failed", "report_written": false, "score": null, "commit": "db7bc3160692a568823d3cf39ad27f0d5ef53a9f", "run": "https://github.com/ucsb-cs156/proj-happycows/actions/runs/50208066812"}
+{"result": "failed", "report_written": true, "score": 99.2, "commit": "ef7e9f77c8c4983270055281634e62c48536353a", "run": "https://github.com/ucsb-cs156/proj-happycows/actions/runs/50208437868"}
