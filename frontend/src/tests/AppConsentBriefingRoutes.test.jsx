@@ -1,0 +1,74 @@
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "react-query";
+import axios from "axios";
+import AxiosMockAdapter from "axios-mock-adapter";
+import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
+import App from "../App";
+import { vi } from "vitest";
+
+vi.mock("main/pages/AdminConsentBriefingsPage", () => ({
+  default: () => "consent-briefings-index",
+}));
+vi.mock("main/pages/AdminCreateConsentBriefingPage", () => ({
+  default: () => "consent-briefing-create",
+}));
+vi.mock("main/pages/AdminEditConsentBriefingPage", () => ({
+  default: () => "consent-briefing-edit",
+}));
+vi.mock("main/pages/AdminViewConsentBriefingPage", () => ({
+  default: () => "consent-briefing-view",
+}));
+
+describe("Consent briefing routes", () => {
+  const axiosMock = new AxiosMockAdapter(axios);
+
+  beforeEach(() => {
+    axiosMock.reset();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock.onPost("/api/currentUser/last-online").reply(200, {});
+  });
+
+  test.each([
+    ["/admin/consent-briefings", "consent-briefings-index"],
+    ["/admin/consent-briefings/create", "consent-briefing-create"],
+    ["/admin/consent-briefings/7/edit", "consent-briefing-edit"],
+    ["/admin/consent-briefings/7", "consent-briefing-view"],
+  ])("instructor route %s renders its page", async (path, expectedText) => {
+    window.history.pushState({}, "", path);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(expectedText)).toBeInTheDocument();
+  });
+
+  test("admins can access the consent briefing list", async () => {
+    axiosMock.reset();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.adminUser);
+    axiosMock.onPost("/api/currentUser/last-online").reply(200, {});
+    window.history.pushState({}, "", "/admin/consent-briefings");
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("consent-briefings-index"),
+    ).toBeInTheDocument();
+  });
+});

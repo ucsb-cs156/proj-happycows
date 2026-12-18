@@ -39,6 +39,10 @@ import AdminCreateAnnouncementsPage from "main/pages/AdminCreateAnnouncementsPag
 import AdminEditAnnouncementsPage from "main/pages/AdminEditAnnouncementsPage";
 import DeveloperPage from "main/pages/DeveloperPage";
 import ChatHistoryPage from "main/pages/ChatHistoryPage";
+import AdminConsentBriefingsPage from "main/pages/AdminConsentBriefingsPage";
+import AdminCreateConsentBriefingPage from "main/pages/AdminCreateConsentBriefingPage";
+import AdminEditConsentBriefingPage from "main/pages/AdminEditConsentBriefingPage";
+import AdminViewConsentBriefingPage from "main/pages/AdminViewConsentBriefingPage";
 
 function App() {
   const { data: currentUser } = useCurrentUser();
@@ -105,6 +109,29 @@ function App() {
     </>
   ) : null;
 
+  const consentBriefingRoutes =
+    hasRole(currentUser, "ROLE_ADMIN") ||
+    hasRole(currentUser, "ROLE_INSTRUCTOR") ? (
+      <>
+        <Route
+          path="/admin/consent-briefings"
+          element={<AdminConsentBriefingsPage />}
+        />
+        <Route
+          path="/admin/consent-briefings/create"
+          element={<AdminCreateConsentBriefingPage />}
+        />
+        <Route
+          path="/admin/consent-briefings/:id/edit"
+          element={<AdminEditConsentBriefingPage />}
+        />
+        <Route
+          path="/admin/consent-briefings/:id"
+          element={<AdminViewConsentBriefingPage />}
+        />
+      </>
+    ) : null;
+
   const homeRoute =
     hasRole(currentUser, "ROLE_ADMIN") || hasRole(currentUser, "ROLE_USER") ? (
       <Route path="/" element={<HomePage />} />
@@ -148,6 +175,7 @@ function App() {
           {adminRoutes}
           {courseRoutes}
           {userRoutes}
+          {consentBriefingRoutes}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       )}

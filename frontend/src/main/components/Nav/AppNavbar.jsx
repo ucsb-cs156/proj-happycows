@@ -74,6 +74,9 @@ export default function AppNavbar({
                   <NavDropdown.Item href="/admin/listcourses">
                     Courses
                   </NavDropdown.Item>
+                  <NavDropdown.Item href="/admin/consent-briefings">
+                    Consent Briefings
+                  </NavDropdown.Item>
                   <NavDropdown.Item href="/admin/users">Users</NavDropdown.Item>
                   <NavDropdown.Item href="/admin/bannedwords">
                     Banned Words
@@ -99,6 +102,9 @@ export default function AppNavbar({
                   >
                     <NavDropdown.Item href="/admin/listcourses">
                       Courses
+                    </NavDropdown.Item>
+                    <NavDropdown.Item href="/admin/consent-briefings">
+                      Consent Briefings
                     </NavDropdown.Item>
                   </NavDropdown>
                 )}
