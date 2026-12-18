@@ -376,6 +376,15 @@ public class GameControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk());
     }
 
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void missingGameReturnsNotFoundWhenReadingConsentBriefing() throws Exception {
+        when(gameRepository.findById(12L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isNotFound());
+    }
+
     @WithMockUser(roles = {"INSTRUCTOR"})
     @Test
     public void instructorGameListContainsOnlyOwnedGames() throws Exception {
@@ -476,6 +485,18 @@ public class GameControllerTests extends ControllerTestCase {
         Game game = Game.builder().id(12L).build();
         when(gameRepository.findById(12L)).thenReturn(Optional.of(game));
         when(courseAccessService.isEligibleForGame(any(User.class), eq(game))).thenReturn(true);
+
+        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isNotFound());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void missingConsentBriefingReturnsNotFound() throws Exception {
+        Game game = Game.builder().id(12L).consentBriefingId(8L).build();
+        when(gameRepository.findById(12L)).thenReturn(Optional.of(game));
+        when(courseAccessService.isEligibleForGame(any(User.class), eq(game))).thenReturn(true);
+        when(consentBriefingRepository.findById(8L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
                 .andExpect(status().isNotFound());
