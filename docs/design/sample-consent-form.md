@@ -1,40 +1,11 @@
-# Sample Consent Form
-
-This is a sample of the consent form that a player reads before joining a HappyCows game that is used for research. In HappyCows it is called a *briefing*. The reasons for what it says are in the [consent form design document](consent-form-design.md), and the data that it describes is in the [research data design document](research-data.md).
-
-> [!WARNING]
-> The UCSB Human Subjects Committee has **not** reviewed this text. Before it is used for research, the research team must adapt it, and the committee must approve the protocol or find it exempt ([#448](https://github.com/ucsb-cs156/proj-happycows/issues/448)). Until then, a briefing may be used only in beta test mode, and HappyCows shows a notice above it that says so.
-
-## How to use this sample
-
-* Text in [square brackets] is an instruction for the person who prepares the form. Replace it with the real text, or remove it.
-* HappyCows stores a briefing as a title and nine fields, one for each element of informed consent in [45 CFR 46.116(b)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-46/subpart-A/section-46.116). The table below says which section of the form goes in which field. HappyCows shows each field as plain text, so leave out the Markdown formatting when you copy it.
-* The questions for the committee are in [#448](https://github.com/ucsb-cs156/proj-happycows/issues/448). Some of their answers may change this form, for example whether a typed name is enough as a signature, and what to do about students under 18.
-
-| Section of the form | Field of the briefing in HappyCows |
-| --- | --- |
-| The heading | Title |
-| Purpose, and What happens if you take part | 46.116(b)(1) |
-| Risks | 46.116(b)(2) |
-| Benefits | 46.116(b)(3) |
-| (none) | 46.116(b)(4): mark it *Not applicable* |
-| Confidentiality | 46.116(b)(5) |
-| (none) | 46.116(b)(6): mark it *Not applicable* |
-| Contact information | 46.116(b)(7) |
-| Your participation is voluntary | 46.116(b)(8) |
-| Future use of your data | 46.116(b)(9) |
-| Your decision | Not a field: HappyCows asks for the decision when the player joins the game ([#444](https://github.com/ucsb-cs156/proj-happycows/issues/444)). |
-
----
-
-# Consent to Take Part in Research: [Title of the Study]
+# Consent to Take Part in Research: HappyCows
 
 **University of California, Santa Barbara**
 
 * **Course:** [course code, title and term, for example CHEM 123, Fall 2026]
 * **Instructor:** [name]
-* **Researchers:** [names and departments]
-* **Human Subjects Committee protocol:** [number]
+* **Researchers:** Phill Conrad, Department of Computer Science, UC Santa Barbara, and Mattanjah de Vries, Department of Chemistry and Biocchemistry, UC Santa Barbara
+* **Human Subjects Committee protocol:** TBD; this will likely say that an exempt determination was made, and give the date of that determination.
 
 ## Purpose
 
