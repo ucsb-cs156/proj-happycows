@@ -66,6 +66,11 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   });
   // Stryker restore all
 
+  const { data: consentBriefings } = useBackend("/api/consent-briefings", {
+    method: "GET",
+    url: "/api/consent-briefings",
+  });
+
   // The defaults can arrive after the admin has started typing, so only fill in
   // the fields that the admin has not changed. (reset with keepDirtyValues is not
   // a substitute: it drops untouched fields, such as the dates, from the
@@ -79,6 +84,18 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
       });
     }
   }, [defaultValuesData, initialGame, getFieldState, resetField]);
+
+  useEffect(() => {
+    if (
+      initialGame &&
+      consentBriefings &&
+      !getFieldState("consentBriefingId").isDirty
+    ) {
+      resetField("consentBriefingId", {
+        defaultValue: initialGame.consentBriefingId ?? "",
+      });
+    }
+  }, [consentBriefings, getFieldState, initialGame, resetField]);
 
   const testid = "GameForm";
   const curr = new Date();
@@ -105,8 +122,31 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   const belowStrategy = defaultValuesData?.belowCapacityStrategy;
   const aboveStrategy = defaultValuesData?.aboveCapacityStrategy;
 
+  const submitWithConsentWarning = (data) => {
+    const previousBriefingId = initialGame?.consentBriefingId ?? null;
+    const selectedBriefingId =
+      data.consentBriefingId === "" || data.consentBriefingId == null
+        ? null
+        : Number(data.consentBriefingId);
+
+    if (
+      selectedBriefingId != null &&
+      String(selectedBriefingId) !== String(previousBriefingId)
+    ) {
+      const message =
+        previousBriefingId == null
+          ? "Once attached, this consent briefing can no longer be edited. Continue?"
+          : "Players who were asked about the current briefing will need to review and answer the replacement. Their current answer will not apply to the replacement. Continue?";
+      if (!window.confirm(message)) {
+        return;
+      }
+    }
+
+    submitAction({ ...data, consentBriefingId: selectedBriefingId });
+  };
+
   return (
-    <Form onSubmit={handleSubmit(submitAction)}>
+    <Form onSubmit={handleSubmit(submitWithConsentWarning)}>
       {initialGame && (
         <Form.Group className="mb-3">
           <Form.Label htmlFor="id">Id</Form.Label>
@@ -581,6 +621,34 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
             includeNoCourseOption
             testIdPrefix={testid}
           />
+        </Col>
+        <Col md={6}>
+          <Form.Group className="mb-3">
+            <Form.Label htmlFor="consentBriefingId">
+              Consent briefing
+            </Form.Label>
+            <Form.Select
+              id="consentBriefingId"
+              data-testid={`${testid}-consentBriefingId`}
+              defaultValue={initialGame?.consentBriefingId ?? ""}
+              {...register("consentBriefingId")}
+            >
+              <option value="">No consent briefing</option>
+              {initialGame?.consentBriefingId != null &&
+                !(consentBriefings ?? []).some(
+                  (briefing) => briefing.id === initialGame.consentBriefingId,
+                ) && (
+                  <option value={initialGame.consentBriefingId}>
+                    Current briefing {initialGame.consentBriefingId}
+                  </option>
+                )}
+              {(consentBriefings ?? []).map((briefing) => (
+                <option key={briefing.id} value={briefing.id}>
+                  {briefing.content?.title || `Briefing ${briefing.id}`}
+                </option>
+              ))}
+            </Form.Select>
+          </Form.Group>
         </Col>
       </Row>
 

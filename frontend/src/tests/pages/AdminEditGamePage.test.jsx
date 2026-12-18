@@ -52,9 +52,14 @@ describe("AdminEditGamePage tests", () => {
       axiosMock
         .onGet("/api/game/all-health-update-strategies")
         .reply(200, healthUpdateStrategyListFixtures.simple);
+      axiosMock.onGet("/api/game/defaults").reply(200, {});
       axiosMock
         .onGet("/api/course/all")
         .reply(200, coursesFixtures.threeCourses);
+      axiosMock.onGet("/api/consent-briefings").reply(200, [
+        { id: 7, content: { title: "Current briefing" } },
+        { id: 8, content: { title: "Replacement briefing" } },
+      ]);
       axiosMock.onGet("/api/game", { params: { id: 5 } }).reply(200, {
         id: 5,
         name: "Seths Common",
@@ -73,6 +78,7 @@ describe("AdminEditGamePage tests", () => {
         aboveCapacityHealthUpdateStrategy: "strat1",
         belowCapacityHealthUpdateStrategy: "strat2",
         hidden: false,
+        consentBriefingId: 7,
       });
       axiosMock.onPut("/api/game/update").reply(200, {
         id: 5,
@@ -96,6 +102,58 @@ describe("AdminEditGamePage tests", () => {
     });
 
     const queryClient = new QueryClient();
+
+    test("sends a null briefing id when the game has no attachment", async () => {
+      axiosMock.reset();
+      axiosMock
+        .onGet("/api/currentUser")
+        .reply(200, apiCurrentUserFixtures.userOnly);
+      axiosMock
+        .onGet("/api/systemInfo")
+        .reply(200, systemInfoFixtures.showingNeither);
+      axiosMock
+        .onGet("/api/game/all-health-update-strategies")
+        .reply(200, healthUpdateStrategyListFixtures.simple);
+      axiosMock.onGet("/api/game/defaults").reply(200, {});
+      axiosMock
+        .onGet("/api/course/all")
+        .reply(200, coursesFixtures.threeCourses);
+      axiosMock.onGet("/api/consent-briefings").reply(200, []);
+      axiosMock.onGet("/api/game", { params: { id: 5 } }).reply(200, {
+        id: 5,
+        name: "Game without briefing",
+        startingDate: "2022-03-05",
+        lastDate: "2023-03-05",
+        startingBalance: 1200,
+        cowPrice: 15,
+        purchaseFee: 1,
+        sellingFee: 2,
+        milkPrice: 10,
+        degradationRate: 20.3,
+        capacityPerUser: 10,
+        carryingCapacity: 100,
+        showLeaderboard: false,
+        showChat: false,
+        aboveCapacityHealthUpdateStrategy: "strat1",
+        belowCapacityHealthUpdateStrategy: "strat2",
+        hidden: false,
+      });
+      axiosMock.onPut("/api/game/update").reply(204);
+
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <AdminEditGamePage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      fireEvent.click(await screen.findByText("Update"));
+      await waitFor(() => expect(axiosMock.history.put).toHaveLength(1));
+      expect(JSON.parse(axiosMock.history.put[0].data).consentBriefingId).toBe(
+        null,
+      );
+    });
     test("renders without crashing", () => {
       render(
         <QueryClientProvider client={queryClient}>
@@ -116,6 +174,7 @@ describe("AdminEditGamePage tests", () => {
       );
 
       expect(await screen.findByLabelText(/Game Name/)).toBeInTheDocument();
+      await screen.findByRole("option", { name: "Current briefing" });
 
       const nameField = screen.getByLabelText(/Game Name/);
       const startingBalanceField = screen.getByLabelText(/Starting Balance/);
@@ -150,9 +209,11 @@ describe("AdminEditGamePage tests", () => {
       expect(belowCapacityHealthUpdateStrategyField).toHaveValue("strat2");
       expect(showChatField).not.toBeChecked();
       expect(hiddenField).not.toBeChecked();
+      expect(screen.getByTestId("GameForm-consentBriefingId")).toHaveValue("7");
     });
 
     test("Changes when you click Update", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
       render(
         <QueryClientProvider client={queryClient}>
           <MemoryRouter>
@@ -220,6 +281,9 @@ describe("AdminEditGamePage tests", () => {
       });
       fireEvent.click(showChatField);
       fireEvent.click(hiddenField);
+      fireEvent.change(screen.getByTestId("GameForm-consentBriefingId"), {
+        target: { value: "8" },
+      });
 
       fireEvent.click(submitButton);
 
@@ -255,8 +319,13 @@ describe("AdminEditGamePage tests", () => {
           showChat: true,
           hidden: true,
           courseId: null,
+          consentBriefingId: 8,
         }),
       ); // posted object
+      expect(window.confirm).toHaveBeenCalledWith(
+        "Players who were asked about the current briefing will need to review and answer the replacement. Their current answer will not apply to the replacement. Continue?",
+      );
+      window.confirm.mockRestore();
     });
   });
 });

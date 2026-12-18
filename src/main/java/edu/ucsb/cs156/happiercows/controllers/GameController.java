@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.happiercows.entities.GameStats;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.GamePlus;
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.entities.GameConsentBriefing;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.CreateGameParams;
 import edu.ucsb.cs156.happiercows.models.DashboardSettingsParams;
@@ -16,7 +18,10 @@ import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
 import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import edu.ucsb.cs156.happiercows.repositories.GameConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
+import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,7 +33,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 
@@ -37,7 +44,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.time.Instant;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -67,6 +76,15 @@ public class GameController extends ApiController {
 
     @Autowired
     FarmerLookupService farmerLookupService;
+
+    @Autowired
+    ConsentBriefingRepository consentBriefingRepository;
+
+    @Autowired
+    GameConsentBriefingRepository gameConsentBriefingRepository;
+
+    @Autowired
+    ConsentBriefingService consentBriefingService;
 
     @Value("${app.game.default.startingBalance}")
     private double defaultStartingBalance;
@@ -140,6 +158,16 @@ public class GameController extends ApiController {
         return ResponseEntity.ok().body(body);
     }
 
+    @Operation(summary = "Get games owned by the current instructor")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
+    @GetMapping("/mine")
+    public Iterable<GamePlus> getMyGames() {
+        List<Game> games = isAdmin()
+                ? StreamSupport.stream(gameRepository.findAll().spliterator(), false).toList()
+                : gameRepository.findByOwnerId(getCurrentUser().getUser().getId());
+        return gamePlusBuilderService.convertToGamePlus(games);
+    }
+
     @Operation(summary = "Get the number of cows/users in a game")
     @PreAuthorize("hasRole('ROLE_USER')")
     @GetMapping("/plus")
@@ -152,19 +180,24 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary = "Update a game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
     @PutMapping("/update")
+    @Transactional
     public ResponseEntity<String> updateGame(
             @Parameter(name="id") @RequestParam long id,
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) {
-        Optional<Game> existing = gameRepository.findById(id);
+        Optional<Game> existing = gameRepository.findForUpdate(id);
+        boolean creating = existing.isEmpty();
 
         Game updated;
         HttpStatus status;
 
         if (existing.isPresent()) {
             updated = existing.get();
+            if (!isAdmin() && !Objects.equals(updated.getOwnerId(), getCurrentUser().getUser().getId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            }
             status = HttpStatus.NO_CONTENT;
         } else {
             updated = new Game();
@@ -229,7 +262,11 @@ public class GameController extends ApiController {
 
         updated.setHidden(params.isHidden());
         updated.setCourseId(params.getCourseId());
-        gameRepository.save(updated);
+        updateConsentBriefing(updated, params.getConsentBriefingId());
+        Game saved = gameRepository.save(updated);
+        if (creating && params.getConsentBriefingId() != null) {
+            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());
+        }
 
         return ResponseEntity.status(status).build();
     }
@@ -246,9 +283,30 @@ public class GameController extends ApiController {
         return game;
     }
 
+    @Operation(summary = "Get the consent briefing attached to a game the current user can join")
+    @PreAuthorize("hasRole('ROLE_USER')")
+    @GetMapping("/consent-briefing")
+    public ConsentBriefing getGameConsentBriefing(@RequestParam long gameId) {
+        User user = getCurrentUser().getUser();
+        Game game = gameRepository.findById(gameId)
+                .orElseThrow(() -> new EntityNotFoundException("Game", gameId));
+        if (game.isHidden()) {
+            throw new GameHiddenException(gameId);
+        }
+        if (!courseAccessService.isEligibleForGame(user, game)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        if (game.getConsentBriefingId() == null) {
+            throw new EntityNotFoundException("Consent briefing for game", gameId);
+        }
+        return consentBriefingRepository.findById(game.getConsentBriefingId())
+                .orElseThrow(() -> new EntityNotFoundException("ConsentBriefing", game.getConsentBriefingId()));
+    }
+
     @Operation(summary = "Create a new game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
     @PostMapping(value = "/new", produces = "application/json")
+    @Transactional
     public ResponseEntity<String> createGame(
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) throws JsonProcessingException {
@@ -269,6 +327,7 @@ public class GameController extends ApiController {
                 .carryingCapacity(params.getCarryingCapacity())
                 .hidden(params.isHidden())
                 .courseId(params.getCourseId())
+                .consentBriefingId(null)
                 .ownerId(getCurrentUser().getUser().getId());
 
         // ok to set null values for these, so old backend still works
@@ -317,10 +376,54 @@ public class GameController extends ApiController {
 
         validateDates(params);
 
+        if (params.getConsentBriefingId() != null) {
+            updateConsentBriefing(game, params.getConsentBriefingId());
+        }
         Game saved = gameRepository.save(game);
+        if (params.getConsentBriefingId() != null) {
+            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());
+        }
         String body = mapper.writeValueAsString(saved);
 
         return ResponseEntity.ok().body(body);
+    }
+
+    private boolean isAdmin() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN"));
+    }
+
+    private void updateConsentBriefing(Game game, Long requestedBriefingId) {
+        Long currentBriefingId = game.getConsentBriefingId();
+        if (Objects.equals(currentBriefingId, requestedBriefingId)) {
+            return;
+        }
+
+        if (requestedBriefingId != null) {
+            consentBriefingService.lockForAttachment(
+                    requestedBriefingId, getCurrentUser().getUser().getId(), isAdmin());
+        }
+
+        if (currentBriefingId != null) {
+            for (GameConsentBriefing history :
+                    gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(game.getId())) {
+                history.setDetachedAt(Instant.now());
+                gameConsentBriefingRepository.save(history);
+            }
+        }
+        game.setConsentBriefingId(requestedBriefingId);
+
+        if (requestedBriefingId != null && game.getId() != 0) {
+            recordConsentBriefingAttachment(game, requestedBriefingId);
+        }
+    }
+
+    private void recordConsentBriefingAttachment(Game game, long briefingId) {
+        GameConsentBriefing history = new GameConsentBriefing();
+        history.setGameId(game.getId());
+        history.setConsentBriefingId(briefingId);
+        history.setAttachedAt(Instant.now());
+        gameConsentBriefingRepository.save(history);
     }
 
     /**
@@ -411,18 +514,22 @@ public class GameController extends ApiController {
     @Operation(summary = "Delete a Game")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @DeleteMapping("")
+    @Transactional
     public Object deleteGame(
             @Parameter(name="id") @RequestParam Long id) {
-        
+        gameRepository.findForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Game", id));
+
         Iterable<Farmer> farmer = farmerRepository.findByGameId(id);
 
         for (Farmer game : farmer) {
             farmerRepository.delete(game);
         }
 
-        gameRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Game", id));
-
+        for (GameConsentBriefing history : gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(id)) {
+            history.setDetachedAt(Instant.now());
+            gameConsentBriefingRepository.save(history);
+        }
         gameRepository.deleteById(id);
 
         String responseString = String.format("game with id %d deleted", id);

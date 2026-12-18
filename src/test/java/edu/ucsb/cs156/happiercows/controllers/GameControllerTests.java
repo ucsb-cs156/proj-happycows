@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
@@ -43,6 +44,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.GamePlus;
+import edu.ucsb.cs156.happiercows.entities.GameConsentBriefing;
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.GameStats;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
@@ -53,9 +56,12 @@ import edu.ucsb.cs156.happiercows.models.DashboardSettingsParams;
 import edu.ucsb.cs156.happiercows.models.HealthUpdateStrategyList;
 import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.repositories.GameConsentBriefingRepository;
+import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
+import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
@@ -65,6 +71,15 @@ public class GameControllerTests extends ControllerTestCase {
 
     @MockBean
     FarmerRepository farmerRepository;
+
+    @MockBean
+    ConsentBriefingRepository consentBriefingRepository;
+
+    @MockBean
+    GameConsentBriefingRepository gameConsentBriefingRepository;
+
+    @MockBean
+    ConsentBriefingService consentBriefingService;
 
     @MockBean
     UserRepository userRepository;
@@ -86,6 +101,12 @@ public class GameControllerTests extends ControllerTestCase {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @BeforeEach
+    public void stubGameLockLookup() {
+        when(gameRepository.findForUpdate(anyLong()))
+                .thenAnswer(invocation -> gameRepository.findById(invocation.getArgument(0)));
+    }
 
     @WithMockUser(roles = {"ADMIN"})
     @Test
@@ -257,6 +278,293 @@ public class GameControllerTests extends ControllerTestCase {
 
         String actualResponse = response.getResponse().getContentAsString();
         assertEquals(expectedResponse, actualResponse);
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void createGameWithConsentBriefingLocksAndRecordsAttachment() throws Exception {
+        Game savedGame = new Game();
+        savedGame.setId(71L);
+        when(gameRepository.save(any(Game.class))).thenReturn(savedGame);
+        when(consentBriefingService.lockForAttachment(8L, 1L, true))
+                .thenReturn(new ConsentBriefing());
+        CreateGameParams params = CreateGameParams.builder()
+                .name("Briefing game")
+                .cowPrice(1)
+                .milkPrice(1)
+                .startingBalance(10)
+                .startingDate(LocalDateTime.parse("2026-01-01T00:00:00"))
+                .lastDate(LocalDateTime.parse("2026-02-01T00:00:00"))
+                .degradationRate(0.1)
+                .capacityPerUser(10)
+                .carryingCapacity(10)
+                .consentBriefingId(8L)
+                .build();
+
+        mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(params)))
+                .andExpect(status().isOk());
+
+        verify(consentBriefingService).lockForAttachment(8L, 1L, true);
+        ArgumentCaptor<GameConsentBriefing> historyCaptor =
+                ArgumentCaptor.forClass(GameConsentBriefing.class);
+        verify(gameConsentBriefingRepository).save(historyCaptor.capture());
+        assertEquals(71L, historyCaptor.getValue().getGameId());
+        assertEquals(8L, historyCaptor.getValue().getConsentBriefingId());
+        assertTrue(historyCaptor.getValue().getAttachedAt() != null);
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void replacingConsentBriefingClosesOldHistoryAndRecordsNewAttachment() throws Exception {
+        Game game = Game.builder()
+                .id(72L)
+                .name("Existing game")
+                .consentBriefingId(8L)
+                .build();
+        GameConsentBriefing oldHistory = new GameConsentBriefing();
+        oldHistory.setGameId(72L);
+        oldHistory.setConsentBriefingId(8L);
+        oldHistory.setAttachedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        when(gameRepository.findById(72L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(72L))
+                .thenReturn(List.of(oldHistory));
+        when(consentBriefingService.lockForAttachment(9L, 1L, true))
+                .thenReturn(new ConsentBriefing());
+
+        CreateGameParams params = CreateGameParams.builder()
+                .name("Existing game")
+                .cowPrice(1)
+                .milkPrice(1)
+                .startingBalance(10)
+                .startingDate(LocalDateTime.parse("2026-01-01T00:00:00"))
+                .lastDate(LocalDateTime.parse("2026-02-01T00:00:00"))
+                .degradationRate(0.1)
+                .capacityPerUser(10)
+                .carryingCapacity(10)
+                .consentBriefingId(9L)
+                .build();
+
+        mockMvc.perform(put("/api/game/update?id=72").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(params)))
+                .andExpect(status().isNoContent());
+
+        assertTrue(oldHistory.getDetachedAt() != null);
+        assertEquals(9L, game.getConsentBriefingId());
+        ArgumentCaptor<GameConsentBriefing> historyCaptor =
+                ArgumentCaptor.forClass(GameConsentBriefing.class);
+        verify(gameConsentBriefingRepository, times(2)).save(historyCaptor.capture());
+        assertEquals(8L, historyCaptor.getAllValues().get(0).getConsentBriefingId());
+        assertEquals(9L, historyCaptor.getAllValues().get(1).getConsentBriefingId());
+        assertTrue(historyCaptor.getAllValues().get(1).getAttachedAt() != null);
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void eligiblePlayerCanReadGameConsentBriefing() throws Exception {
+        Game game = Game.builder().id(12L).consentBriefingId(8L).build();
+        ConsentBriefing briefing = new ConsentBriefing();
+        briefing.setId(8L);
+        when(gameRepository.findById(12L)).thenReturn(Optional.of(game));
+        when(courseAccessService.isEligibleForGame(any(User.class), eq(game))).thenReturn(true);
+        when(consentBriefingRepository.findById(8L)).thenReturn(Optional.of(briefing));
+
+        MvcResult response = mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertEquals(objectMapper.writeValueAsString(briefing),
+                response.getResponse().getContentAsString());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void missingGameReturnsNotFoundWhenReadingConsentBriefing() throws Exception {
+        when(gameRepository.findById(12L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isNotFound());
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorGameListContainsOnlyOwnedGames() throws Exception {
+        List<Game> ownedGames = List.of(Game.builder().id(12L).ownerId(1L).build());
+        List<GamePlus> convertedGames = List.of(GamePlus.builder()
+                .game(Game.builder().id(12L).capacityPerUser(10).carryingCapacity(20).build())
+                .totalCows(2)
+                .totalUsers(1)
+                .build());
+        when(gameRepository.findByOwnerId(1L)).thenReturn(ownedGames);
+        when(gamePlusBuilderService.convertToGamePlus(ownedGames)).thenReturn(convertedGames);
+
+        MvcResult response = mockMvc.perform(get("/api/game/mine"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertEquals(objectMapper.writeValueAsString(convertedGames),
+                response.getResponse().getContentAsString());
+        verify(gameRepository).findByOwnerId(1L);
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void adminGameListContainsAllGames() throws Exception {
+        List<Game> games = List.of(Game.builder().id(12L).build());
+        when(gameRepository.findAll()).thenReturn(games);
+        when(gamePlusBuilderService.convertToGamePlus(any())).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/game/mine"))
+                .andExpect(status().isOk());
+
+        verify(gameRepository).findAll();
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCanUpdateOwnedGame() throws Exception {
+        Game game = Game.builder().id(91L).ownerId(1L).build();
+        when(gameRepository.findById(91L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(put("/api/game/update?id=91").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParams())))
+                .andExpect(status().isNoContent());
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCannotUpdateAnotherOwnersGame() throws Exception {
+        Game game = Game.builder().id(92L).ownerId(2L).build();
+        when(gameRepository.findById(92L)).thenReturn(Optional.of(game));
+
+        mockMvc.perform(put("/api/game/update?id=92").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParams())))
+                .andExpect(status().isForbidden());
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCanCreateGameWithConsentBriefingThroughUpdateEndpoint() throws Exception {
+        Game savedGame = new Game();
+        savedGame.setId(93L);
+        when(gameRepository.findById(94L)).thenReturn(Optional.empty());
+        when(gameRepository.save(any(Game.class))).thenReturn(savedGame);
+        when(consentBriefingService.lockForAttachment(9L, 1L, false))
+                .thenReturn(new ConsentBriefing());
+
+        CreateGameParams params = validGameParams();
+        params.setConsentBriefingId(9L);
+
+        mockMvc.perform(put("/api/game/update?id=94").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(params)))
+                .andExpect(status().isCreated());
+
+        verify(consentBriefingService).lockForAttachment(9L, 1L, false);
+        verify(gameConsentBriefingRepository).save(any(GameConsentBriefing.class));
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void playerCannotReadBriefingForHiddenGame() throws Exception {
+        Game game = Game.builder().id(12L).hidden(true).consentBriefingId(8L).build();
+        when(gameRepository.findById(12L)).thenReturn(Optional.of(game));
+
+        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void playerCannotReadBriefingForIneligibleCourseGame() throws Exception {
+        Game game = Game.builder().id(12L).courseId(5L).consentBriefingId(8L).build();
+        when(gameRepository.findById(12L)).thenReturn(Optional.of(game));
+        when(courseAccessService.isEligibleForGame(any(User.class), eq(game))).thenReturn(false);
+
+        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isForbidden());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void gameWithoutConsentBriefingReturnsNotFound() throws Exception {
+        Game game = Game.builder().id(12L).build();
+        when(gameRepository.findById(12L)).thenReturn(Optional.of(game));
+        when(courseAccessService.isEligibleForGame(any(User.class), eq(game))).thenReturn(true);
+
+        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isNotFound());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void missingConsentBriefingReturnsNotFound() throws Exception {
+        Game game = Game.builder().id(12L).consentBriefingId(8L).build();
+        when(gameRepository.findById(12L)).thenReturn(Optional.of(game));
+        when(courseAccessService.isEligibleForGame(any(User.class), eq(game))).thenReturn(true);
+        when(consentBriefingRepository.findById(8L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/game/consent-briefing?gameId=12"))
+                .andExpect(status().isNotFound());
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void removingConsentBriefingClosesItsHistory() throws Exception {
+        Game game = Game.builder().id(95L).consentBriefingId(8L).build();
+        GameConsentBriefing history = new GameConsentBriefing();
+        history.setGameId(95L);
+        history.setConsentBriefingId(8L);
+        when(gameRepository.findById(95L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(95L))
+                .thenReturn(List.of(history));
+
+        mockMvc.perform(put("/api/game/update?id=95").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParams())))
+                .andExpect(status().isNoContent());
+
+        assertEquals(null, game.getConsentBriefingId());
+        assertTrue(history.getDetachedAt() != null);
+        verify(gameConsentBriefingRepository).save(history);
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void deletingGameClosesAllActiveBriefingHistory() throws Exception {
+        GameConsentBriefing history = new GameConsentBriefing();
+        history.setGameId(96L);
+        history.setConsentBriefingId(8L);
+        when(gameRepository.findById(96L)).thenReturn(Optional.of(Game.builder().id(96L).build()));
+        when(farmerRepository.findByGameId(96L)).thenReturn(List.of());
+        when(gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(96L))
+                .thenReturn(List.of(history));
+
+        mockMvc.perform(delete("/api/game?id=96").with(csrf()))
+                .andExpect(status().isOk());
+
+        assertTrue(history.getDetachedAt() != null);
+        verify(gameConsentBriefingRepository).save(history);
+    }
+
+    private CreateGameParams validGameParams() {
+        return CreateGameParams.builder()
+                .name("Game")
+                .cowPrice(1)
+                .milkPrice(1)
+                .startingBalance(10)
+                .startingDate(LocalDateTime.parse("2026-01-01T00:00:00"))
+                .lastDate(LocalDateTime.parse("2026-02-01T00:00:00"))
+                .degradationRate(0.1)
+                .capacityPerUser(10)
+                .carryingCapacity(10)
+                .build();
     }
 
     @WithMockUser(roles = {"ADMIN"})

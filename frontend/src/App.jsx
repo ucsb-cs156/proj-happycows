@@ -39,6 +39,7 @@ import AdminConsentBriefingsPage from "main/pages/AdminConsentBriefingsPage";
 import AdminCreateConsentBriefingPage from "main/pages/AdminCreateConsentBriefingPage";
 import AdminEditConsentBriefingPage from "main/pages/AdminEditConsentBriefingPage";
 import AdminViewConsentBriefingPage from "main/pages/AdminViewConsentBriefingPage";
+import GameConsentBriefingPage from "main/pages/GameConsentBriefingPage";
 
 function App() {
   const { data: currentUser } = useCurrentUser();
@@ -94,6 +95,10 @@ function App() {
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/dashboard/:gameId" element={<DashboardPage />} />
       <Route path="/play/:gameId" element={<PlayPage />} />
+      <Route
+        path="/game/:gameId/consent-briefing"
+        element={<GameConsentBriefingPage />}
+      />
       <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
     </>
   ) : null;
@@ -118,6 +123,16 @@ function App() {
           path="/admin/consent-briefings/:id"
           element={<AdminViewConsentBriefingPage />}
         />
+      </>
+    ) : null;
+
+  const instructorGameRoutes =
+    hasRole(currentUser, "ROLE_INSTRUCTOR") &&
+    !hasRole(currentUser, "ROLE_ADMIN") ? (
+      <>
+        <Route path="/admin/creategame" element={<AdminCreateGamePage />} />
+        <Route path="/admin/listgamev2" element={<AdminListGamePageV2 />} />
+        <Route path="/admin/editgame/:id" element={<AdminEditGamePage />} />
       </>
     ) : null;
 
@@ -164,6 +179,7 @@ function App() {
           {adminRoutes}
           {userRoutes}
           {consentBriefingRoutes}
+          {instructorGameRoutes}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       )}

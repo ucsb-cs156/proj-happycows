@@ -49,6 +49,7 @@ export default function GameEditPage() {
       showChat: game.showChat,
       hidden: game.hidden,
       courseId: game.courseId,
+      consentBriefingId: game.consentBriefingId ?? null,
     },
   });
 

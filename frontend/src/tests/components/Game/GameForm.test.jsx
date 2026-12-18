@@ -31,6 +31,7 @@ describe("GameForm tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock.onGet("/api/consent-briefings").reply(200, null);
   });
 
   it("renders correctly", async () => {
@@ -246,11 +247,13 @@ describe("GameForm tests", () => {
       const element = screen.getByTestId(`GameForm-${item}`);
       expect(element).toHaveValue(DefaultVals[item]);
     });
+    expect(screen.getByTestId("GameForm-hidden")).toBeInTheDocument();
 
     // Check Style
     expect(screen.getByTestId("GameForm-r0")).toHaveStyle("width: 80%");
     expect(screen.getByTestId("GameForm-r1")).toHaveStyle("width: 80%");
     expect(screen.getByTestId("GameForm-r2")).toHaveStyle("width: 80%");
+    expect(screen.getByTestId("GameForm-r-fees")).toHaveStyle("width: 80%");
     expect(screen.getByTestId("GameForm-r3")).toHaveStyle("width: 300px");
     expect(screen.getByTestId("GameForm-r3")).toHaveStyle("height: 50px");
     expect(screen.getByTestId("GameForm-r4")).toHaveStyle("width: 300px");
@@ -565,6 +568,61 @@ describe("GameForm tests", () => {
     ).toHaveAttribute("selected");
   });
 
+  test("loads briefing options and preserves the user's selection while editing", async () => {
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .reply(200, healthUpdateStrategyListFixtures.real);
+    axiosMock.onGet("/api/consent-briefings").reply(200, [
+      { id: 7, content: { title: "Current briefing" } },
+      { id: 8, content: {} },
+      { id: 9 },
+    ]);
+
+    const initialGame = {
+      ...gameFixtures.threeGame[0],
+      consentBriefingId: 7,
+    };
+    const queryClient = new QueryClient();
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <GameForm initialGame={initialGame} />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    const select = await screen.findByTestId("GameForm-consentBriefingId");
+    await waitFor(() => expect(select).toHaveValue("7"));
+    expect(
+      screen.getByRole("option", { name: "Current briefing" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Briefing 8" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Briefing 9" })).toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <GameForm
+            initialGame={{ ...initialGame, consentBriefingId: 8 }}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(select).toHaveValue("8"));
+
+    fireEvent.change(select, { target: { value: "7" } });
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <GameForm
+            initialGame={{ ...initialGame, consentBriefingId: 8 }}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+    expect(select).toHaveValue("7");
+  });
+
   test("the correct parameters are passed to useBackend", async () => {
     axiosMock
       .onGet("/api/game/all-health-update-strategies")
@@ -590,6 +648,11 @@ describe("GameForm tests", () => {
         },
       );
     });
+    expect(useBackendSpy).toHaveBeenCalledWith("/api/consent-briefings", {
+      method: "GET",
+      url: "/api/consent-briefings",
+    });
+    useBackendSpy.mockRestore();
   });
 
   test("populates form fields with default values when initialGame is not provided", async () => {
@@ -616,7 +679,9 @@ describe("GameForm tests", () => {
       data:
         key === "/api/game/defaults"
           ? defaultValuesData
-          : healthUpdateStrategyListFixtures.real,
+          : key === "/api/consent-briefings"
+            ? []
+            : healthUpdateStrategyListFixtures.real,
     }));
 
     render(
@@ -751,6 +816,7 @@ describe("GameForm tests", () => {
         belowCapacityHealthUpdateStrategy: "Linear",
         showChat: true,
         courseId: null,
+        consentBriefingId: null,
       });
     });
 
@@ -770,11 +836,18 @@ describe("GameForm tests", () => {
     });
 
     it("does not use the defaults when editing a game", async () => {
-      const initialGame = { ...gameFixtures.threeGame[0], capacityPerUser: 12 };
+      const initialGame = {
+        ...gameFixtures.threeGame[0],
+        capacityPerUser: 12,
+        consentBriefingId: 7,
+      };
       await renderForm({ initialGame });
 
       await act(async () => sendDefaults());
 
+      expect(
+        screen.getByRole("option", { name: "Current briefing 7" }),
+      ).toBeInTheDocument();
       expect(screen.getByTestId("GameForm-startingBalance")).toHaveValue(
         initialGame.startingBalance,
       );
