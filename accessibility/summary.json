@@ -1,7 +1,7 @@
 {
-  "total": 174,
-  "passes": 85,
-  "notChecked": 2,
+  "total": 179,
+  "passes": 90,
+  "notChecked": 0,
   "rules": [
     {
       "code": "aria-required-children",
@@ -10,8 +10,8 @@
       "criteria": [
         "1.3.1"
       ],
-      "elements": 51,
-      "stories": 45
+      "elements": 53,
+      "stories": 47
     },
     {
       "code": "color-contrast",
@@ -20,8 +20,8 @@
       "criteria": [
         "1.4.3"
       ],
-      "elements": 79,
-      "stories": 44
+      "elements": 84,
+      "stories": 45
     },
     {
       "code": "scrollable-region-focusable",
@@ -31,8 +31,8 @@
         "2.1.1",
         "2.1.3"
       ],
-      "elements": 10,
-      "stories": 10
+      "elements": 11,
+      "stories": 11
     },
     {
       "code": "label",
@@ -51,8 +51,8 @@
       "criteria": [
         "1.1.1"
       ],
-      "elements": 6,
-      "stories": 6
+      "elements": 7,
+      "stories": 7
     },
     {
       "code": "listitem",
