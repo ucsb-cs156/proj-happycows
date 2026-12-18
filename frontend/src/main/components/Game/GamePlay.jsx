@@ -15,7 +15,10 @@ export default function GamePlay({ currentUser }) {
     <div data-testid="GamePlay">
       <Card data-testid="game-card" className="woodentitle">
         <div className="text-center border-0 my-3">
-          <h1 data-testid="gamePlay-title" className="animate-charcter">
+          <h1
+            data-testid="gamePlay-title"
+            className="animate-charcter play-greeting"
+          >
             {welcomeText} {firstName}!
           </h1>
         </div>

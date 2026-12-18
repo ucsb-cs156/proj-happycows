@@ -26,6 +26,15 @@
   font-family: 'Rye', serif;
 }
 
+@media (max-width: 575.98px) {
+  .play-greeting {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+}
+
 @keyframes textclip {
     to {
       background-position: 200% center;
