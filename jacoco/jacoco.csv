@@ -2,6 +2,7 @@ GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_
 happycows,edu.ucsb.cs156.happiercows.services,GamePlusBuilderService,0,217,0,6,0,42,0,9,0,6
 happycows,edu.ucsb.cs156.happiercows.services,FarmerActivityService,0,37,0,2,0,14,0,3,0,2
 happycows,edu.ucsb.cs156.happiercows.services,SystemInfoService,0,3,0,0,0,1,0,1,0,1
+happycows,edu.ucsb.cs156.happiercows.services,ConsentBriefingService,0,56,0,8,0,11,0,7,0,3
 happycows,edu.ucsb.cs156.happiercows.services,ProfanityFilterService,0,102,0,10,0,22,0,10,0,5
 happycows,edu.ucsb.cs156.happiercows.services,CurrentUserService,0,10,0,2,0,2,0,3,0,2
 happycows,edu.ucsb.cs156.happiercows.services,ReportService,0,155,0,2,0,40,0,6,0,5
@@ -22,6 +23,7 @@ happycows,edu.ucsb.cs156.happiercows.strategies,CowHealthUpdateStrategies.new Co
 happycows,edu.ucsb.cs156.happiercows.strategies,CowHealthUpdateStrategies.new CowHealthUpdateStrategies() {...},0,52,0,2,0,9,0,3,0,2
 happycows,edu.ucsb.cs156.happiercows.strategies,CowHealthUpdateStrategies,0,50,0,0,0,9,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,StaffDTO,0,16,0,0,0,6,0,1,0,1
+happycows,edu.ucsb.cs156.happiercows.models,ConsentBriefingContent,0,65,0,26,0,5,0,15,0,2
 happycows,edu.ucsb.cs156.happiercows.models,HealthUpdateStrategyList,0,29,0,0,0,12,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.models,PossibleOwner,0,15,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,StudentDTO,0,19,0,0,0,7,0,1,0,1
@@ -65,6 +67,7 @@ happycows,edu.ucsb.cs156.happiercows.errors,CourseAccessDeniedException,0,11,0,0
 happycows,edu.ucsb.cs156.happiercows.errors,EntityNotFoundException,0,63,0,0,0,11,0,3,0,3
 happycows,edu.ucsb.cs156.happiercows.errors,GameHiddenException,0,11,0,0,0,2,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.entities,Report,0,9,0,0,0,1,0,1,0,1
+happycows,edu.ucsb.cs156.happiercows.entities,ConsentElement,0,14,0,6,0,1,0,4,0,1
 happycows,edu.ucsb.cs156.happiercows.entities,GamePlus,0,12,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.entities,Farmer,0,15,0,0,0,5,0,4,0,4
 happycows,edu.ucsb.cs156.happiercows.entities,User,0,16,0,0,0,1,0,1,0,1
@@ -78,6 +81,7 @@ happycows,edu.ucsb.cs156.happiercows.controllers,JobsController,0,123,0,8,0,26,0
 happycows,edu.ucsb.cs156.happiercows.controllers,GameStatsController,0,85,0,0,0,17,0,5,0,5
 happycows,edu.ucsb.cs156.happiercows.controllers,OwnersController,0,182,0,14,0,29,0,18,0,11
 happycows,edu.ucsb.cs156.happiercows.controllers,ProfitsController,0,102,0,0,0,19,0,6,0,6
+happycows,edu.ucsb.cs156.happiercows.controllers,ConsentBriefingController,0,255,0,18,0,51,0,25,0,16
 happycows,edu.ucsb.cs156.happiercows.controllers,BannedWordsController,0,83,0,4,0,12,0,7,0,5
 happycows,edu.ucsb.cs156.happiercows.controllers,UserInfoController,0,24,0,0,0,7,0,3,0,3
 happycows,edu.ucsb.cs156.happiercows.controllers,ApiController,0,38,0,0,0,12,0,6,0,6
