@@ -9,7 +9,7 @@
 
 ## Purpose
 
-You are being asked to take part in a research study. The HappyCows game is designed to help you learn some of the material in this course in a fun way. Your instructor is working with [names of the researchers] to study how students play the game, and how well the game works. [Add one or two sentences about what the study is designed to find out.]
+You are being asked to take part in a research study. The HappyCows game is designed to help you learn some of the material in this course in a fun way. Your instructor is working with Prof. Conrad to study how students play the game, and how well the game works. We want to learn whether the game is effective and helping you meet certain course learning objectives.
 
 ## What happens if you take part
 
@@ -22,9 +22,8 @@ If you say yes, we will use data about how you play the game [name of the game] 
 * for each day: how many cows you had, their health, how many you bought and sold, and how many times you opened the game;
 * how many chat messages you wrote, but not what they say.
 
-[If the study also uses homework or exam results, say which ones here. HappyCows cannot connect them to the game data yet: see decision 5 in the research data design document.]
+We will also use your answers to a homework assignment from the start of course, and another one from near the end of the course.
 
-The game runs from [first day of the game] to [last day of the game]. About [number] students take part in the game.
 
 ## Risks
 
@@ -36,19 +35,15 @@ There are no direct benefits to participating in this project. However, your par
 
 ## Confidentiality
 
-The researchers never get your name, your email address or your student ID number. Before they get the data, HappyCows replaces each name with a random number, which is different in every copy of the data.
+Your instructor, Prof. de Vries will not have access to your consent decision.  Prof. Conrad will, but he has no role in determining course grades.
 
-The researchers get the data only after final grades for this course have been submitted. It is given only to researchers who do not teach this course. The numbers in the data are exact, so someone who can also see the game in HappyCows could match them to names. That is why the data is not given to your instructor or the course staff.
-
-Your instructor, the course staff and the HappyCows administrators [names] can see how you play the game, with your name, because they run the course and the game. Only the HappyCows administrators can see whether you said yes or no.
+Before your data is analyzed for the research, it is anonymized.  We replace your name and identifying information with a random number that links your homework answers with your HappyCows data.  Your name and other identifying information is removed before the analysis takes place.
 
 We will do our best to keep your data confidential, but we cannot promise complete confidentiality. For example, educational and research records can be subpoenaed, although we think that this is unlikely.
 
 ## Future use of your data
 
-After this research is completed, we may present the data at conferences and in publications, and share it with other universities or researchers for future research, without asking you again. The data never includes your name, your email address or your student ID number.
-
-[If the committee does not allow the data to be shared for future research, use this sentence instead: "Your data will not be used or shared for future research studies, even after your name has been removed."]
+After this research is completed, we may present the data at conferences and in publication.   Anonymized data may be shared with other universities or researchers for future research, without asking you again. The data never includes your name, your email address or your student ID number.
 
 ## Your participation is voluntary
 
@@ -56,11 +51,13 @@ You can refuse to take part in this research. Playing HappyCows may be required 
 
 You can change your decision at any time. Log in to HappyCows, and click your email address in the upper right corner. That page lists your decisions, and lets you change them. If you change from yes to no, your data is left out of every later copy of the data, and researchers who have an older copy are asked to delete it. Results that were already published cannot be changed.
 
-You have the right to receive a copy of this consent form. [Say how, for example: "You can print this page, or read it again in HappyCows at any time."]
+You have the right to receive a copy of this consent form; you can click on the button below to download a copy.
+
+[Download Consent Form Button will appear here].
 
 ## Contact information
 
-If you have questions about the research, you can contact [name of the researcher] at [email address and phone number], or your instructor, [name], at [email address].
+If you have questions about the research, you can contact Prof. Phill Conrad at phtcon@ucsb.edu or your instructor.
 
 If you have any questions regarding your rights as a research subject, please contact the Human Subjects Committee at (805) 893-3807 or hsc@research.ucsb.edu. Or write to:
 
