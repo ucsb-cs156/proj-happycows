@@ -128,6 +128,40 @@ describe("AdminListGamePageV2 tests", () => {
     expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
   });
 
+  test("an admin who is also an instructor sees all games", async () => {
+    setupAdminUser();
+    axiosMock.onGet("/api/currentUser").reply(200, {
+      ...apiCurrentUserFixtures.adminUser,
+      roles: [
+        ...apiCurrentUserFixtures.adminUser.roles,
+        { authority: "ROLE_INSTRUCTOR" },
+      ],
+    });
+    let resolveGames;
+    const gamesGate = new Promise((resolve) => {
+      resolveGames = resolve;
+    });
+    axiosMock
+      .onGet("/api/game/allplus")
+      .reply(() =>
+        gamesGate.then(() => [200, [gamePlusFixtures.threeGamePlus[0]]]),
+      );
+    axiosMock.onGet("/api/game/managedplus").reply(200, []);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminListGamePageV2 />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Download All Stats")).toBeInTheDocument();
+    resolveGames();
+    expect(await screen.findByTestId("AdminGameCard-1")).toBeInTheDocument();
+    expect(
+      axiosMock.history.get.filter((r) => r.url === "/api/game/managedplus"),
+    ).toHaveLength(0);
+  });
+
   test("renders three game without crashing for admin user", async () => {
     setupAdminUser();
     const queryClient = new QueryClient();

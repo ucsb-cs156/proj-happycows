@@ -907,6 +907,22 @@ when(farmerRepository.findByGameIdAndUserId(gameId, userId)).thenReturn(Optional
         assertEquals(true, message.isHidden());
     }
 
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void userWithoutInstructorRoleCannotManageChat() throws Exception {
+        Game game = Game.builder().id(42L).showChat(false).build();
+        PageRequest page = PageRequest.of(0, 10, Sort.by("timestamp").descending());
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameAccessService.canManageGame(any(), eq(game))).thenReturn(true);
+        when(chatMessageRepository.findByGameId(42L, page)).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/chat/get?gameId=42&page=0&size=10")).andExpect(status().isForbidden());
+
+        verify(gameRepository, never()).findById(42L);
+        verify(gameAccessService, never()).canManageGame(any(), any());
+        verify(chatMessageRepository, never()).findByGameId(42L, page);
+    }
+
     @WithMockUser(roles = {"USER", "INSTRUCTOR"})
     @Test
     public void nonOwnerHasOnlyPlayerChatRights() throws Exception {

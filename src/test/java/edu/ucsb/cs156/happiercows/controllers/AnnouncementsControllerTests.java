@@ -871,6 +871,21 @@ public class AnnouncementsControllerTests extends ControllerTestCase {
         verify(announcementRepository).delete(announcement);
     }
 
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void userWithoutInstructorRoleCannotManageAnnouncements() throws Exception {
+        Game game = Game.builder().id(42L).build();
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameAccessService.canManageGame(any(), eq(game))).thenReturn(true);
+        when(announcementRepository.findCurrentByGameId(eq(42L), any())).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/announcements/current?gameId=42")).andExpect(status().isForbidden());
+
+        verify(gameRepository, never()).findById(42L);
+        verify(gameAccessService, never()).canManageGame(any(), any());
+        verify(announcementRepository, never()).findCurrentByGameId(any(), any());
+    }
+
     @WithMockUser(roles = {"USER", "INSTRUCTOR"})
     @Test
     public void nonOwnerHasOnlyPlayerAnnouncementRights() throws Exception {

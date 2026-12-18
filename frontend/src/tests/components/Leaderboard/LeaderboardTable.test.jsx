@@ -29,8 +29,10 @@ describe("LeaderboardTable tests", () => {
       .spyOn(window, "confirm")
       .mockReturnValueOnce(false)
       .mockReturnValueOnce(true);
+    const client = new QueryClient();
+    const invalidateQueries = vi.spyOn(client, "invalidateQueries");
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <MemoryRouter>
           <LeaderboardTable
             leaderboardUsers={leaderboardFixtures.oneFarmerLB}
@@ -43,7 +45,15 @@ describe("LeaderboardTable tests", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(axiosMock.history.delete).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith(["/api/game/plus?id=1"]),
+    );
+    expect(axiosMock.history.delete).toHaveLength(1);
+    expect(axiosMock.history.delete[0].url).toBe("/api/game/1/users/1");
+    expect(invalidateQueries).toHaveBeenCalledTimes(2);
+    expect(invalidateQueries).toHaveBeenCalledWith([
+      "/api/farmer/game/all?gameId=1",
+    ]);
     expect(confirm).toHaveBeenCalledWith("Remove one from this game?");
     confirm.mockRestore();
     axiosMock.restore();

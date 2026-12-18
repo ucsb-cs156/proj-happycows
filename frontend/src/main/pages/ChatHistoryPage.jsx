@@ -137,7 +137,7 @@ const ChatHistoryPage = ({
             <span className="text-muted">Game #{gameId}</span>
           </div>
 
-          {canSetCooldown && (
+          {isAdmin && (
             <div className="text-muted mt-1" style={{ fontSize: "0.9rem" }}>
               <span style={{ color: "red", fontWeight: "bold" }}>🚫</span> =
               Deleted Message
@@ -215,7 +215,7 @@ const ChatHistoryPage = ({
                 )}
               </div>
 
-              {isAdmin && (
+              {canSetCooldown && (
                 <button
                   className="btn btn-warning btn-sm ms-2"
                   data-testid={`ChatHistoryPage-cooldown-${message.id}`}

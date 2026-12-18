@@ -169,6 +169,20 @@ describe("AnnouncementTable tests", () => {
     expect(screen.queryByText("Edit")).not.toBeInTheDocument();
   });
 
+  test("instructors can edit and delete announcements", () => {
+    renderTable(
+      announcementFixtures.threeAnnouncements,
+      currentUserFixtures.instructorUser,
+    );
+
+    expect(
+      screen.getByTestId(`${testId}-cell-row-0-col-Edit-button`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId(`${testId}-cell-row-0-col-Delete-button`),
+    ).toBeInTheDocument();
+  });
+
   test("Edit button navigates to the edit page", async () => {
     renderTable(
       announcementFixtures.threeAnnouncements,

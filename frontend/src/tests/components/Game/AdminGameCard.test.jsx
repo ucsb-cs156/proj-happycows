@@ -177,10 +177,16 @@ describe("AdminGameCard tests", () => {
     );
   });
 
-  test("delete mutation invalidates game cache", () => {
+  test.each([
+    ["admin", "ROLE_ADMIN", "/api/game/allplus"],
+    ["instructor", "ROLE_INSTRUCTOR", "/api/game/managedplus"],
+  ])("delete mutation invalidates the %s game cache", (_, role, cacheKey) => {
     const queryClient = new QueryClient();
     const commonItem = gamePlusFixtures.threeGamePlus[0];
     const currentUser = currentUserFixtures.adminUser;
+    mockHasRole.mockImplementation(
+      (_user, requestedRole) => requestedRole === role,
+    );
 
     const useBackendMutationSpy = vi.spyOn(useBackend, "useBackendMutation");
 
@@ -195,7 +201,7 @@ describe("AdminGameCard tests", () => {
     expect(useBackendMutationSpy).toHaveBeenCalledWith(
       expect.any(Function),
       { onSuccess: onDeleteSuccess },
-      ["/api/game/allplus"],
+      [cacheKey],
     );
 
     useBackendMutationSpy.mockRestore();

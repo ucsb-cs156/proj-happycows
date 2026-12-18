@@ -64,6 +64,48 @@ describe("GameForm tests", () => {
     );
   });
 
+  it("offers all courses to an admin who is also an instructor", async () => {
+    const queryClient = new QueryClient();
+    const adminInstructor = {
+      ...apiCurrentUserFixtures.adminUser,
+      roles: [
+        ...apiCurrentUserFixtures.adminUser.roles,
+        { authority: "ROLE_INSTRUCTOR" },
+      ],
+    };
+    queryClient.setQueryData("/api/currentUser", {
+      loggedIn: true,
+      root: {
+        ...adminInstructor,
+        rolesList: adminInstructor.roles.map((role) => role.authority),
+      },
+    });
+    axiosMock.resetHistory();
+    axiosMock.onGet("/api/currentUser").replyOnce(200, adminInstructor);
+    axiosMock.onGet("/api/course/managed").replyOnce(200, []);
+    axiosMock.onGet("/api/game/defaults").replyOnce(200, {});
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .replyOnce(200, healthUpdateStrategyListFixtures.real);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <GameForm submitAction={vi.fn()} />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("GameForm-courseId").options).toHaveLength(4),
+    );
+    expect(
+      axiosMock.history.get.some(
+        (request) => request.url === "/api/course/managed",
+      ),
+    ).toBe(false);
+  });
+
   it("renders correctly", async () => {
     const submitAction = vi.fn();
 
