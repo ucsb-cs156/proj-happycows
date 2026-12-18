@@ -1,0 +1,54 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "025-create-consent-briefings",
+        "author": "copilot",
+        "changes": [
+          {
+            "createTable": {
+              "tableName": "consent_briefings",
+              "columns": [
+                { "column": { "name": "id", "type": "BIGINT", "autoIncrement": true, "constraints": { "primaryKey": true, "nullable": false } } },
+                { "column": { "name": "owner_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "created_at", "type": "TIMESTAMP", "constraints": { "nullable": false } } },
+                { "column": { "name": "title", "type": "VARCHAR(255)" } },
+                { "column": { "name": "element1_text", "type": "TEXT" } },
+                { "column": { "name": "element1_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element2_text", "type": "TEXT" } },
+                { "column": { "name": "element2_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element3_text", "type": "TEXT" } },
+                { "column": { "name": "element3_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element4_text", "type": "TEXT" } },
+                { "column": { "name": "element4_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element5_text", "type": "TEXT" } },
+                { "column": { "name": "element5_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element6_text", "type": "TEXT" } },
+                { "column": { "name": "element6_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element7_text", "type": "TEXT" } },
+                { "column": { "name": "element7_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element8_text", "type": "TEXT" } },
+                { "column": { "name": "element8_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "element9_text", "type": "TEXT" } },
+                { "column": { "name": "element9_not_applicable", "type": "BOOLEAN", "defaultValueBoolean": false } },
+                { "column": { "name": "beta_test_mode", "type": "BOOLEAN", "defaultValueBoolean": true, "constraints": { "nullable": false } } },
+                { "column": { "name": "locked", "type": "BOOLEAN", "defaultValueBoolean": false, "constraints": { "nullable": false } } },
+                { "column": { "name": "protocol_reference", "type": "VARCHAR(255)" } },
+                { "column": { "name": "cloned_from_id", "type": "BIGINT" } }
+              ]
+            }
+          },
+          {
+            "addForeignKeyConstraint": {
+              "baseTableName": "consent_briefings",
+              "baseColumnNames": "owner_id",
+              "constraintName": "FK_CONSENT_BRIEFING_OWNER",
+              "referencedTableName": "users",
+              "referencedColumnNames": "id"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

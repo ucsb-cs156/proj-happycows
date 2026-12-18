@@ -1,0 +1,111 @@
+package edu.ucsb.cs156.happiercows.controllers;
+
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
+import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/consent-briefings")
+@PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
+public class ConsentBriefingController extends ApiController {
+    private final ConsentBriefingRepository repository;
+
+    public ConsentBriefingController(ConsentBriefingRepository repository) {
+        this.repository = repository;
+    }
+
+    private boolean isAdmin() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN"));
+    }
+
+    private ConsentBriefing accessible(ConsentBriefing briefing) {
+        if (!isAdmin() && briefing.getOwnerId() != getCurrentUser().getUser().getId()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return briefing;
+    }
+
+    private ConsentBriefing forUpdate(long id) {
+        return accessible(repository.findForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException(ConsentBriefing.class, id)));
+    }
+
+    private void requireUnlocked(ConsentBriefing briefing) {
+        if (briefing.isLocked()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Briefing is locked");
+        }
+    }
+
+    @GetMapping
+    public Iterable<ConsentBriefing> list() {
+        return isAdmin() ? repository.findAll() : repository.findByOwnerId(getCurrentUser().getUser().getId());
+    }
+
+    @GetMapping("/{id}")
+    public ConsentBriefing get(@PathVariable long id) {
+        return accessible(repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(ConsentBriefing.class, id)));
+    }
+
+    @PostMapping
+    public ConsentBriefing create(@RequestBody ConsentBriefingContent content) {
+        ConsentBriefing briefing = new ConsentBriefing();
+        briefing.setOwnerId(getCurrentUser().getUser().getId());
+        briefing.setContent(content);
+        return repository.save(briefing);
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public ConsentBriefing update(@PathVariable long id, @RequestBody ConsentBriefingContent content) {
+        ConsentBriefing briefing = forUpdate(id);
+        requireUnlocked(briefing);
+        briefing.setContent(content);
+        briefing.setBetaTestMode(true);
+        briefing.setProtocolReference(null);
+        return repository.save(briefing);
+    }
+
+    @PostMapping("/{id}/clone")
+    public ConsentBriefing cloneBriefing(@PathVariable long id) {
+        ConsentBriefing original = get(id);
+        ConsentBriefing copy = new ConsentBriefing();
+        copy.setOwnerId(getCurrentUser().getUser().getId());
+        copy.setClonedFromId(original.getId());
+        copy.setContent(original.getContent());
+        return repository.save(copy);
+    }
+
+    @PostMapping("/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public ConsentBriefing approve(@PathVariable long id, @RequestBody Map<String, String> request) {
+        ConsentBriefing briefing = forUpdate(id);
+        requireUnlocked(briefing);
+        String reference = request.get("protocolReference");
+        if (reference == null || reference.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Protocol or exemption reference is required");
+        }
+        briefing.setProtocolReference(reference.trim());
+        briefing.setBetaTestMode(false);
+        return repository.save(briefing);
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    public Object delete(@PathVariable long id) {
+        ConsentBriefing briefing = forUpdate(id);
+        requireUnlocked(briefing);
+        repository.delete(briefing);
+        return genericMessage("Consent briefing with id %s deleted".formatted(id));
+    }
+}
