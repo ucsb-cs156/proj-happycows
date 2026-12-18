@@ -45,6 +45,19 @@ const GameCard = ({ buttonText, buttonLink, game }) => {
             </Col>
           )}
         </Row>
+        {game.consentBriefingId != null && (
+          <Row>
+            <Col>
+              <Button
+                variant="link"
+                href={`/game/${game.id}/consent-briefing`}
+                data-testid={`${testIdPrefix}-consent-briefing-${game.id}`}
+              >
+                Read consent briefing
+              </Button>
+            </Col>
+          </Row>
+        )}
       </Container>
     </Card.Body>
   );

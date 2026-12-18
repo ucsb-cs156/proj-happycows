@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import AdminGameCard from "main/components/Game/AdminGameCard";
 import { useBackend } from "main/utils/useBackend";
-import { useCurrentUser } from "main/utils/currentUser";
+import { hasRole, useCurrentUser } from "main/utils/currentUser";
 import {
   getFocusTargetId,
   scrollToFocusTarget,
@@ -16,6 +16,8 @@ export default function AdminListGamePageV2() {
   const navigate = useNavigate();
 
   const [query, setQuery] = useState("");
+  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const gamesUrl = isAdmin ? "/api/game/allplus" : "/api/game/mine";
 
   const handleQueryChange = (event) => {
     setQuery(event.target.value);
@@ -27,11 +29,7 @@ export default function AdminListGamePageV2() {
     error: _error,
     status: _status,
     isFetching,
-  } = useBackend(
-    ["/api/game/allplus"],
-    { method: "GET", url: "/api/game/allplus" },
-    [],
-  );
+  } = useBackend([gamesUrl], { method: "GET", url: gamesUrl }, []);
   // Stryker restore  all
 
   const sortedGame = [...game].sort((a, b) => b.game.id - a.game.id);

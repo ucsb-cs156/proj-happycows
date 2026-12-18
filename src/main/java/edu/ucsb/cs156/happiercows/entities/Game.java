@@ -64,6 +64,8 @@ public class Game {
     @JsonIgnore
     private Long ownerId;
 
+    private Long consentBriefingId;
+
     // these defaults match old behavior
     @Enumerated(EnumType.STRING)
     @Builder.Default

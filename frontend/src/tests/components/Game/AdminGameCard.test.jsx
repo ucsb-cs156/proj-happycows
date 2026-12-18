@@ -84,6 +84,36 @@ describe("AdminGameCard tests", () => {
     expect(container.firstChild).toBeNull();
   });
 
+  test("shows briefing status and game edit access to instructors", () => {
+    mockHasRole.mockImplementation((_user, role) => role === "ROLE_INSTRUCTOR");
+    const commonItem = {
+      ...gamePlusFixtures.threeGamePlus[0],
+      game: {
+        ...gamePlusFixtures.threeGamePlus[0].game,
+        consentBriefingId: 7,
+      },
+    };
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminGameCard
+            commonItem={commonItem}
+            currentUser={currentUserFixtures.instructorUser}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByTestId("AdminGameCard-ConsentBriefing-1"),
+    ).toHaveTextContent("Attached");
+    expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("AdminGameCard-Delete-1"),
+    ).not.toBeInTheDocument();
+  });
+
   test("displays all game fields correctly", () => {
     const queryClient = new QueryClient();
     const commonItem = gamePlusFixtures.threeGamePlus[0];

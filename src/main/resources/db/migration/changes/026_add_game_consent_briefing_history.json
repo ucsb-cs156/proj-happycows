@@ -1,0 +1,41 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "026-add-game-consent-briefing-history",
+        "author": "copilot",
+        "changes": [
+          {
+            "addColumn": {
+              "tableName": "game",
+              "columns": [
+                { "column": { "name": "consent_briefing_id", "type": "BIGINT" } }
+              ]
+            }
+          },
+          {
+            "createTable": {
+              "tableName": "game_consent_briefings",
+              "columns": [
+                { "column": { "name": "id", "type": "BIGINT", "autoIncrement": true, "constraints": { "primaryKey": true, "nullable": false } } },
+                { "column": { "name": "game_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "consent_briefing_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "attached_at", "type": "TIMESTAMP", "constraints": { "nullable": false } } },
+                { "column": { "name": "detached_at", "type": "TIMESTAMP" } }
+              ]
+            }
+          },
+          {
+            "createIndex": {
+              "tableName": "game_consent_briefings",
+              "indexName": "IDX_GAME_CONSENT_BRIEFINGS_GAME",
+              "columns": [
+                { "column": { "name": "game_id" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -68,7 +68,10 @@ export default function AdminGameCard({ commonItem, currentUser }) {
     </Modal>
   );
 
-  if (!hasRole(currentUser, "ROLE_ADMIN")) {
+  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const isInstructor = hasRole(currentUser, "ROLE_INSTRUCTOR");
+
+  if (!isAdmin && !isInstructor) {
     return null;
   }
 
@@ -208,12 +211,22 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             </Col>
             <Col xs={12} sm={6} md={3} className="mb-3">
               <div>
-                <strong>Owner:</strong>
+                <strong>Consent briefing:</strong>
               </div>
-              <div>
-                <Owner kind="game" id={game.id} name={game.name} />
+              <div data-testid={`AdminGameCard-ConsentBriefing-${game.id}`}>
+                {game.consentBriefingId != null ? "Attached" : "None"}
               </div>
             </Col>
+            {isAdmin && (
+              <Col xs={12} sm={6} md={3} className="mb-3">
+                <div>
+                  <strong>Owner:</strong>
+                </div>
+                <div>
+                  <Owner kind="game" id={game.id} name={game.name} />
+                </div>
+              </Col>
+            )}
           </Row>
           <hr />
           <div className="d-flex flex-wrap gap-2">
@@ -225,47 +238,57 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             >
               Edit
             </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={handleDelete}
-              data-testid={`AdminGameCard-Delete-${game.id}`}
-            >
-              Delete
-            </Button>
-            <Button
-              variant="success"
-              size="sm"
-              href={`/api/gamestats/download?gameId=${game.id}`}
-              data-testid={`AdminGameCard-StatsCSV-${game.id}`}
-            >
-              Stats CSV
-            </Button>
-            <Button
-              variant="info"
-              size="sm"
-              href={`/admin/announcements/${game.id}`}
-              data-testid={`AdminGameCard-Announcements-${game.id}`}
-            >
-              Announcements
-            </Button>
-            <Button
-              variant="info"
-              size="sm"
-              href={`/admin/chat/${game.id}`}
-              data-testid={`AdminGameCard-Chat-${game.id}`}
-            >
-              Chat
-            </Button>
-            <Button
-              variant="info"
-              size="sm"
-              href={`/admin/dashboard/${game.id}`}
-              data-testid={`AdminGameCard-Dashboard-${game.id}`}
-            >
-              Dashboard
-            </Button>
-            {game.courseId != null && (
+            {isAdmin && (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={handleDelete}
+                data-testid={`AdminGameCard-Delete-${game.id}`}
+              >
+                Delete
+              </Button>
+            )}
+            {isAdmin && (
+              <Button
+                variant="success"
+                size="sm"
+                href={`/api/gamestats/download?gameId=${game.id}`}
+                data-testid={`AdminGameCard-StatsCSV-${game.id}`}
+              >
+                Stats CSV
+              </Button>
+            )}
+            {isAdmin && (
+              <Button
+                variant="info"
+                size="sm"
+                href={`/admin/announcements/${game.id}`}
+                data-testid={`AdminGameCard-Announcements-${game.id}`}
+              >
+                Announcements
+              </Button>
+            )}
+            {isAdmin && (
+              <Button
+                variant="info"
+                size="sm"
+                href={`/admin/chat/${game.id}`}
+                data-testid={`AdminGameCard-Chat-${game.id}`}
+              >
+                Chat
+              </Button>
+            )}
+            {isAdmin && (
+              <Button
+                variant="info"
+                size="sm"
+                href={`/admin/dashboard/${game.id}`}
+                data-testid={`AdminGameCard-Dashboard-${game.id}`}
+              >
+                Dashboard
+              </Button>
+            )}
+            {isAdmin && game.courseId != null && (
               <Button
                 variant="info"
                 size="sm"

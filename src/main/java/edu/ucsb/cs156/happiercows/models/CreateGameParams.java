@@ -44,4 +44,7 @@ public class CreateGameParams {
 
     // Optional id of the Course this game is associated with; null means no course.
     private Long courseId;
+
+    // Optional id of the consent briefing attached to this game.
+    private Long consentBriefingId;
 }
