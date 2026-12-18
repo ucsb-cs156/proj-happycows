@@ -9,7 +9,7 @@ happycows,edu.ucsb.cs156.happiercows.services,ReportService,0,155,0,2,0,40,0,6,0
 happycows,edu.ucsb.cs156.happiercows.services,SystemInfoServiceImpl,0,64,0,4,0,18,0,6,0,4
 happycows,edu.ucsb.cs156.happiercows.services,GameStatsService,0,85,0,0,0,20,0,4,0,4
 happycows,edu.ucsb.cs156.happiercows.services,ParticipationGradeService,0,340,0,32,0,70,0,27,0,11
-happycows,edu.ucsb.cs156.happiercows.services,CourseAccessService,0,124,0,26,0,29,0,17,0,4
+happycows,edu.ucsb.cs156.happiercows.services,CourseAccessService,0,222,0,38,0,49,0,31,0,12
 happycows,edu.ucsb.cs156.happiercows.services,JobUserProviderImpl,0,26,0,4,0,5,0,5,0,3
 happycows,edu.ucsb.cs156.happiercows.services,FarmLockService,0,15,0,0,0,5,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.services,GrantedAuthoritiesService,0,21,0,0,0,7,0,3,0,3
@@ -64,6 +64,7 @@ happycows,edu.ucsb.cs156.happiercows.errors,InvalidNumberOfCowsException,0,4,0,0
 happycows,edu.ucsb.cs156.happiercows.errors,NotEnoughMoneyException,0,4,0,0,0,2,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.errors,NoCowsException,0,4,0,0,0,2,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.errors,CourseAccessDeniedException,0,11,0,0,0,2,0,1,0,1
+happycows,edu.ucsb.cs156.happiercows.errors,CourseManagementDeniedException,0,15,0,2,0,4,0,2,0,1
 happycows,edu.ucsb.cs156.happiercows.errors,EntityNotFoundException,0,63,0,0,0,11,0,3,0,3
 happycows,edu.ucsb.cs156.happiercows.errors,GameHiddenException,0,11,0,0,0,2,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.entities,Report,0,9,0,0,0,1,0,1,0,1
@@ -73,7 +74,7 @@ happycows,edu.ucsb.cs156.happiercows.entities,Farmer,0,15,0,0,0,5,0,4,0,4
 happycows,edu.ucsb.cs156.happiercows.entities,User,0,16,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.entities,Game,0,43,0,6,0,6,0,6,0,3
 happycows,edu.ucsb.cs156.happiercows.entities,Herd,0,8,0,0,0,2,0,2,0,2
-happycows,edu.ucsb.cs156.happiercows.controllers,CourseController,0,124,0,0,0,26,0,11,0,11
+happycows,edu.ucsb.cs156.happiercows.controllers,CourseController,0,104,0,0,0,23,0,9,0,9
 happycows,edu.ucsb.cs156.happiercows.controllers,ChatMessageController,0,414,0,30,0,82,0,29,0,14
 happycows,edu.ucsb.cs156.happiercows.controllers,FarmerController,0,543,0,34,0,107,0,27,0,10
 happycows,edu.ucsb.cs156.happiercows.controllers,GameController,0,982,0,64,0,226,0,60,0,28
@@ -85,11 +86,11 @@ happycows,edu.ucsb.cs156.happiercows.controllers,ConsentBriefingController,0,255
 happycows,edu.ucsb.cs156.happiercows.controllers,BannedWordsController,0,83,0,4,0,12,0,7,0,5
 happycows,edu.ucsb.cs156.happiercows.controllers,UserInfoController,0,24,0,0,0,7,0,3,0,3
 happycows,edu.ucsb.cs156.happiercows.controllers,ApiController,0,38,0,0,0,12,0,6,0,6
-happycows,edu.ucsb.cs156.happiercows.controllers,StaffController,0,272,0,16,0,58,0,20,0,12
+happycows,edu.ucsb.cs156.happiercows.controllers,StaffController,0,289,0,16,0,63,0,19,0,11
 happycows,edu.ucsb.cs156.happiercows.controllers,SystemInfoController,0,7,0,0,0,2,0,2,0,2
-happycows,edu.ucsb.cs156.happiercows.controllers,StudentController,0,290,0,14,0,67,0,20,0,13
+happycows,edu.ucsb.cs156.happiercows.controllers,StudentController,0,307,0,14,0,72,0,19,0,12
 happycows,edu.ucsb.cs156.happiercows.controllers,AnnouncementsController,0,412,0,46,0,97,0,36,0,13
-happycows,edu.ucsb.cs156.happiercows.controllers,ParticipationGradeController,0,92,0,0,0,22,0,4,0,4
+happycows,edu.ucsb.cs156.happiercows.controllers,ParticipationGradeController,0,104,0,0,0,24,0,4,0,4
 happycows,edu.ucsb.cs156.happiercows.controllers,UsersController,0,218,0,2,0,26,0,13,0,12
 happycows,edu.ucsb.cs156.happiercows.controllers,CSRFController,0,5,0,0,0,2,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.controllers,GameFeaturesController,0,16,0,0,0,6,0,3,0,3
