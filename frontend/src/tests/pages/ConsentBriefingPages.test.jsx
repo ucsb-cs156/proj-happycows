@@ -437,8 +437,16 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByText(/consent version associated with that game/i),
     ).toBeInTheDocument();
+    const expectedCreatedAt = new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }).format(new Date(locked.createdAt));
     expect(screen.getByText(/Owner ID:/)).toHaveTextContent(
-      "Owner ID: 42 · Created: 01/02/2025, 3:04 AM · Locked",
+      `Owner ID: 42 · Created: ${expectedCreatedAt} · Locked`,
     );
   });
 
