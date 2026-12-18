@@ -36,7 +36,7 @@ class GameAccessServiceTests {
     @InjectMocks
     GameAccessService service;
 
-    private CurrentUser currentUser(Long id, String... roles) {
+    private CurrentUser currentUser(long id, String... roles) {
         return CurrentUser.builder().user(User.builder().id(id).build())
                 .roles(Arrays.stream(roles).map(SimpleGrantedAuthority::new).toList()).build();
     }
@@ -55,7 +55,7 @@ class GameAccessServiceTests {
         assertTrue(service.canManageGame(instructor, mine));
         assertFalse(service.canManageGame(instructor, theirs));
         assertFalse(service.canManageGame(instructor, unowned));
-        assertFalse(service.canManageGame(currentUser(null, "ROLE_INSTRUCTOR"), unowned));
+        assertFalse(service.canManageGame(currentUser(0L, "ROLE_INSTRUCTOR"), unowned));
         assertFalse(service.canManageGame(currentUser(7L, "ROLE_USER"), mine));
         assertFalse(service.canManageGame(currentUser(7L, "INSTRUCTOR"), mine));
     }

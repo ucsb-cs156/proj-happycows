@@ -893,7 +893,7 @@ when(farmerRepository.findByGameIdAndUserId(gameId, userId)).thenReturn(Optional
         PageRequest page = PageRequest.of(0, 10, Sort.by("timestamp").descending());
         when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
         when(gameAccessService.canManageGame(any(), eq(game))).thenReturn(true);
-        when(chatMessageRepository.findById(7L)).thenReturn(Optional.of(message));
+        when(chatMessageRepository.findById(Long.valueOf(7L))).thenReturn(Optional.of(message));
         when(chatMessageRepository.findByGameId(42L, page)).thenReturn(Page.empty());
         when(chatMessageRepository.findAllByGameId(42L, page)).thenReturn(Page.empty());
         when(chatMessageRepository.findByGameIdAndHidden(42L, page)).thenReturn(Page.empty());
@@ -915,8 +915,8 @@ when(farmerRepository.findByGameIdAndUserId(gameId, userId)).thenReturn(Optional
         ChatMessage ownMessage = ChatMessage.builder().id(8L).gameId(42L).userId(1L).build();
         PageRequest page = PageRequest.of(0, 10, Sort.by("timestamp").descending());
         when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
-        when(chatMessageRepository.findById(7L)).thenReturn(Optional.of(otherMessage));
-        when(chatMessageRepository.findById(8L)).thenReturn(Optional.of(ownMessage));
+        when(chatMessageRepository.findById(Long.valueOf(7L))).thenReturn(Optional.of(otherMessage));
+        when(chatMessageRepository.findById(Long.valueOf(8L))).thenReturn(Optional.of(ownMessage));
         when(chatMessageRepository.findByGameId(42L, page)).thenReturn(Page.empty());
         doThrow(new GameManagementDeniedException(42L)).when(gameAccessService).checkCanManageGame(any(), eq(42L));
 
@@ -937,7 +937,7 @@ when(farmerRepository.findByGameIdAndUserId(gameId, userId)).thenReturn(Optional
     @Test
     public void adminCanHideWithoutFarmerRecord() throws Exception {
         ChatMessage message = ChatMessage.builder().id(7L).gameId(42L).userId(2L).build();
-        when(chatMessageRepository.findById(7L)).thenReturn(Optional.of(message));
+        when(chatMessageRepository.findById(Long.valueOf(7L))).thenReturn(Optional.of(message));
         mockMvc.perform(put("/api/chat/hide?chatMessageId=7").with(csrf())).andExpect(status().isOk());
         verify(chatMessageRepository).save(message);
     }
