@@ -1,6 +1,7 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import org.springframework.context.annotation.Import;
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDateTime;
@@ -46,6 +48,9 @@ public class HerdControllerTests extends ControllerTestCase {
 
     @MockBean
     CourseAccessService courseAccessService;
+
+    @MockBean
+    GameAccessService gameAccessService;
 
     Game testGame = Game.builder()
             .id(1L)
@@ -80,6 +85,33 @@ public class HerdControllerTests extends ControllerTestCase {
         verifyNoInteractions(herdRepository);
     }
 
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void instructor_can_get_herds_for_owned_game() throws Exception {
+        Farmer farmer = farmerFor(User.builder().id(2L).build());
+        List<Herd> herds = herdsFor(farmer);
+        when(farmerRepository.findByGameIdAndUserId(1L, 2L)).thenReturn(Optional.of(farmer));
+        when(herdRepository.findByGameIdAndUserId(1L, 2L)).thenReturn(herds);
+
+        MvcResult response = mockMvc.perform(get("/api/herds?gameId=1&userId=2"))
+                .andExpect(status().isOk()).andReturn();
+
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
+        assertEquals(mapper.writeValueAsString(herds), response.getResponse().getContentAsString());
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void instructor_cannot_get_herds_for_another_game() throws Exception {
+        doThrow(new AccessDeniedException("denied")).when(gameAccessService)
+                .checkCanManageGame(any(), eq(2L));
+
+        mockMvc.perform(get("/api/herds?gameId=2&userId=2")).andExpect(status().isForbidden());
+
+        verify(gameAccessService).checkCanManageGame(any(), eq(2L));
+        verifyNoInteractions(farmerRepository, herdRepository);
+    }
+
     @WithMockUser(roles = {"ADMIN"})
     @Test
     public void admin_can_get_herds_for_a_farmer() throws Exception {
@@ -93,6 +125,7 @@ public class HerdControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk()).andReturn();
 
         verify(herdRepository, times(1)).findByGameIdAndUserId(eq(1L), eq(2L));
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
         assertEquals(mapper.writeValueAsString(herds), response.getResponse().getContentAsString());
     }
 

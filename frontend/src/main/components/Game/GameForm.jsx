@@ -11,6 +11,7 @@ import { useBackend } from "main/utils/useBackend";
 import { useEffect } from "react";
 import HealthUpdateStrategiesDropdown from "main/components/Game/HealthStrategiesUpdateDropdown";
 import CourseSelectDropdown from "main/components/Courses/CourseSelectDropdown";
+import { hasRole, useCurrentUser } from "main/utils/currentUser";
 
 // The fields that get their starting values from /api/game/defaults
 const FIELDS_WITH_SERVER_DEFAULTS = [
@@ -25,6 +26,7 @@ const FIELDS_WITH_SERVER_DEFAULTS = [
 ];
 
 function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
+  const { data: currentUser } = useCurrentUser();
   let modifiedGame = initialGame ? { ...initialGame } : {}; // make a shallow copy of initialGame
 
   if (modifiedGame.startingDate) {
@@ -579,6 +581,10 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
             initialValue={modifiedGame.courseId}
             register={register}
             includeNoCourseOption
+            managedOnly={
+              hasRole(currentUser, "ROLE_INSTRUCTOR") &&
+              !hasRole(currentUser, "ROLE_ADMIN")
+            }
             testIdPrefix={testid}
           />
         </Col>

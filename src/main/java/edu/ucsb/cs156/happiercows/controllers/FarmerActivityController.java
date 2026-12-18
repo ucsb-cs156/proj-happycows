@@ -20,6 +20,7 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerActivityRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.services.FarmerActivityService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -42,6 +43,9 @@ public class FarmerActivityController extends ApiController {
   @Autowired
   private FarmerActivityService farmerActivityService;
 
+  @Autowired
+  private GameAccessService gameAccessService;
+
   @Operation(
       summary =
           "Record a play-page view for the current user, if their email matches a student "
@@ -60,13 +64,14 @@ public class FarmerActivityController extends ApiController {
         user, game, f, FarmerActivity.ACTIVITY_TYPE_PLAY_PAGE_VIEW, f.getNumOfCows()));
   }
 
-  @Operation(summary = "Get a farmer's activity history (admin only), reverse chronological")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @Operation(summary = "Get a farmer's activity history (admin or game owner), reverse chronological")
+  @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
   @GetMapping("/all")
   public List<FarmerActivity> getActivityForFarmer(
       @Parameter(name = "userId") @RequestParam Long userId,
       @Parameter(name = "gameId") @RequestParam Long gameId) {
 
+    gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
     Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
         .orElseThrow(
             () -> new EntityNotFoundException(Farmer.class, "gameId", gameId, "userId", userId));
@@ -76,12 +81,13 @@ public class FarmerActivityController extends ApiController {
 
   @Operation(
       summary =
-          "Get all farmers' activity history for a game (admin only), reverse chronological")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+          "Get all farmers' activity history for a game (admin or game owner), reverse chronological")
+  @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
   @GetMapping("/game")
   public List<FarmerActivity> getActivityForGame(
       @Parameter(name = "gameId") @RequestParam Long gameId) {
 
+    gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
     Game game = gameRepository.findById(gameId)
         .orElseThrow(() -> new EntityNotFoundException("Game", gameId));
 

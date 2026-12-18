@@ -8,6 +8,11 @@ const { ChatHistoryPageSpy } = vi.hoisted(() => ({
   ChatHistoryPageSpy: vi.fn(),
 }));
 
+vi.mock("main/utils/currentUser", () => ({
+  useCurrentUser: () => ({ data: { admin: true } }),
+  hasRole: (user) => user.admin,
+}));
+
 vi.mock("main/pages/ChatHistoryPage", () => ({
   __esModule: true,
   default: (props) => {
@@ -64,7 +69,12 @@ describe("AdminChatPage tests (coverage + Stryker)", () => {
 
     const props = ChatHistoryPageSpy.mock.calls[0][0];
 
-    expect(Object.keys(props)).toStrictEqual(["readOnly", "isAdmin"]);
+    expect(Object.keys(props)).toStrictEqual([
+      "readOnly",
+      "isAdmin",
+      "canSetCooldown",
+    ]);
+    expect(props.canSetCooldown).toBe(true);
   });
 
   test("renders exactly once per render", () => {

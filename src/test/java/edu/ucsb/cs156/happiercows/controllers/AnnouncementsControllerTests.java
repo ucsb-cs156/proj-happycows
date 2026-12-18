@@ -6,6 +6,9 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.eq;
 
 import static org.mockito.ArgumentMatchers.any;
 
@@ -46,6 +49,10 @@ import edu.ucsb.cs156.happiercows.entities.Announcement;
 
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
+import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -62,6 +69,12 @@ public class AnnouncementsControllerTests extends ControllerTestCase {
 
     @MockBean
     UserRepository userRepository;
+
+    @MockBean
+    GameRepository gameRepository;
+
+    @MockBean
+    GameAccessService gameAccessService;
 
     @Autowired
     ObjectMapper mapper;
@@ -712,7 +725,7 @@ public class AnnouncementsControllerTests extends ControllerTestCase {
             .andExpect(status().isBadRequest()).andReturn();
 
         // assert
-        verify(announcementRepository, times(0)).findByAnnouncementId(id);
+        verify(announcementRepository, atLeastOnce()).findByAnnouncementId(id);
         verify(announcementRepository, times(0)).save(any(Announcement.class));
     }
 
@@ -834,5 +847,62 @@ public class AnnouncementsControllerTests extends ControllerTestCase {
 
         // assert
         verify(announcementRepository, atLeastOnce()).save(any(Announcement.class));
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void ownerCanManageAnnouncementsWithoutJoiningGame() throws Exception {
+        Game game = Game.builder().id(42L).build();
+        Announcement announcement = Announcement.builder().id(7L).gameId(42L).announcementText("old").build();
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(gameAccessService.canManageGame(any(), eq(game))).thenReturn(true);
+        when(announcementRepository.findByAnnouncementId(7L)).thenReturn(Optional.of(announcement));
+        when(announcementRepository.findByGameId(eq(42L), any())).thenReturn(Page.empty());
+        when(announcementRepository.findCurrentByGameId(eq(42L), any())).thenReturn(Page.empty());
+
+        mockMvc.perform(post("/api/announcements/post?gameId=42&announcementText=new").with(csrf()))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/api/announcements/getbygameid?gameId=42")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/announcements/current?gameId=42")).andExpect(status().isOk());
+        mockMvc.perform(put("/api/announcements/put?id=7&gameId=42&announcementText=updated").with(csrf()))
+            .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/announcements/delete?id=7").with(csrf())).andExpect(status().isOk());
+        verify(gameAccessService).checkCanManageGame(any(), eq(42L));
+        verify(announcementRepository).delete(announcement);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void nonOwnerHasOnlyPlayerAnnouncementRights() throws Exception {
+        Game game = Game.builder().id(42L).build();
+        Announcement announcement = Announcement.builder().id(7L).gameId(42L).build();
+        when(gameRepository.findById(42L)).thenReturn(Optional.of(game));
+        when(announcementRepository.findByAnnouncementId(7L)).thenReturn(Optional.of(announcement));
+        doThrow(new GameManagementDeniedException(42L)).when(gameAccessService).checkCanManageGame(any(), eq(42L));
+
+        mockMvc.perform(post("/api/announcements/post?gameId=42&announcementText=new").with(csrf()))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/announcements/current?gameId=42")).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/announcements/delete?id=7").with(csrf())).andExpect(status().isForbidden());
+        verify(announcementRepository, never()).delete(any());
+
+        when(farmerRepository.findByGameIdAndUserId(42L, 1L)).thenReturn(Optional.of(Farmer.builder().build()));
+        mockMvc.perform(post("/api/announcements/post?gameId=42&announcementText=new").with(csrf()))
+            .andExpect(status().isOk());
+        mockMvc.perform(put("/api/announcements/put?id=7&gameId=42&announcementText=updated").with(csrf()))
+            .andExpect(status().isOk());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void editCannotSpoofAnnouncementGame() throws Exception {
+        Announcement announcement = Announcement.builder().id(7L).gameId(43L).announcementText("old").build();
+        when(announcementRepository.findByAnnouncementId(7L)).thenReturn(Optional.of(announcement));
+        when(farmerRepository.findByGameIdAndUserId(42L, 1L)).thenReturn(Optional.of(Farmer.builder().build()));
+
+        mockMvc.perform(put("/api/announcements/put?id=7&gameId=42&announcementText=spoof").with(csrf()))
+            .andExpect(status().isBadRequest());
+        assertEquals("old", announcement.getAnnouncementText());
+        verify(announcementRepository, never()).save(any());
     }
 }

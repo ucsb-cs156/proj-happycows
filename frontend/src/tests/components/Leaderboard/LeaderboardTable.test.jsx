@@ -5,6 +5,8 @@ import LeaderboardTable from "main/components/Leaderboard/LeaderboardTable";
 import { currentUserFixtures } from "fixtures/currentUserFixtures";
 import leaderboardFixtures from "fixtures/leaderboardFixtures";
 import { vi } from "vitest";
+import axios from "axios";
+import AxiosMockAdapter from "axios-mock-adapter";
 
 const mockedNavigate = vi.fn();
 
@@ -18,6 +20,33 @@ describe("LeaderboardTable tests", () => {
 
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  test("a manager can confirm removing a farmer", async () => {
+    const axiosMock = new AxiosMockAdapter(axios);
+    axiosMock.onDelete("/api/game/1/users/1").reply(200, {});
+    const confirm = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <LeaderboardTable
+            leaderboardUsers={leaderboardFixtures.oneFarmerLB}
+            isAdminView
+            gameId="1"
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(axiosMock.history.delete).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+    expect(confirm).toHaveBeenCalledWith("Remove one from this game?");
+    confirm.mockRestore();
+    axiosMock.restore();
   });
 
   test("renders without crashing for empty table with user not logged in", () => {

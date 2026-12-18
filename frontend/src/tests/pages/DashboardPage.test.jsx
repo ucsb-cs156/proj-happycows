@@ -93,6 +93,39 @@ beforeEach(() => {
   });
 });
 
+describe("DashboardPage as instructor", () => {
+  beforeEach(() => {
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock.onGet("/api/game/plus").reply(200, baseGamePlus);
+  });
+
+  test("shows management controls for an owned game", async () => {
+    axiosMock.onGet("/api/game/managedplus").reply(200, [baseGamePlus]);
+    renderWithRoute("/dashboard/7");
+    expect(
+      await screen.findByTestId("DashboardPage-admin-controls"),
+    ).toBeInTheDocument();
+  });
+
+  test("does not show management controls for another game", async () => {
+    axiosMock.onGet("/api/game/managedplus").reply(200, []);
+    renderWithRoute("/dashboard/7");
+    await screen.findByRole("heading", { name: /test game 7/i });
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.some(
+          (request) => request.url === "/api/game/managedplus",
+        ),
+      ).toBe(true),
+    );
+    expect(
+      screen.queryByTestId("DashboardPage-admin-controls"),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("DashboardPage as admin", () => {
   beforeEach(() => {
     axiosMock

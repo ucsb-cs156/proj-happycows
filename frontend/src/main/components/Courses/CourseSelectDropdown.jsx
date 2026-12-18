@@ -12,11 +12,13 @@ function CourseSelectDropdown({
   register,
   includeNoCourseOption = false,
   testIdPrefix = "CourseSelectDropdown",
+  managedOnly = false,
 }) {
+  const coursesUrl = managedOnly ? "/api/course/managed" : "/api/course/all";
   // Stryker disable all
-  const { data: courses } = useBackend(["/api/course/all"], {
+  const { data: courses } = useBackend([coursesUrl], {
     method: "GET",
-    url: "/api/course/all",
+    url: coursesUrl,
   });
   // Stryker restore all
 

@@ -14,7 +14,11 @@ import { useBackendMutation } from "main/utils/useBackend";
 const PAGE_SIZE = 25;
 const REFRESH_RATE = 2000;
 
-const ChatHistoryPage = ({ readOnly = false, isAdmin = false }) => {
+const ChatHistoryPage = ({
+  readOnly = false,
+  isAdmin = false,
+  canSetCooldown = isAdmin,
+}) => {
   const { gameId } = useParams();
   const navigate = useNavigate();
   const loadMoreRef = useRef(null);
@@ -133,7 +137,7 @@ const ChatHistoryPage = ({ readOnly = false, isAdmin = false }) => {
             <span className="text-muted">Game #{gameId}</span>
           </div>
 
-          {isAdmin && (
+          {canSetCooldown && (
             <div className="text-muted mt-1" style={{ fontSize: "0.9rem" }}>
               <span style={{ color: "red", fontWeight: "bold" }}>🚫</span> =
               Deleted Message
