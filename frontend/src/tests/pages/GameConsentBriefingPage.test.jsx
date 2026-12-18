@@ -6,6 +6,8 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import GameConsentBriefingPage from "main/pages/GameConsentBriefingPage";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
+import * as useBackendModule from "main/utils/useBackend";
+import { vi } from "vitest";
 
 describe("GameConsentBriefingPage", () => {
   const axiosMock = new AxiosMockAdapter(axios);
@@ -28,8 +30,10 @@ describe("GameConsentBriefingPage", () => {
   });
 
   test("loads and displays the attached briefing", async () => {
+    const queryClient = new QueryClient();
+    const useBackendSpy = vi.spyOn(useBackendModule, "useBackend");
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={["/game/12/consent-briefing"]}>
           <Routes>
             <Route
@@ -46,5 +50,19 @@ describe("GameConsentBriefingPage", () => {
     expect(
       screen.getByRole("button", { name: "Back to games" }),
     ).toHaveAttribute("href", "/");
+    expect(useBackendSpy).toHaveBeenCalledWith(
+      ["/api/game/consent-briefing?gameId=12"],
+      {
+        method: "GET",
+        url: "/api/game/consent-briefing",
+        params: { gameId: "12" },
+      },
+    );
+    expect(
+      queryClient.getQueryData([
+        "/api/game/consent-briefing?gameId=12",
+      ]),
+    ).toMatchObject({ id: 8 });
+    useBackendSpy.mockRestore();
   });
 });

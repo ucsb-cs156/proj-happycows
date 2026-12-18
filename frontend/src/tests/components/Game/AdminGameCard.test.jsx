@@ -114,6 +114,25 @@ describe("AdminGameCard tests", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("shows no briefing status when no briefing is attached", () => {
+    const commonItem = gamePlusFixtures.threeGamePlus[0];
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminGameCard
+            commonItem={commonItem}
+            currentUser={currentUserFixtures.adminUser}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByTestId("AdminGameCard-ConsentBriefing-1"),
+    ).toHaveTextContent("None");
+  });
+
   test("displays all game fields correctly", () => {
     const queryClient = new QueryClient();
     const commonItem = gamePlusFixtures.threeGamePlus[0];
