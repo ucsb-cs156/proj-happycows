@@ -1,30 +1,23 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Button, Form } from "react-bootstrap";
 import { useForm, useWatch } from "react-hook-form";
-import { consentBriefingSections } from "./consentBriefingFields";
+import { getConsentBriefingSections } from "./consentBriefingFields";
 
-const emptyContents = () => ({
-  title: "",
-  ...Object.fromEntries(
-    consentBriefingSections.map(({ key }) => [
-      key,
-      { text: "", notApplicable: false },
-    ]),
-  ),
-});
-
-const toContents = (values) => ({
-  title: values.title,
-  ...Object.fromEntries(
-    consentBriefingSections.map(({ key }) => [
-      key,
-      {
-        text: values[key].text,
-        notApplicable: values[key].notApplicable,
-      },
-    ]),
-  ),
-});
+const toContents = (values) => {
+  const sections = getConsentBriefingSections();
+  return {
+    title: values.title,
+    ...Object.fromEntries(
+      sections.map(({ key }) => [
+        key,
+        {
+          text: values[key].text,
+          notApplicable: values[key].notApplicable,
+        },
+      ]),
+    ),
+  };
+};
 
 function ConsentBriefingForm({
   initialContents,
@@ -33,12 +26,12 @@ function ConsentBriefingForm({
   submitText = "Save",
   disabled = false,
 }) {
-  const defaultValues = useMemo(
-    () => ({
-      ...emptyContents(),
-      ...(initialContents ?? {}),
+  const defaultValues = useMemo(() => {
+    const sections = getConsentBriefingSections();
+    return {
+      title: initialContents?.title ?? "",
       ...Object.fromEntries(
-        consentBriefingSections.map(({ key }) => [
+        sections.map(({ key }) => [
           key,
           {
             text: initialContents?.[key]?.text ?? "",
@@ -46,9 +39,8 @@ function ConsentBriefingForm({
           },
         ]),
       ),
-    }),
-    [initialContents],
-  );
+    };
+  }, [initialContents]);
   const {
     control,
     register,
@@ -64,6 +56,7 @@ function ConsentBriefingForm({
     [watchedValues],
   );
   const currentContentsJson = JSON.stringify(currentContents);
+  const consentBriefingSections = getConsentBriefingSections();
 
   useEffect(() => {
     if (initialContents) {
@@ -133,12 +126,7 @@ function ConsentBriefingForm({
                   className="mb-2"
                   data-testid={`ConsentBriefingForm-${key}-useExample`}
                   disabled={disabled}
-                  onClick={() =>
-                    setValue(`${key}.text`, example, {
-                      shouldDirty: true,
-                      shouldTouch: true,
-                    })
-                  }
+                  onClick={() => setValue(`${key}.text`, example)}
                 >
                   Use example
                 </Button>

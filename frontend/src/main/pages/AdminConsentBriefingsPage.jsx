@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Modal } from "react-bootstrap";
 import { useNavigate } from "react-router";
 import { toast } from "react-toastify";
@@ -7,15 +7,15 @@ import OurTable from "main/components/OurTable";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
 
-const LIST_URL = "/api/consent-briefings";
-const PAGE_URL = "/admin/consent-briefings";
-
 export default function AdminConsentBriefingsPage() {
+  const LIST_URL = "/api/consent-briefings";
+  const PAGE_URL = "/admin/consent-briefings";
   const navigate = useNavigate();
   const [briefingToDelete, setBriefingToDelete] = useState(null);
-  const [cloningBriefingId, setCloningBriefingId] = useState(null);
-  const { data: briefings = [] } = useBackend(
+  const cloning = useRef(false);
+  const { data: briefings } = useBackend(
     [LIST_URL],
+    // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     { method: "GET", url: LIST_URL },
     [],
   );
@@ -47,12 +47,14 @@ export default function AdminConsentBriefingsPage() {
     [LIST_URL],
   );
   const cloneBriefing = (briefing, button) => {
+    if (cloning.current) {
+      return;
+    }
+    cloning.current = true;
     button.disabled = true;
-    setCloningBriefingId(briefing.id);
     cloneMutation.mutate(briefing, {
       onSettled: () => {
-        button.disabled = false;
-        setCloningBriefingId(null);
+        cloning.current = false;
       },
     });
   };
@@ -78,7 +80,6 @@ export default function AdminConsentBriefingsPage() {
     },
     {
       Header: "View",
-      id: "View",
       Cell: ({ row }) => (
         <Button
           variant="secondary"
@@ -91,7 +92,6 @@ export default function AdminConsentBriefingsPage() {
     },
     {
       Header: "Edit",
-      id: "Edit",
       Cell: ({ row }) =>
         row.original.locked ? (
           <span data-testid={`ConsentBriefingsTable-row-${row.index}-edit`}>
@@ -109,12 +109,11 @@ export default function AdminConsentBriefingsPage() {
     },
     {
       Header: "Clone",
-      id: "Clone",
       Cell: ({ row }) => (
         <Button
           variant="outline-primary"
           onClick={(event) => cloneBriefing(row.original, event.currentTarget)}
-          disabled={cloneMutation.isLoading || cloningBriefingId !== null}
+          disabled={cloneMutation.isLoading}
           data-testid={`ConsentBriefingsTable-row-${row.index}-clone`}
         >
           Clone
@@ -123,7 +122,6 @@ export default function AdminConsentBriefingsPage() {
     },
     {
       Header: "Delete",
-      id: "Delete",
       Cell: ({ row }) =>
         row.original.locked ? (
           <span data-testid={`ConsentBriefingsTable-row-${row.index}-delete`}>

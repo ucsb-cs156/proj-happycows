@@ -11,6 +11,7 @@ export default function AdminEditConsentBriefingPage() {
   const { id } = useParams();
   const [draftContents, setDraftContents] = useState(null);
   const { data: briefing } = useBackend([`/api/consent-briefings/${id}`], {
+    // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     method: "GET",
     url: `/api/consent-briefings/${id}`,
   });

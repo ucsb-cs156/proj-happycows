@@ -4,21 +4,10 @@ import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingForm from "main/components/ConsentBriefings/ConsentBriefingForm";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
-import { consentBriefingSections } from "main/components/ConsentBriefings/consentBriefingFields";
 import { useBackendMutation } from "main/utils/useBackend";
 
-const emptyContents = {
-  title: "",
-  ...Object.fromEntries(
-    consentBriefingSections.map(({ key }) => [
-      key,
-      { text: "", notApplicable: false },
-    ]),
-  ),
-};
-
 export default function AdminCreateConsentBriefingPage() {
-  const [draftContents, setDraftContents] = useState(emptyContents);
+  const [draftContents, setDraftContents] = useState();
   const mutation = useBackendMutation(
     (content) => ({
       method: "POST",
@@ -41,7 +30,6 @@ export default function AdminCreateConsentBriefingPage() {
       <div className="row g-4">
         <div className="col-lg-6">
           <ConsentBriefingForm
-            initialContents={emptyContents}
             onSubmit={(content) => mutation.mutate(content)}
             onChange={setDraftContents}
             submitText="Create Consent Briefing"

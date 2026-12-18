@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef } from "react";
 import { Button, ButtonGroup } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "react-toastify";
@@ -10,8 +10,9 @@ import { formatDateTime } from "main/utils/dateUtils";
 export default function AdminViewConsentBriefingPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [cloning, setCloning] = useState(false);
+  const cloning = useRef(false);
   const { data: briefing } = useBackend([`/api/consent-briefings/${id}`], {
+    // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     method: "GET",
     url: `/api/consent-briefings/${id}`,
   });
@@ -29,12 +30,14 @@ export default function AdminViewConsentBriefingPage() {
     ["/api/consent-briefings"],
   );
   const cloneBriefing = (button) => {
+    if (cloning.current) {
+      return;
+    }
+    cloning.current = true;
     button.disabled = true;
-    setCloning(true);
     cloneMutation.mutate(undefined, {
       onSettled: () => {
-        button.disabled = false;
-        setCloning(false);
+        cloning.current = false;
       },
     });
   };
@@ -57,7 +60,7 @@ export default function AdminViewConsentBriefingPage() {
           <Button
             variant="outline-primary"
             onClick={(event) => cloneBriefing(event.currentTarget)}
-            disabled={cloneMutation.isLoading || cloning}
+            disabled={cloneMutation.isLoading}
           >
             Clone
           </Button>

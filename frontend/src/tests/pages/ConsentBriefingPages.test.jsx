@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import axios from "axios";
@@ -10,12 +16,20 @@ import AdminCreateConsentBriefingPage from "main/pages/AdminCreateConsentBriefin
 import AdminEditConsentBriefingPage from "main/pages/AdminEditConsentBriefingPage";
 import AdminViewConsentBriefingPage from "main/pages/AdminViewConsentBriefingPage";
 import { vi } from "vitest";
+import * as backend from "main/utils/useBackend";
 
 const mockedNavigate = vi.fn();
+const mockToast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
+
+vi.mock("react-toastify", async () => ({
+  ...(await vi.importActual("react-toastify")),
+  toast: mockToast,
+}));
 
 vi.mock("react-router", async () => ({
   ...(await vi.importActual("react-router")),
   useNavigate: () => mockedNavigate,
+  Navigate: ({ to }) => <p data-testid="redirect-destination">{to}</p>,
 }));
 
 describe("Consent briefing management pages", () => {
@@ -40,6 +54,8 @@ describe("Consent briefing management pages", () => {
   const setup = () => {
     axiosMock.reset();
     mockedNavigate.mockClear();
+    mockToast.mockClear();
+    mockToast.error.mockClear();
     axiosMock
       .onGet("/api/currentUser")
       .reply(200, apiCurrentUserFixtures.instructorUser);
@@ -85,6 +101,51 @@ describe("Consent briefing management pages", () => {
 
     expect(await screen.findByText("Attached briefing")).toBeInTheDocument();
     expect(screen.getAllByText("42")).toHaveLength(2);
+    for (const header of [
+      "ID",
+      "Title",
+      "Owner ID",
+      "Created",
+      "Beta state",
+      "Locked",
+      "View",
+      "Edit",
+      "Clone",
+      "Delete",
+    ]) {
+      expect(
+        screen.getByRole("columnheader", { name: header }),
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-cell-row-0-col-id"),
+    ).toHaveTextContent("8");
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-cell-row-2-col-Title"),
+    ).toBeEmptyDOMElement();
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-cell-row-1-col-betaTestMode"),
+    ).toHaveTextContent("Approved");
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-cell-row-0-col-locked"),
+    ).toHaveTextContent("Locked");
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-cell-row-1-col-locked"),
+    ).toHaveTextContent("Unlocked");
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-row-0-delete"),
+    ).toHaveTextContent("Locked");
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-row-1-edit"),
+    ).toHaveAttribute("href", "/admin/consent-briefings/7/edit");
+    expect(
+      screen.getByRole("button", { name: "Create Consent Briefing" }),
+    ).toHaveAttribute("href", "/admin/consent-briefings/create");
+    for (const column of ["View", "Edit", "Clone", "Delete"]) {
+      expect(
+        screen.getByTestId(`ConsentBriefingsTable-cell-row-0-col-${column}`),
+      ).toBeInTheDocument();
+    }
     expect(
       screen.getByTestId("ConsentBriefingsTable-cell-row-0-col-createdAt"),
     ).not.toBeEmptyDOMElement();
@@ -99,13 +160,15 @@ describe("Consent briefing management pages", () => {
 
     const cloneButton = screen.getByTestId("ConsentBriefingsTable-row-0-clone");
     fireEvent.click(cloneButton);
-    expect(cloneButton).toBeDisabled();
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
     expect(axiosMock.history.post[0].url).toBe(
       "/api/consent-briefings/8/clone",
     );
     expect(mockedNavigate).toHaveBeenCalledWith(
       "/admin/consent-briefings/9/edit",
+    );
+    expect(mockToast).toHaveBeenCalledWith(
+      "Consent briefing cloned. The copy is in beta test mode.",
     );
   });
 
@@ -146,6 +209,14 @@ describe("Consent briefing management pages", () => {
     fireEvent.click(screen.getByText("Delete briefing"));
     await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
     expect(axiosMock.history.delete[0].url).toBe("/api/consent-briefings/7");
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith("Consent briefing deleted."),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("ConsentBriefings-delete-modal"),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   test("re-enables clone when the API rejects a clone request", async () => {
@@ -161,9 +232,13 @@ describe("Consent briefing management pages", () => {
       "ConsentBriefingsTable-row-0-clone",
     );
     fireEvent.click(cloneButton);
-    expect(cloneButton).toBeDisabled();
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
-    await waitFor(() => expect(cloneButton).not.toBeDisabled());
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Not permitted"),
+    );
+    expect(
+      screen.getByTestId("ConsentBriefingsTable-row-0-clone"),
+    ).not.toBeDisabled();
   });
 
   test("keeps the create form available after the API rejects a briefing", async () => {
@@ -199,6 +274,7 @@ describe("Consent briefing management pages", () => {
     );
 
     const title = await screen.findByTestId("ConsentBriefingForm-title");
+    expect(title).toHaveValue("");
     fireEvent.change(title, { target: { value: "New research briefing" } });
     expect(
       await screen.findByRole("heading", {
@@ -213,11 +289,21 @@ describe("Consent briefing management pages", () => {
     fireEvent.click(screen.getByTestId("ConsentBriefingForm-submit"));
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
     const submittedContent = JSON.parse(axiosMock.history.post[0].data);
+    expect(axiosMock.history.post[0].url).toBe("/api/consent-briefings");
     expect(submittedContent.title).toBe("New research briefing");
     expect(submittedContent.element1).toEqual({
       text: "",
       notApplicable: false,
     });
+    expect(await screen.findByTestId("redirect-destination")).toHaveTextContent(
+      /^\/admin\/consent-briefings$/,
+    );
+    expect(mockToast).toHaveBeenCalledWith(
+      "Consent briefing created in beta test mode.",
+    );
+    expect(
+      screen.queryByTestId("ConsentBriefingForm-title"),
+    ).not.toBeInTheDocument();
   });
 
   test("shows the locked-version explanation when editing a locked briefing", async () => {
@@ -235,6 +321,9 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByText(/preserving its content keeps the consent version/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "View briefing" }),
+    ).toHaveAttribute("href", "/admin/consent-briefings/8");
   });
 
   test("does not render a form before the briefing has loaded", async () => {
@@ -299,6 +388,16 @@ describe("Consent briefing management pages", () => {
     expect(JSON.parse(axiosMock.history.put[0].data).title).toBe(
       "Updated consent text",
     );
+    expect(axiosMock.history.put[0].url).toBe("/api/consent-briefings/7");
+    expect(await screen.findByTestId("redirect-destination")).toHaveTextContent(
+      /^\/admin\/consent-briefings\/7$/,
+    );
+    expect(mockToast).toHaveBeenCalledWith(
+      "Consent briefing updated. It is now in beta test mode.",
+    );
+    expect(
+      screen.queryByTestId("ConsentBriefingForm-title"),
+    ).not.toBeInTheDocument();
   });
 
   test("keeps the edit form available after the API rejects an update", async () => {
@@ -338,6 +437,9 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByText(/consent version associated with that game/i),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Owner ID:/)).toHaveTextContent(
+      "Owner ID: 42 · Created: 01/02/2025, 3:04 AM · Locked",
+    );
   });
 
   test("approved read-only view omits beta notice and supports clone", async () => {
@@ -365,10 +467,124 @@ describe("Consent briefing management pages", () => {
 
     const cloneButton = screen.getByText("Clone");
     fireEvent.click(cloneButton);
-    expect(cloneButton).toBeDisabled();
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
     expect(mockedNavigate).toHaveBeenCalledWith(
       "/admin/consent-briefings/12/edit",
     );
+    expect(mockToast).toHaveBeenCalledWith(
+      "Consent briefing cloned in beta test mode.",
+    );
   });
+
+  test.each([
+    [
+      "list",
+      <AdminConsentBriefingsPage key="list" />,
+      "/admin/consent-briefings",
+    ],
+    [
+      "view",
+      <AdminViewConsentBriefingPage key="view" />,
+      "/admin/consent-briefings/8",
+    ],
+  ])(
+    "%s prevents duplicate clones until a failed request completes",
+    async (_name, page, path) => {
+      setup();
+      let rejectClone;
+      axiosMock.onGet("/api/consent-briefings").reply(200, [locked, unlocked]);
+      axiosMock.onGet("/api/consent-briefings/8").reply(200, locked);
+      axiosMock.onPost("/api/consent-briefings/8/clone").reply(
+        () =>
+          new Promise((resolve) => {
+            rejectClone = resolve;
+          }),
+      );
+      renderPage(page, path);
+      const buttons = await screen.findAllByRole("button", { name: "Clone" });
+      fireEvent.click(buttons[0]);
+      expect(buttons[0]).toBeDisabled();
+      fireEvent.click(buttons[0]);
+      await waitFor(() => {
+        for (const button of screen.getAllByRole("button", { name: "Clone" })) {
+          expect(button).toBeDisabled();
+        }
+      });
+      fireEvent.click(screen.getAllByRole("button", { name: "Clone" })[0]);
+      expect(axiosMock.history.post).toHaveLength(1);
+      await act(async () => rejectClone([403, { message: "Not permitted" }]));
+      await waitFor(() => {
+        for (const button of screen.getAllByRole("button", { name: "Clone" })) {
+          expect(button).toBeEnabled();
+        }
+      });
+      expect(mockedNavigate).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith("Not permitted");
+      axiosMock.onPost("/api/consent-briefings/8/clone").reply(200, {
+        ...locked,
+        id: 15,
+        locked: false,
+        betaTestMode: true,
+      });
+      fireEvent.click(screen.getAllByRole("button", { name: "Clone" })[0]);
+      await waitFor(() => expect(axiosMock.history.post).toHaveLength(2));
+      await waitFor(() =>
+        expect(mockedNavigate).toHaveBeenCalledWith(
+          "/admin/consent-briefings/15/edit",
+        ),
+      );
+    },
+  );
+
+  test.each([
+    [
+      "list",
+      <AdminConsentBriefingsPage key="list" />,
+      "/admin/consent-briefings",
+      ["/api/consent-briefings"],
+      [["/api/consent-briefings"], ["/api/consent-briefings"]],
+    ],
+    [
+      "create",
+      <AdminCreateConsentBriefingPage key="create" />,
+      "/admin/consent-briefings/create",
+      null,
+      [["/api/consent-briefings"]],
+    ],
+    [
+      "edit",
+      <AdminEditConsentBriefingPage key="edit" />,
+      "/admin/consent-briefings/7/edit",
+      ["/api/consent-briefings/7"],
+      [["/api/consent-briefings", "/api/consent-briefings/7"]],
+    ],
+    [
+      "view",
+      <AdminViewConsentBriefingPage key="view" />,
+      "/admin/consent-briefings/7",
+      ["/api/consent-briefings/7"],
+      [["/api/consent-briefings"]],
+    ],
+  ])(
+    "%s uses isolated query keys and invalidates the relevant briefing cache",
+    async (_name, page, path, queryKey, invalidationKeys) => {
+      setup();
+      axiosMock.onGet("/api/consent-briefings").reply(200, []);
+      axiosMock.onGet("/api/consent-briefings/7").reply(200, unlocked);
+      const querySpy = vi.spyOn(backend, "useBackend");
+      const mutationSpy = vi.spyOn(backend, "useBackendMutation");
+      try {
+        renderPage(page, path);
+        expect(querySpy.mock.calls[0]?.[0]).toEqual(queryKey ?? undefined);
+        expect(
+          mutationSpy.mock.calls
+            .slice(0, invalidationKeys.length)
+            .map((call) => call[2]),
+        ).toEqual(invalidationKeys);
+      } finally {
+        querySpy.mockRestore();
+        mutationSpy.mockRestore();
+      }
+    },
+  );
 });

@@ -1,5 +1,5 @@
 import { Card } from "react-bootstrap";
-import { consentBriefingSections } from "./consentBriefingFields";
+import { getConsentBriefingSections } from "./consentBriefingFields";
 
 function ConsentBriefingView({ briefing }) {
   if (!briefing) {
@@ -7,6 +7,7 @@ function ConsentBriefingView({ briefing }) {
   }
 
   const content = briefing.content ?? {};
+  const consentBriefingSections = getConsentBriefingSections();
 
   return (
     <Card data-testid="ConsentBriefingView">
