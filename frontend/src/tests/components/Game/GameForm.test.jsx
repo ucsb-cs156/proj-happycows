@@ -606,6 +606,10 @@ describe("GameForm tests", () => {
     expect(
       screen.getByRole("option", { name: "Briefing 9" }),
     ).toBeInTheDocument();
+    // the game's briefing is in the list, so it is not added again
+    expect(
+      screen.queryByRole("option", { name: "Current briefing 7" }),
+    ).not.toBeInTheDocument();
 
     rerender(
       <QueryClientProvider client={queryClient}>
@@ -625,6 +629,150 @@ describe("GameForm tests", () => {
       </QueryClientProvider>,
     );
     expect(select).toHaveValue("7");
+  });
+
+  test("offers only No consent briefing when there are no briefings", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    const select = await screen.findByTestId("GameForm-consentBriefingId");
+    const options = select.querySelectorAll("option");
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent("No consent briefing");
+    expect(select).toHaveValue("");
+  });
+
+  test("keeps the game's briefing as Current briefing when it is not in the list", async () => {
+    axiosMock.onGet("/api/consent-briefings").reply(200, [{ id: 9 }]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm
+            initialGame={{ ...gameFixtures.threeGame[0], consentBriefingId: 8 }}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("option", { name: "Briefing 9" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Current briefing 8" }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("GameForm-consentBriefingId")).toHaveValue("8"),
+    );
+  });
+
+  test("submits no briefing, without asking, for a game that has none", async () => {
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .reply(200, healthUpdateStrategyListFixtures.real);
+    axiosMock.onGet("/api/consent-briefings").reply(200, [{ id: 9 }]);
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const submitAction = vi.fn();
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm
+            initialGame={{
+              ...gameFixtures.threeGame[0],
+              lastDate: "2022-06-05T15:50:10",
+              consentBriefingId: null,
+            }}
+            submitAction={submitAction}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    // once the briefings arrive, the form resets the field to the game's
+    // briefing, here none
+    await screen.findByRole("option", { name: "Briefing 9" });
+    fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+
+    await waitFor(() => expect(submitAction).toHaveBeenCalled());
+    expect(submitAction).toHaveBeenCalledWith(
+      expect.objectContaining({ consentBriefingId: null }),
+    );
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  test("submits the game's briefing again, without asking, when it is unchanged", async () => {
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .reply(200, healthUpdateStrategyListFixtures.real);
+    axiosMock
+      .onGet("/api/consent-briefings")
+      .reply(200, [{ id: 7, content: { title: "Seven" } }]);
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const submitAction = vi.fn();
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm
+            initialGame={{
+              ...gameFixtures.threeGame[0],
+              lastDate: "2022-06-05T15:50:10",
+              consentBriefingId: 7,
+            }}
+            submitAction={submitAction}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("option", { name: "Seven" });
+    fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+
+    await waitFor(() => expect(submitAction).toHaveBeenCalled());
+    expect(submitAction).toHaveBeenCalledWith(
+      expect.objectContaining({ consentBriefingId: 7 }),
+    );
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  test("submits no briefing, without asking, for a game that has none when no briefings are listed", async () => {
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .reply(200, healthUpdateStrategyListFixtures.real);
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const submitAction = vi.fn();
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm
+            initialGame={{
+              ...gameFixtures.threeGame[0],
+              lastDate: "2022-06-05T15:50:10",
+              consentBriefingId: null,
+            }}
+            submitAction={submitAction}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByTestId("GameForm-Submit-Button"));
+
+    await waitFor(() => expect(submitAction).toHaveBeenCalled());
+    expect(submitAction).toHaveBeenCalledWith(
+      expect.objectContaining({ consentBriefingId: null }),
+    );
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
   });
 
   test("the correct parameters are passed to useBackend", async () => {

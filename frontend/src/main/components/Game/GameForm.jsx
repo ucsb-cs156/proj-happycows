@@ -70,6 +70,7 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
     method: "GET",
     url: "/api/consent-briefings",
   });
+  const briefingOptions = consentBriefings ?? [];
 
   // The defaults can arrive after the admin has started typing, so only fill in
   // the fields that the admin has not changed. (reset with keepDirtyValues is not
@@ -631,19 +632,19 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
             <Form.Select
               id="consentBriefingId"
               data-testid={`${testid}-consentBriefingId`}
-              defaultValue={initialGame?.consentBriefingId ?? ""}
+              /* useForm's defaultValues select the game's briefing */
               {...register("consentBriefingId")}
             >
               <option value="">No consent briefing</option>
               {initialGame?.consentBriefingId != null &&
-                !(consentBriefings ?? []).some(
+                !briefingOptions.some(
                   (briefing) => briefing.id === initialGame.consentBriefingId,
                 ) && (
                   <option value={initialGame.consentBriefingId}>
                     Current briefing {initialGame.consentBriefingId}
                   </option>
                 )}
-              {(consentBriefings ?? []).map((briefing) => (
+              {briefingOptions.map((briefing) => (
                 <option key={briefing.id} value={briefing.id}>
                   {briefing.content?.title || `Briefing ${briefing.id}`}
                 </option>
