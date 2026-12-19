@@ -4,6 +4,7 @@ import edu.ucsb.cs156.happiercows.entities.Profit;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,8 +33,11 @@ public class ProfitsController extends ApiController {
     @Autowired
     ProfitRepository profitRepository;
 
-    @Operation(summary = "Get all profits belonging to a user game as a admin via GameID and UserId")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Autowired
+    GameAccessService gameAccessService;
+
+    @Operation(summary = "Get all profits for a farmer as an admin or game owner")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/all")
     public Iterable<Profit> allProfitsByGameId(
             @Parameter(name="userId") @RequestParam Long userId,
@@ -41,6 +45,7 @@ public class ProfitsController extends ApiController {
 
     ) {
 
+        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
         Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);
 
         Iterable<Profit> profits = profitRepository.findAllByFarmer(farmer);
@@ -74,8 +79,8 @@ public class ProfitsController extends ApiController {
         return pagedProfitsForFarmer(farmer, pageNumber, pageSize);
     }
 
-    @Operation(summary = "Get all profits belonging to a user game as an admin via GameID and UserId, with pagination")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Get paged profits for a farmer as an admin or game owner")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/paged")
     public Page<Profit> allProfitsByGameIdAndUserIdWithPagination(
             @Parameter(name = "userId") @RequestParam Long userId,
@@ -84,6 +89,7 @@ public class ProfitsController extends ApiController {
             @Parameter(name = "pageSize", description = "Number of records per page") @RequestParam(defaultValue = "7") int pageSize
 
     ) {
+        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
         Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);
 
         return pagedProfitsForFarmer(farmer, pageNumber, pageSize);

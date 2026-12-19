@@ -11,6 +11,7 @@ import edu.ucsb.cs156.happiercows.entities.Herd;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,13 +28,17 @@ public class HerdController extends ApiController {
   @Autowired
   private FarmerLookupService farmerLookupService;
 
-  @Operation(summary = "Get the herds of a specific farmer in a game (admin only)")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @Autowired
+  private GameAccessService gameAccessService;
+
+  @Operation(summary = "Get the herds of a specific farmer in a game (admin or game owner)")
+  @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
   @GetMapping("")
   public Iterable<Herd> getHerdsByGameIdAndUserId(
       @Parameter(name = "gameId") @RequestParam Long gameId,
       @Parameter(name = "userId") @RequestParam Long userId) {
 
+    gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
     farmerLookupService.getAnyFarmer(gameId, userId);
     return herdRepository.findByGameIdAndUserId(gameId, userId);
   }

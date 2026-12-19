@@ -424,6 +424,27 @@ describe("ChatHistoryPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("instructors can hide messages and see the deleted legend but cannot set cooldowns", () => {
+    const mutate = vi.fn();
+    vi.spyOn(backend, "useBackendMutation").mockReturnValue({ mutate });
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    mockInfiniteQuery({
+      data: { pages: [{ content: [{ id: 41, userId: 5, hidden: false }] }] },
+    });
+
+    renderWithProviders(
+      <ChatHistoryPage isAdmin={true} canSetCooldown={false} />,
+    );
+
+    expect(screen.getByText(/Deleted Message/i)).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("ChatHistoryPage-cooldown-41"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("ChatHistoryPage-delete-41"));
+    expect(confirmSpy).toHaveBeenCalledWith("Delete this message?");
+    expect(mutate).toHaveBeenCalledWith(41);
+  });
+
   test("admin mode renders Cooldown button, including on deleted messages", () => {
     mockInfiniteQuery({
       data: {
@@ -438,7 +459,9 @@ describe("ChatHistoryPage", () => {
       },
     });
 
-    renderWithProviders(<ChatHistoryPage isAdmin={true} />);
+    renderWithProviders(
+      <ChatHistoryPage isAdmin={true} canSetCooldown={true} />,
+    );
 
     const button = screen.getByTestId("ChatHistoryPage-cooldown-42");
     expect(button).toHaveTextContent("Cooldown");

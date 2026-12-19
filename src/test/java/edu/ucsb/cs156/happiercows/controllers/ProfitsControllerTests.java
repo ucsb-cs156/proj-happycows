@@ -1,6 +1,7 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +32,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDateTime;
@@ -68,6 +70,9 @@ public class ProfitsControllerTests extends ControllerTestCase {
 
     @MockBean
     CourseAccessService courseAccessService;
+
+    @MockBean
+    GameAccessService gameAccessService;
 
     User user = User.builder().id(1).build();
     Game game = Game.builder().id(1).build();
@@ -115,7 +120,42 @@ public class ProfitsControllerTests extends ControllerTestCase {
 
         mockMvc.perform(get(url + "?userId=1&gameId=2")).andExpect(status().isOk());
 
+        verify(gameAccessService).checkCanManageGame(any(), eq(2L));
         verifyNoInteractions(courseAccessService, gameRepository);
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/all", "/api/profits/paged"})
+    public void player_cannot_read_another_farmers_profits(String url) throws Exception {
+        mockMvc.perform(get(url + "?userId=1&gameId=2")).andExpect(status().isForbidden());
+        verifyNoInteractions(gameAccessService, farmerRepository, profitRepository);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/all", "/api/profits/paged"})
+    public void instructor_can_read_owned_game_profits(String url) throws Exception {
+        when(farmerRepository.findByGameIdAndUserId(1L, 1L)).thenReturn(Optional.of(uc1));
+        when(profitRepository.findAllByFarmer(uc1)).thenReturn(profits);
+
+        mockMvc.perform(get(url + "?userId=1&gameId=1")).andExpect(status().isOk());
+
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
+        verify(profitRepository).findAllByFarmer(uc1);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/all", "/api/profits/paged"})
+    public void instructor_cannot_read_other_game_profits(String url) throws Exception {
+        doThrow(new AccessDeniedException("denied")).when(gameAccessService)
+                .checkCanManageGame(any(), eq(2L));
+
+        mockMvc.perform(get(url + "?userId=1&gameId=2")).andExpect(status().isForbidden());
+
+        verify(gameAccessService).checkCanManageGame(any(), eq(2L));
+        verifyNoInteractions(farmerRepository, profitRepository);
     }
 
     @WithMockUser(roles = {"USER"})

@@ -45,6 +45,14 @@ describe("AppNavbar tests", () => {
       screen.queryByTestId("appnavbar-admin-dropdown"),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Instructor"));
+    expect(screen.getByText("Create Game")).toHaveAttribute(
+      "href",
+      "/admin/creategame",
+    );
+    expect(screen.getByText("List Games")).toHaveAttribute(
+      "href",
+      "/admin/listgamev2",
+    );
     expect(await screen.findByText("Courses")).toHaveAttribute(
       "href",
       "/admin/listcourses",

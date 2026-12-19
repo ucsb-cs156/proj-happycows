@@ -17,6 +17,7 @@ import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -64,6 +65,9 @@ public class GameController extends ApiController {
 
     @Autowired
     CourseAccessService courseAccessService;
+
+    @Autowired
+    GameAccessService gameAccessService;
 
     @Autowired
     FarmerLookupService farmerLookupService;
@@ -140,6 +144,15 @@ public class GameController extends ApiController {
         return ResponseEntity.ok().body(body);
     }
 
+    @Operation(summary = "Get manageable games and number of cows/users, newest first")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
+    @GetMapping("/managedplus")
+    public ResponseEntity<String> getManagedGames() throws JsonProcessingException {
+        List<Game> games = gameAccessService.getGamesUserCanManage(getCurrentUser());
+        games.sort(Comparator.comparingLong(Game::getId).reversed());
+        return ResponseEntity.ok().body(mapper.writeValueAsString(gamePlusBuilderService.convertToGamePlus(games)));
+    }
+
     @Operation(summary = "Get the number of cows/users in a game")
     @PreAuthorize("hasRole('ROLE_USER')")
     @GetMapping("/plus")
@@ -152,12 +165,16 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary = "Update a game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PutMapping("/update")
     public ResponseEntity<String> updateGame(
             @Parameter(name="id") @RequestParam long id,
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) {
+        gameAccessService.checkCanManageGame(getCurrentUser(), id);
+        if (params.getCourseId() != null) {
+            courseAccessService.checkCanManageCourse(getCurrentUser(), params.getCourseId());
+        }
         Optional<Game> existing = gameRepository.findById(id);
 
         Game updated;
@@ -247,11 +264,14 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary = "Create a new game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping(value = "/new", produces = "application/json")
     public ResponseEntity<String> createGame(
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) throws JsonProcessingException {
+        if (params.getCourseId() != null) {
+            courseAccessService.checkCanManageCourse(getCurrentUser(), params.getCourseId());
+        }
 
         var builder = Game.builder()
                 .name(params.getName())
@@ -409,19 +429,17 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary = "Delete a Game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("")
     public Object deleteGame(
             @Parameter(name="id") @RequestParam Long id) {
-        
+        gameAccessService.findGameToManage(getCurrentUser(), id);
+
         Iterable<Farmer> farmer = farmerRepository.findByGameId(id);
 
         for (Farmer game : farmer) {
             farmerRepository.delete(game);
         }
-
-        gameRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Game", id));
 
         gameRepository.deleteById(id);
 
@@ -431,10 +449,11 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary="Delete a user from a game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("/{gameId}/users/{userId}")
     public Object deleteUserFromCommon(@PathVariable("gameId") Long gameId,
                                        @PathVariable("userId") Long userId) throws Exception {
+        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
 
         Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -448,15 +467,14 @@ public class GameController extends ApiController {
         return genericMessage(responseString);
     }
 
-    @Operation(summary = "Update the dashboard visibility settings for a game (admin only)")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Update the dashboard visibility settings for a managed game")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PutMapping("/dashboardSettings")
     public ResponseEntity<Game> updateDashboardSettings(
             @Parameter(name="id") @RequestParam long id,
             @Parameter(name="request body") @RequestBody DashboardSettingsParams params
     ) {
-        Game game = gameRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Game", id));
+        Game game = gameAccessService.findGameToManage(getCurrentUser(), id);
 
         game.setShowLeaderboard(params.isShowLeaderboard());
         game.setShowOverviewSection(params.isShowOverviewSection());
@@ -487,9 +505,12 @@ public class GameController extends ApiController {
         boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         if (!isAdmin) {
-            Game game = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId).getGame();
-            if (!game.isShowLeaderboard() || !game.isShowHistogramSection()) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            Optional<Game> managedGame = gameRepository.findById(gameId);
+            if (managedGame.isEmpty() || !gameAccessService.canManageGame(getCurrentUser(), managedGame.get())) {
+                Game game = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId).getGame();
+                if (!game.isShowLeaderboard() || !game.isShowHistogramSection()) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+                }
             }
         }
 

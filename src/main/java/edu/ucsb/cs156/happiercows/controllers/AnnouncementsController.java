@@ -22,6 +22,8 @@ import edu.ucsb.cs156.happiercows.repositories.AnnouncementRepository;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 
 import org.springframework.security.core.Authentication;
 import edu.ucsb.cs156.happiercows.utilities.PacificTimeUtils;
@@ -30,6 +32,7 @@ import java.util.Date;
 
 
 import java.util.Optional;
+import java.util.Objects;
 
 @Tag(name = "Announcements")
 @RequestMapping("/api/announcements")
@@ -46,11 +49,17 @@ public class AnnouncementsController extends ApiController{
     private FarmerRepository farmerRepository;
 
     @Autowired
+    private GameRepository gameRepository;
+
+    @Autowired
+    private GameAccessService gameAccessService;
+
+    @Autowired
     ObjectMapper mapper;
 
 
     @Operation(summary = "Create an announcement", description = "Create an announcement associated with a specific game")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @PostMapping("/post")
     public ResponseEntity<Object> createAnnouncement(
         @Parameter(description = "The id of the common") @RequestParam Long gameId,
@@ -61,9 +70,8 @@ public class AnnouncementsController extends ApiController{
         User user = getCurrentUser().getUser();
         Long userId = user.getId();
 
-        // Make sure the user is part of the game or is an admin
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))){
+        // A manager need not be a player in the game.
+        if (!canManageGame(gameId)){
             log.info("User is not an admin");
             Optional<Farmer> farmerLookup = farmerRepository.findByGameIdAndUserId(gameId, userId);
 
@@ -106,13 +114,12 @@ public class AnnouncementsController extends ApiController{
     }
 
     @Operation(summary = "Get all announcements", description = "Get all announcements associated with a specific game.")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @GetMapping("/getbygameid")
     public ResponseEntity<Object> getAnnouncements(@Parameter(description = "The id of the common") @RequestParam Long gameId) {
 
-        // Make sure the user is part of the game or is an admin
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))){
+        // A manager need not be a player in the game.
+        if (!canManageGame(gameId)){
             log.info("User is not an admin");
             User user = getCurrentUser().getUser();
             Long userId = user.getId();
@@ -129,7 +136,7 @@ public class AnnouncementsController extends ApiController{
     }
 
     @Operation(summary = "Get current announcements", description = "Get current announcements for a game.")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @GetMapping("/current")
     public ResponseEntity<Object> getCurrentAnnouncements(
         @Parameter(description = "The id of the game") @RequestParam Long gameId) {
@@ -137,8 +144,7 @@ public class AnnouncementsController extends ApiController{
         User user = getCurrentUser().getUser();
         Long userId = user.getId();
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+        if (!canManageGame(gameId)) {
             Optional<Farmer> farmerLookup =
                 farmerRepository.findByGameIdAndUserId(gameId, userId);
 
@@ -159,7 +165,7 @@ public class AnnouncementsController extends ApiController{
     }
 
     @Operation(summary = "Get announcements by id", description = "Get announcement by its id.")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @GetMapping("/getbyid")
     public ResponseEntity<Object> getAnnouncementById(@Parameter(description = "The id of the announcement") @RequestParam Long id) {
 
@@ -172,7 +178,7 @@ public class AnnouncementsController extends ApiController{
     }
 
     @Operation(summary = "Edit an announcement", description = "Edit an announcement by its id.")
-    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @PutMapping("/put")
     public ResponseEntity<Object> editAnnouncement(
         @Parameter(description = "The id of the announcement") @RequestParam Long id,
@@ -183,17 +189,6 @@ public class AnnouncementsController extends ApiController{
 
         User user = getCurrentUser().getUser();
         Long userId = user.getId();
-
-        // Make sure the user is part of the game or is an admin
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (!auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))){
-            log.info("User is not an admin");
-            Optional<Farmer> farmerLookup = farmerRepository.findByGameIdAndUserId(gameId, userId);
-
-            if (!farmerLookup.isPresent()) {
-                return ResponseEntity.badRequest().body("Game_id must exist.");
-            }
-        }
 
         if (announcementText.isBlank()) {
             return ResponseEntity.badRequest().body("Announcement cannot be empty.");
@@ -221,8 +216,14 @@ public class AnnouncementsController extends ApiController{
             return ResponseEntity.badRequest().body("Announcement could not be found. Invalid id.");
         }
 
-        // Create the announcement
         Announcement announcementObj = announcementLookup.get();
+        if (!Objects.equals(gameId, announcementObj.getGameId())) {
+            return ResponseEntity.badRequest().body("Game_id does not match announcement.");
+        }
+        if (!canManageGame(announcementObj.getGameId())
+                && !farmerRepository.findByGameIdAndUserId(announcementObj.getGameId(), userId).isPresent()) {
+            return ResponseEntity.badRequest().body("Game_id must exist.");
+        }
         announcementObj.setStartDate(startDateAsDate);
         announcementObj.setEndDate(endDateAsDate);
         announcementObj.setAnnouncementText(announcementText);
@@ -234,21 +235,18 @@ public class AnnouncementsController extends ApiController{
 
 
     @Operation(summary = "Delete an announcement", description = "Delete an announcement associated with an id")
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     @DeleteMapping("/delete")
     public ResponseEntity<Object> deleteAnnouncement(@Parameter(description = "The id of the chat message") @RequestParam Long id) {
 
-        // Try to get the chat message
         Optional<Announcement> announcementLookup = announcementRepository.findByAnnouncementId(id);
         if (!announcementLookup.isPresent()) {
             return ResponseEntity.badRequest().body("Cannot find announcement. id is invalid.");
         }
         Announcement announcementObj = announcementLookup.get();
 
-        User user = getCurrentUser().getUser();
-        Long userId = user.getId();
+        gameAccessService.checkCanManageGame(getCurrentUser(), announcementObj.getGameId());
 
-        // Hide the message
         announcementRepository.delete(announcementObj);
         return ResponseEntity.ok(announcementObj);
     }
@@ -257,5 +255,14 @@ public class AnnouncementsController extends ApiController{
         return Date.from(localDateTime.atZone(PacificTimeUtils.ZONE).toInstant());
     }
 
+    private boolean canManageGame(Long gameId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+            return true;
+        }
+        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_INSTRUCTOR"))
+            && gameRepository.findById(gameId)
+                .map(game -> gameAccessService.canManageGame(getCurrentUser(), game)).orElse(false);
+    }
 
 }

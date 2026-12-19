@@ -70,23 +70,15 @@ describe("AdminListGamePageV2 tests", () => {
 
     // Existing assertions
     expect(screen.getByText("Games")).toBeInTheDocument();
-    expect(screen.getByText("Download All Stats")).toBeInTheDocument();
+    expect(screen.queryByText("Download All Stats")).not.toBeInTheDocument();
 
     // ✅ Stryker-killers for style mutants:
     // 1) <h2 style={{ margin: 0 }}>Games</h2>
     const heading = screen.getByRole("heading", { name: "Games" });
     expect(heading).toHaveStyle("margin: 0px");
-
-    // 2) Download All Stats button style={{ borderRadius: "30px", padding: "10px 20px" }}
-    const downloadAll = screen.getByRole("button", {
-      name: "Download All Stats",
-    });
-    expect(downloadAll).toHaveAttribute("href", "/api/gamestats/downloadAll");
-    expect(downloadAll).toHaveStyle("border-radius: 30px");
-    expect(downloadAll).toHaveStyle("padding: 10px 20px");
   });
 
-  test("renders without crashing for admin user", () => {
+  test("renders without crashing for admin user", async () => {
     setupAdminUser();
     const queryClient = new QueryClient();
     axiosMock.onGet("/api/game/allplus").reply(200, []);
@@ -100,7 +92,74 @@ describe("AdminListGamePageV2 tests", () => {
     );
 
     expect(screen.getByText("Games")).toBeInTheDocument();
-    expect(screen.getByText("Download All Stats")).toBeInTheDocument();
+    const downloadAll = await screen.findByRole("button", {
+      name: "Download All Stats",
+    });
+    expect(downloadAll).toHaveAttribute("href", "/api/gamestats/downloadAll");
+    expect(downloadAll).toHaveStyle("border-radius: 30px");
+    expect(downloadAll).toHaveStyle("padding: 10px 20px");
+  });
+
+  test("instructors see managed games without global admin controls", async () => {
+    axiosMock.reset();
+    axiosMock.resetHistory();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock
+      .onGet("/api/systemInfo")
+      .reply(200, systemInfoFixtures.showingNeither);
+    axiosMock.onGet("/api/game/allplus").reply(200, []);
+    axiosMock
+      .onGet("/api/game/managedplus")
+      .reply(200, [gamePlusFixtures.threeGamePlus[0]]);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminListGamePageV2 />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByTestId("AdminGameCard-1")).toBeInTheDocument();
+    expect(screen.queryByText("Download All Stats")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("AdminGameCard-StatsCSV-1"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
+  });
+
+  test("an admin who is also an instructor sees all games", async () => {
+    setupAdminUser();
+    axiosMock.onGet("/api/currentUser").reply(200, {
+      ...apiCurrentUserFixtures.adminUser,
+      roles: [
+        ...apiCurrentUserFixtures.adminUser.roles,
+        { authority: "ROLE_INSTRUCTOR" },
+      ],
+    });
+    let resolveGames;
+    const gamesGate = new Promise((resolve) => {
+      resolveGames = resolve;
+    });
+    axiosMock
+      .onGet("/api/game/allplus")
+      .reply(() =>
+        gamesGate.then(() => [200, [gamePlusFixtures.threeGamePlus[0]]]),
+      );
+    axiosMock.onGet("/api/game/managedplus").reply(200, []);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminListGamePageV2 />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Download All Stats")).toBeInTheDocument();
+    resolveGames();
+    expect(await screen.findByTestId("AdminGameCard-1")).toBeInTheDocument();
+    expect(
+      axiosMock.history.get.filter((r) => r.url === "/api/game/managedplus"),
+    ).toHaveLength(0);
   });
 
   test("renders three game without crashing for admin user", async () => {
@@ -350,7 +409,7 @@ describe("AdminListGamePageV2 tests", () => {
 
     restoreConsole();
     expect(screen.queryByTestId("AdminGameCard-1")).not.toBeInTheDocument();
-    expect(screen.getByText("Download All Stats")).toBeInTheDocument();
+    expect(screen.queryByText("Download All Stats")).not.toBeInTheDocument();
   });
 
   test("search bar filters game correctly", async () => {

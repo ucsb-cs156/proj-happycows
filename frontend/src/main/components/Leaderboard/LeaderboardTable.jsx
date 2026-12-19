@@ -3,6 +3,8 @@ import PageSizeSelector from "main/components/Utils/PageSizeSelector";
 import usePageSize from "main/utils/usePageSize";
 import { Link } from "react-router";
 import { Button } from "react-bootstrap";
+import { useBackendMutation } from "main/utils/useBackend";
+import { useQueryClient } from "react-query";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100, 200, 500];
 const DEFAULT_PAGE_SIZE = 20;
@@ -19,7 +21,23 @@ export default function LeaderboardTable({
   leaderboardUsers,
   isAdminView,
   isCourseLinkedGame,
+  gameId,
 }) {
+  const queryClient = useQueryClient();
+  const removeFarmer = useBackendMutation(
+    (userId) => ({
+      method: "DELETE",
+      url: `/api/game/${gameId}/users/${userId}`,
+    }),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries([
+          `/api/farmer/game/all?gameId=${gameId}`,
+        ]);
+        queryClient.invalidateQueries([`/api/game/plus?id=${gameId}`]);
+      },
+    },
+  );
   const [pageSize, handlePageSizeChange] = usePageSize({
     storageKey: PAGE_SIZE_STORAGE_KEY,
     options: PAGE_SIZE_OPTIONS,
@@ -119,6 +137,28 @@ export default function LeaderboardTable({
         return <div style={{ textAlign: "right" }}>{props.value}</div>;
       },
     },
+    ...(isAdminView
+      ? [
+          {
+            Header: "Remove",
+            accessor: (row) => (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  if (
+                    window.confirm(`Remove ${row.username} from this game?`)
+                  ) {
+                    removeFarmer.mutate(row.userId);
+                  }
+                }}
+              >
+                Remove
+              </Button>
+            ),
+          },
+        ]
+      : []),
   ];
 
   const testid = "LeaderboardTable";
