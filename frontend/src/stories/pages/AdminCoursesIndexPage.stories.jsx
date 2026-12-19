@@ -29,10 +29,27 @@ adminThreeCoursesIndexPage.parameters = {
         status: 200,
       });
     }),
-    http.get("/api/course/all", () => {
+    http.get("/api/course/managed", () => {
       return HttpResponse.json(coursesFixtures.threeCourses, {
         status: 200,
       });
     }),
+  ],
+};
+
+// An instructor sees only the courses they own, and no owners
+export const instructorOneCourseIndexPage = () => <AdminCoursesIndexPage />;
+
+instructorOneCourseIndexPage.parameters = {
+  msw: [
+    http.get("/api/currentUser", () =>
+      HttpResponse.json(apiCurrentUserFixtures.instructorUser),
+    ),
+    http.get("/api/systemInfo", () =>
+      HttpResponse.json(systemInfoFixtures.showingNeither),
+    ),
+    http.get("/api/course/managed", () =>
+      HttpResponse.json(coursesFixtures.oneCourse),
+    ),
   ],
 };

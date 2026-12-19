@@ -5,11 +5,19 @@ import mockConsole from "tests/testutils/mockConsole";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { useNavigate } from "react-router";
-import { useCurrentUser, useLogout, hasRole } from "main/utils/currentUser";
+import {
+  useCurrentUser,
+  useLogout,
+  hasRole,
+  canManageCourses,
+} from "main/utils/currentUser";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import { vi } from "vitest";
 
-import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
+import {
+  apiCurrentUserFixtures,
+  currentUserFixtures,
+} from "fixtures/currentUserFixtures";
 
 vi.mock("react-router");
 const { MemoryRouter } = await vi.importActual("react-router");
@@ -232,6 +240,19 @@ describe("utils/currentUser tests", () => {
           "ROLE_ADMIN",
         ),
       ).toBeTruthy();
+    });
+  });
+
+  describe("canManageCourses tests", () => {
+    test("admins and instructors can manage courses", () => {
+      expect(canManageCourses(currentUserFixtures.adminUser)).toBe(true);
+      expect(canManageCourses(currentUserFixtures.instructorUser)).toBe(true);
+    });
+
+    test("other users cannot manage courses", () => {
+      expect(canManageCourses(currentUserFixtures.userOnly)).toBeFalsy();
+      expect(canManageCourses(currentUserFixtures.notLoggedIn)).toBeFalsy();
+      expect(canManageCourses(null)).toBeFalsy();
     });
   });
 });

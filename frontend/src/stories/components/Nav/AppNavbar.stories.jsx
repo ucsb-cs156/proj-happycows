@@ -20,6 +20,11 @@ basic_loggedInAdminUser.args = {
   currentUser: currentUserFixtures.adminUser,
 };
 
+export const basic_loggedInInstructor = Template.bind({});
+basic_loggedInInstructor.args = {
+  currentUser: currentUserFixtures.instructorUser,
+};
+
 export const basic_loggedInRegularUser = Template.bind({});
 basic_loggedInRegularUser.args = {
   currentUser: currentUserFixtures.userOnly,

@@ -24,7 +24,11 @@ import AdminListGamePageV2 from "main/pages/AdminListGamePageV2";
 import InstructorAdminShowPage from "main/pages/InstructorAdminShowPage";
 import AdminChatPage from "main/pages/AdminChatPage";
 import AdminReportsPage from "main/pages/AdminReportsPage";
-import { hasRole, useCurrentUser } from "main/utils/currentUser";
+import {
+  canManageCourses,
+  hasRole,
+  useCurrentUser,
+} from "main/utils/currentUser";
 import PlayPage from "main/pages/PlayPage";
 import NotFoundPage from "main/pages/NotFoundPage";
 import AdminViewPlayPage from "main/pages/AdminViewPlayPage";
@@ -57,10 +61,6 @@ function App() {
       <Route path="/admin/editgame/:id" element={<AdminEditGamePage />} />
       <Route path="/admin/chat/:gameId" element={<AdminChatPage />} />
       <Route path="/admin/dashboard/:id" element={<DashboardPage />} />
-      <Route path="/admin/listcourses" element={<AdminCoursesIndexPage />} />
-      <Route path="/admin/createcourses" element={<AdminCoursesCreatePage />} />
-      <Route path="/admin/editcourses/:id" element={<AdminCoursesEditPage />} />
-      <Route path="/admin/courses/:id" element={<InstructorAdminShowPage />} />
       <Route
         path="/admin/play/:gameId/user/:userId"
         element={<AdminViewPlayPage />}
@@ -87,6 +87,17 @@ function App() {
       />
       <Route path="/developer" element={<DeveloperPage />} />
       <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
+    </>
+  ) : null;
+
+  // Admins can manage every course, and instructors their own (#437). The
+  // backend refuses an instructor anything about a course they do not own.
+  const courseRoutes = canManageCourses(currentUser) ? (
+    <>
+      <Route path="/admin/listcourses" element={<AdminCoursesIndexPage />} />
+      <Route path="/admin/createcourses" element={<AdminCoursesCreatePage />} />
+      <Route path="/admin/editcourses/:id" element={<AdminCoursesEditPage />} />
+      <Route path="/admin/courses/:id" element={<InstructorAdminShowPage />} />
     </>
   ) : null;
 
@@ -177,6 +188,7 @@ function App() {
         <Routes>
           {homeRoute}
           {adminRoutes}
+          {courseRoutes}
           {userRoutes}
           {consentBriefingRoutes}
           {instructorGameRoutes}

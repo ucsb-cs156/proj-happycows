@@ -5,6 +5,7 @@ import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.CsvUploadResult;
 import edu.ucsb.cs156.happiercows.models.StaffDTO;
 import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.utilities.CanonicalFormConverter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,6 +35,10 @@ public class StaffController extends ApiController {
     @Autowired
     private StaffRepository staffRepository;
 
+    @Autowired
+    private CourseAccessService courseAccessService;
+
+    // The staff of every course, so for admins only
     @Operation(summary = "List all course staff")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @GetMapping("/all")
@@ -42,37 +47,39 @@ public class StaffController extends ApiController {
     }
 
     @Operation(summary = "List the staff for a single course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/course/{courseId}")
     public Iterable<Staff> staffForCourse(
             @Parameter(name = "courseId") @PathVariable Long courseId) {
+        courseAccessService.checkCanManageCourse(getCurrentUser(), courseId);
         return staffRepository.findByCourseId(courseId);
     }
 
     @Operation(summary = "Get a staff member by id")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/{id}")
     public Staff getStaffById(
             @Parameter(name = "id") @PathVariable Long id) {
-        return staffRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Staff.class, id));
+        return findStaffToManage(id);
     }
 
     @Operation(summary = "Add a staff member to a course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping("")
     public Staff postStaff(
             @Parameter(name = "staff") @RequestBody StaffDTO staffDTO) {
+        courseAccessService.checkCanManageCourse(getCurrentUser(), staffDTO.getCourseId());
         return staffRepository.save(staffDTO.toStaff());
     }
 
     @Operation(summary = "Update a single staff member")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PutMapping("/{id}")
     public Staff updateStaff(
             @Parameter(name = "id") @PathVariable Long id, @RequestBody StaffDTO staffDTO) {
-        Staff staff = staffRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Staff.class, id));
+        Staff staff = findStaffToManage(id);
+        // and the course they would be moved to
+        courseAccessService.checkCanManageCourse(getCurrentUser(), staffDTO.getCourseId());
 
         staff.setLastName(staffDTO.getLastName());
         staff.setFirstMiddleName(staffDTO.getFirstMiddleName());
@@ -85,12 +92,11 @@ public class StaffController extends ApiController {
     }
 
     @Operation(summary = "Remove a staff member from a course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("/{id}")
     public Object deleteStaff(
             @Parameter(name = "id") @PathVariable Long id) {
-        Staff staff = staffRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(Staff.class, id));
+        Staff staff = findStaffToManage(id);
 
         staffRepository.delete(staff);
         return genericMessage("Staff with id %s deleted".formatted(id));
@@ -110,11 +116,12 @@ public class StaffController extends ApiController {
      *         were skipped as already-on-roster
      */
     @Operation(summary = "Upload a CSV file of staff for a course")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping(value = "/upload/csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public CsvUploadResult uploadStaffCsv(
             @Parameter(name = "courseId") @RequestParam Long courseId,
             @Parameter(name = "file") @RequestParam("file") MultipartFile file) throws IOException {
+        courseAccessService.checkCanManageCourse(getCurrentUser(), courseId);
 
         List<CSVRecord> records;
         try (CSVParser parser = CSVFormat.DEFAULT.parse(
@@ -172,5 +179,16 @@ public class StaffController extends ApiController {
                 .created(created)
                 .skippedEmails(skippedEmails)
                 .build();
+    }
+
+    /**
+     * Returns the staff member with this id, if the current user may manage
+     * the course that they are in.
+     */
+    private Staff findStaffToManage(Long id) {
+        Staff staff = staffRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(Staff.class, id));
+        courseAccessService.checkCanManageCourse(getCurrentUser(), staff.getCourseId());
+        return staff;
     }
 }

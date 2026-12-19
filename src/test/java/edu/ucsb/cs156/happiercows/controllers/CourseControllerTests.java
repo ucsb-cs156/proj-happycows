@@ -5,11 +5,15 @@ import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.enums.School;
 import edu.ucsb.cs156.happiercows.models.CourseDTO;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
+import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
+import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.http.MediaType;
@@ -28,12 +32,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 
 @WebMvcTest(controllers = CourseController.class)
+@Import(CourseAccessService.class)
 public class CourseControllerTests extends ControllerTestCase {
     @MockBean
     CourseRepository courseRepository;
 
     @MockBean
     UserRepository userRepository;
+
+    // for CourseAccessService, which decides who may manage a course
+    @MockBean
+    StudentRepository studentRepository;
+
+    @MockBean
+    StaffRepository staffRepository;
 
     // Logged out users
     @Test
@@ -475,5 +487,192 @@ public class CourseControllerTests extends ControllerTestCase {
 
     assertTrue(response.contains("CHEM 123"));
     assertFalse(response.toLowerCase().contains("owner"));
+  }
+
+  // Instructors (issue #437). The mock user has id 1.
+
+  private final Course myCourse =
+      Course.builder().id(10L).code("MINE").name("My Course").term("W27").ownerId(1L).build();
+  private final Course theirCourse =
+      Course.builder().id(20L).code("THEIRS").name("Their Course").term("W27").ownerId(2L).build();
+  private final Course nobodysCourse =
+      Course.builder().id(30L).code("NOBODYS").name("Nobody's Course").term("W27").ownerId(null).build();
+
+  private void setUpCourses() {
+    when(courseRepository.findAll()).thenReturn(List.of(myCourse, theirCourse, nobodysCourse));
+    when(courseRepository.findById(10L)).thenReturn(Optional.of(myCourse));
+    when(courseRepository.findById(20L)).thenReturn(Optional.of(theirCourse));
+    when(courseRepository.findById(30L)).thenReturn(Optional.of(nobodysCourse));
+  }
+
+  private void assertRefused(MvcResult response, String message) throws Exception {
+    Map<String, Object> json = responseToJson(response);
+    assertEquals("CourseManagementDeniedException", json.get("type"));
+    assertEquals(message, json.get("message"));
+  }
+
+  private static final String EDITED_COURSE =
+      """
+      { "code": "EDITED", "name": "Edited Course", "term": "S27" }
+      """;
+
+  @Test
+  public void logged_out_users_cannot_get_managed_courses() throws Exception {
+    mockMvc.perform(get("/api/course/managed"))
+        .andExpect(status().is(403));
+  }
+
+  @WithMockUser(roles = {"USER"})
+  @Test
+  public void regular_user_cannot_get_managed_courses() throws Exception {
+    mockMvc.perform(get("/api/course/managed"))
+        .andExpect(status().is(403));
+  }
+
+  @WithMockUser(roles = {"USER"})
+  @Test
+  public void regular_user_cannot_edit_or_delete_a_course() throws Exception {
+    setUpCourses();
+
+    mockMvc.perform(put("/api/course/10").with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(EDITED_COURSE))
+        .andExpect(status().is(403));
+    mockMvc.perform(delete("/api/course/10").with(csrf()))
+        .andExpect(status().is(403));
+
+    verify(courseRepository, never()).save(any());
+    verify(courseRepository, never()).delete(any());
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void admin_gets_every_course_as_managed() throws Exception {
+    setUpCourses();
+
+    String response = mockMvc.perform(get("/api/course/managed"))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+    assertEquals(mapper.writeValueAsString(List.of(myCourse, theirCourse, nobodysCourse)), response);
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_gets_only_their_own_courses_as_managed() throws Exception {
+    setUpCourses();
+
+    String response = mockMvc.perform(get("/api/course/managed"))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+    assertEquals(mapper.writeValueAsString(List.of(myCourse)), response);
+    assertFalse(response.toLowerCase().contains("owner"));
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_can_get_their_own_course() throws Exception {
+    setUpCourses();
+
+    String response = mockMvc.perform(get("/api/course/10"))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+    assertEquals(mapper.writeValueAsString(myCourse), response);
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_cannot_get_someone_elses_course() throws Exception {
+    setUpCourses();
+
+    MvcResult response = mockMvc.perform(get("/api/course/20"))
+        .andExpect(status().isForbidden()).andReturn();
+
+    assertRefused(response, "You cannot manage the course with id 20");
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_cannot_get_a_course_with_no_owner() throws Exception {
+    setUpCourses();
+
+    MvcResult response = mockMvc.perform(get("/api/course/30"))
+        .andExpect(status().isForbidden()).andReturn();
+
+    assertRefused(response, "You cannot manage the course with id 30");
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_can_create_a_course_and_owns_it() throws Exception {
+    mockMvc.perform(post("/api/course").with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(COURSE_REQUEST_WITH_AN_OWNER))
+        .andExpect(status().isOk());
+
+    assertEquals(1L, savedCourse().getOwnerId());
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_can_edit_their_own_course() throws Exception {
+    setUpCourses();
+
+    mockMvc.perform(put("/api/course/10").with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(EDITED_COURSE))
+        .andExpect(status().isOk());
+
+    Course expected =
+        Course.builder().id(10L).code("EDITED").name("Edited Course").term("S27").ownerId(1L).build();
+    verify(courseRepository, times(1)).save(expected);
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_cannot_edit_someone_elses_course() throws Exception {
+    setUpCourses();
+
+    MvcResult response = mockMvc.perform(put("/api/course/20").with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(EDITED_COURSE))
+        .andExpect(status().isForbidden()).andReturn();
+
+    assertRefused(response, "You cannot manage the course with id 20");
+    verify(courseRepository, never()).save(any());
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_can_delete_their_own_course() throws Exception {
+    setUpCourses();
+
+    mockMvc.perform(delete("/api/course/10").with(csrf()))
+        .andExpect(status().isOk());
+
+    verify(courseRepository, times(1)).delete(myCourse);
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_cannot_delete_someone_elses_course() throws Exception {
+    setUpCourses();
+
+    MvcResult response = mockMvc.perform(delete("/api/course/20").with(csrf()))
+        .andExpect(status().isForbidden()).andReturn();
+
+    assertRefused(response, "You cannot manage the course with id 20");
+    verify(courseRepository, never()).delete(any());
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void instructor_cannot_delete_a_course_with_no_owner() throws Exception {
+    setUpCourses();
+
+    MvcResult response = mockMvc.perform(delete("/api/course/30").with(csrf()))
+        .andExpect(status().isForbidden()).andReturn();
+
+    assertRefused(response, "You cannot manage the course with id 30");
+    verify(courseRepository, never()).delete(any());
   }
 }

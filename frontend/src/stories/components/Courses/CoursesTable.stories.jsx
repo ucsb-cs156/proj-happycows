@@ -37,6 +37,12 @@ ThreeCoursesAdmin.args = {
   currentUser: currentUserFixtures.adminUser,
 };
 
+export const ThreeCoursesInstructor = Template.bind({});
+ThreeCoursesInstructor.args = {
+  courses: coursesFixtures.threeCourses,
+  currentUser: currentUserFixtures.instructorUser,
+};
+
 export const OneCourseAdmin = Template.bind({});
 OneCourseAdmin.args = {
   courses: coursesFixtures.oneCourse,

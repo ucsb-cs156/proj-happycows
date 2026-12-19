@@ -2,7 +2,12 @@ package edu.ucsb.cs156.happiercows.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -14,13 +19,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.Staff;
 import edu.ucsb.cs156.happiercows.entities.Student;
 import edu.ucsb.cs156.happiercows.entities.User;
+import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.models.CurrentUser;
+import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
 import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
 
@@ -34,6 +45,9 @@ public class CourseAccessServiceTests {
 
     @MockBean
     StaffRepository staffRepository;
+
+    @MockBean
+    CourseRepository courseRepository;
 
     @Autowired
     CourseAccessService courseAccessService;
@@ -279,5 +293,148 @@ public class CourseAccessServiceTests {
         assertEquals(
                 Optional.empty(),
                 courseAccessService.findMatchingStudentForCourseLinkedGame(user, game));
+    }
+
+    // Who may manage a course (issue #437)
+
+    private static final long ME = 7L;
+    private static final long SOMEONE_ELSE = 8L;
+
+    private final Course myCourse = Course.builder().id(1L).code("MINE").ownerId(ME).build();
+    private final Course theirCourse = Course.builder().id(2L).code("THEIRS").ownerId(SOMEONE_ELSE).build();
+    private final Course nobodysCourse = Course.builder().id(3L).code("NOBODYS").ownerId(null).build();
+
+    /** The current user, with id ME and these roles. */
+    private CurrentUser currentUser(String... roles) {
+        User user = User.builder().id(ME).email("me@ucsb.edu").build();
+        List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+        for (String role : roles) {
+            authorities.add(new SimpleGrantedAuthority(role));
+        }
+        return CurrentUser.builder().user(user).roles(authorities).build();
+    }
+
+    @Test
+    public void admin_can_manage_every_course() {
+        CurrentUser admin = currentUser("ROLE_ADMIN");
+
+        assertTrue(courseAccessService.canManageCourse(admin, myCourse));
+        assertTrue(courseAccessService.canManageCourse(admin, theirCourse));
+        assertTrue(courseAccessService.canManageCourse(admin, nobodysCourse));
+    }
+
+    @Test
+    public void instructor_can_manage_only_their_own_courses() {
+        CurrentUser instructor = currentUser("ROLE_INSTRUCTOR");
+
+        assertTrue(courseAccessService.canManageCourse(instructor, myCourse));
+        assertFalse(courseAccessService.canManageCourse(instructor, theirCourse));
+        assertFalse(courseAccessService.canManageCourse(instructor, nobodysCourse));
+    }
+
+    @Test
+    public void owner_who_is_no_longer_an_instructor_cannot_manage_their_course() {
+        // Removing the instructor role does not change the owner (#436), but
+        // the owner can no longer manage the course.
+        CurrentUser formerInstructor = currentUser();
+
+        assertFalse(courseAccessService.canManageCourse(formerInstructor, myCourse));
+    }
+
+    @Test
+    public void findCourseToManage_returns_a_course_the_user_can_manage() {
+        when(courseRepository.findById(1L)).thenReturn(Optional.of(myCourse));
+
+        assertSame(myCourse, courseAccessService.findCourseToManage(currentUser("ROLE_INSTRUCTOR"), 1L));
+    }
+
+    @Test
+    public void findCourseToManage_refuses_a_course_the_user_cannot_manage() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+
+        CourseManagementDeniedException e = assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.findCourseToManage(currentUser("ROLE_INSTRUCTOR"), 2L));
+        assertEquals("You cannot manage the course with id 2", e.getMessage());
+    }
+
+    @Test
+    public void findCourseToManage_reports_a_course_that_does_not_exist() {
+        when(courseRepository.findById(99L)).thenReturn(Optional.empty());
+
+        EntityNotFoundException e = assertThrows(EntityNotFoundException.class,
+                () -> courseAccessService.findCourseToManage(currentUser("ROLE_ADMIN"), 99L));
+        assertEquals("Course with id 99 not found", e.getMessage());
+    }
+
+    @Test
+    public void checkCanManageCourse_lets_admin_through_without_looking_up_the_course() {
+        CurrentUser admin = currentUser("ROLE_ADMIN");
+
+        // students and staff with no course, and course ids that do not exist,
+        // are still the admin's to manage, as before #437
+        courseAccessService.checkCanManageCourse(admin, null);
+        courseAccessService.checkCanManageCourse(admin, 99L);
+
+        verify(courseRepository, never()).findById(any());
+    }
+
+    @Test
+    public void checkCanManageCourse_lets_instructor_manage_their_own_course() {
+        when(courseRepository.findById(1L)).thenReturn(Optional.of(myCourse));
+
+        courseAccessService.checkCanManageCourse(currentUser("ROLE_INSTRUCTOR"), 1L);
+
+        verify(courseRepository).findById(1L);
+    }
+
+    @Test
+    public void checkCanManageCourse_refuses_instructor_for_someone_elses_course() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+
+        CourseManagementDeniedException e = assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.checkCanManageCourse(currentUser("ROLE_INSTRUCTOR"), 2L));
+        assertEquals("You cannot manage the course with id 2", e.getMessage());
+    }
+
+    @Test
+    public void checkCanManageCourse_refuses_instructor_for_a_course_with_no_owner() {
+        when(courseRepository.findById(3L)).thenReturn(Optional.of(nobodysCourse));
+
+        assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.checkCanManageCourse(currentUser("ROLE_INSTRUCTOR"), 3L));
+    }
+
+    @Test
+    public void checkCanManageCourse_refuses_instructor_for_no_course() {
+        CourseManagementDeniedException e = assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.checkCanManageCourse(currentUser("ROLE_INSTRUCTOR"), null));
+        assertEquals("Only an admin can manage students or staff who are not in a course", e.getMessage());
+
+        verify(courseRepository, never()).findById(any());
+    }
+
+    @Test
+    public void checkCanManageCourse_reports_a_course_that_does_not_exist_to_an_instructor() {
+        when(courseRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class,
+                () -> courseAccessService.checkCanManageCourse(currentUser("ROLE_INSTRUCTOR"), 99L));
+    }
+
+    @Test
+    public void getCoursesUserCanManage_gives_admin_every_course() {
+        when(courseRepository.findAll()).thenReturn(List.of(myCourse, theirCourse, nobodysCourse));
+
+        assertEquals(List.of(myCourse, theirCourse, nobodysCourse),
+                courseAccessService.getCoursesUserCanManage(currentUser("ROLE_ADMIN")));
+    }
+
+    @Test
+    public void getCoursesUserCanManage_gives_instructor_only_their_own_courses() {
+        when(courseRepository.findAll()).thenReturn(List.of(myCourse, theirCourse, nobodysCourse));
+
+        assertEquals(List.of(myCourse),
+                courseAccessService.getCoursesUserCanManage(currentUser("ROLE_INSTRUCTOR")));
     }
 }

@@ -1,17 +1,22 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
+import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.entities.Student;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.models.StudentDTO;
 import edu.ucsb.cs156.happiercows.models.StudentWithLastLogin;
+import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
+import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
 import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.utilities.PacificTimeUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
@@ -33,12 +38,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = StudentController.class)
+@Import(CourseAccessService.class)
 public class StudentControllerTests extends ControllerTestCase {
     @MockBean
     StudentRepository studentRepository;
 
     @MockBean
     UserRepository userRepository;
+
+    // for CourseAccessService, which decides who may manage a course
+    @MockBean
+    CourseRepository courseRepository;
+
+    @MockBean
+    StaffRepository staffRepository;
 
     // Logged out users
     @Test
@@ -682,5 +695,262 @@ public class StudentControllerTests extends ControllerTestCase {
 
         mockMvc.perform(multipart("/api/student/upload/csv").file(file).param("courseId", "1").with(csrf()))
                 .andExpect(status().isBadRequest());
+    }
+
+    // Instructors (issue #437). The mock user has id 1, so they own MY_COURSE.
+
+    private static final long MY_COURSE = 10L;
+    private static final long THEIR_COURSE = 20L;
+
+    private void setUpCourses() {
+        when(courseRepository.findById(MY_COURSE))
+                .thenReturn(Optional.of(Course.builder().id(MY_COURSE).ownerId(1L).build()));
+        when(courseRepository.findById(THEIR_COURSE))
+                .thenReturn(Optional.of(Course.builder().id(THEIR_COURSE).ownerId(2L).build()));
+    }
+
+    private Student studentIn(long courseId) {
+        return Student.builder()
+                .id(67L)
+                .lastName("Ferber")
+                .firstMiddleName("Sally")
+                .email("sallyferber@ucsb.edu")
+                .perm("1234567")
+                .courseId(courseId)
+                .build();
+    }
+
+    private StudentDTO studentDTOIn(Long courseId) {
+        return StudentDTO.builder()
+                .lastName("Ferberson")
+                .firstMiddleName("Sallie")
+                .email("sallieferberson@ucsb.edu")
+                .perm("7654321")
+                .courseId(courseId)
+                .build();
+    }
+
+    private void assertRefused(MvcResult response, String message) throws Exception {
+        Map<String, Object> json = responseToJson(response);
+        assertEquals("CourseManagementDeniedException", json.get("type"));
+        assertEquals(message, json.get("message"));
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_get_all_students() throws Exception {
+        mockMvc.perform(get("/api/student/all"))
+                .andExpect(status().is(403));
+        verify(studentRepository, never()).findAll();
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_get_students_for_their_own_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findByCourseId(MY_COURSE)).thenReturn(List.of(studentIn(MY_COURSE)));
+        when(userRepository.findByEmail("sallyferber@ucsb.edu")).thenReturn(Optional.empty());
+
+        MvcResult response = mockMvc.perform(get("/api/student/course/10"))
+                .andExpect(status().isOk()).andReturn();
+
+        List<StudentWithLastLogin> expected = List.of(StudentWithLastLogin.builder()
+                .id(67L)
+                .lastName("Ferber")
+                .firstMiddleName("Sally")
+                .email("sallyferber@ucsb.edu")
+                .perm("1234567")
+                .courseId(MY_COURSE)
+                .lastLoginDateTime(null)
+                .build());
+        assertEquals(mapper.writeValueAsString(expected), response.getResponse().getContentAsString());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_get_students_for_someone_elses_course() throws Exception {
+        setUpCourses();
+
+        MvcResult response = mockMvc.perform(get("/api/student/course/20"))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 20");
+        verify(studentRepository, never()).findByCourseId(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_get_a_student_in_their_own_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findById(67L)).thenReturn(Optional.of(studentIn(MY_COURSE)));
+
+        MvcResult response = mockMvc.perform(get("/api/student/67"))
+                .andExpect(status().isOk()).andReturn();
+
+        assertEquals(mapper.writeValueAsString(studentIn(MY_COURSE)), response.getResponse().getContentAsString());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_get_a_student_in_someone_elses_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findById(67L)).thenReturn(Optional.of(studentIn(THEIR_COURSE)));
+
+        MvcResult response = mockMvc.perform(get("/api/student/67"))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 20");
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_add_a_student_to_their_own_course() throws Exception {
+        setUpCourses();
+        StudentDTO dto = studentDTOIn(MY_COURSE);
+        when(studentRepository.save(dto.toStudent())).thenReturn(dto.toStudent());
+
+        mockMvc.perform(post("/api/student")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(dto)))
+                .andExpect(status().isOk());
+
+        verify(studentRepository, times(1)).save(dto.toStudent());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_add_a_student_to_someone_elses_course() throws Exception {
+        setUpCourses();
+
+        MvcResult response = mockMvc.perform(post("/api/student")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(studentDTOIn(THEIR_COURSE))))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 20");
+        verify(studentRepository, never()).save(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_add_a_student_who_is_in_no_course() throws Exception {
+        MvcResult response = mockMvc.perform(post("/api/student")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(studentDTOIn(null))))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "Only an admin can manage students or staff who are not in a course");
+        verify(studentRepository, never()).save(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_edit_a_student_in_their_own_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findById(67L)).thenReturn(Optional.of(studentIn(MY_COURSE)));
+
+        mockMvc.perform(put("/api/student/67")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(studentDTOIn(MY_COURSE))))
+                .andExpect(status().isOk());
+
+        Student expected = studentDTOIn(MY_COURSE).toStudent();
+        expected.setId(67L);
+        verify(studentRepository, times(1)).save(expected);
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_edit_a_student_in_someone_elses_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findById(67L)).thenReturn(Optional.of(studentIn(THEIR_COURSE)));
+
+        // even to move them into the instructor's own course
+        MvcResult response = mockMvc.perform(put("/api/student/67")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(studentDTOIn(MY_COURSE))))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 20");
+        verify(studentRepository, never()).save(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_move_a_student_into_someone_elses_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findById(67L)).thenReturn(Optional.of(studentIn(MY_COURSE)));
+
+        MvcResult response = mockMvc.perform(put("/api/student/67")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(studentDTOIn(THEIR_COURSE))))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 20");
+        verify(studentRepository, never()).save(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_delete_a_student_in_their_own_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findById(67L)).thenReturn(Optional.of(studentIn(MY_COURSE)));
+
+        mockMvc.perform(delete("/api/student/67").with(csrf()))
+                .andExpect(status().isOk());
+
+        verify(studentRepository, times(1)).delete(studentIn(MY_COURSE));
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_delete_a_student_in_someone_elses_course() throws Exception {
+        setUpCourses();
+        when(studentRepository.findById(67L)).thenReturn(Optional.of(studentIn(THEIR_COURSE)));
+
+        MvcResult response = mockMvc.perform(delete("/api/student/67").with(csrf()))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 20");
+        verify(studentRepository, never()).delete(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_can_upload_a_roster_to_their_own_course() throws Exception {
+        setUpCourses();
+        String csv = "lastName,firstMiddleName,email,perm\n"
+                + "Ferber,Sally,sallyferber@ucsb.edu,1234567\n";
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "roster.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+        when(studentRepository.findByCourseIdAndEmail(eq(MY_COURSE), any())).thenReturn(new ArrayList<>());
+
+        mockMvc.perform(multipart("/api/student/upload/csv").file(file).param("courseId", "10").with(csrf()))
+                .andExpect(status().isOk());
+
+        verify(studentRepository, times(1)).save(any());
+    }
+
+    @WithMockUser(roles = { "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_upload_a_roster_to_someone_elses_course() throws Exception {
+        setUpCourses();
+        String csv = "lastName,firstMiddleName,email,perm\n"
+                + "Ferber,Sally,sallyferber@ucsb.edu,1234567\n";
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "roster.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+
+        MvcResult response = mockMvc
+                .perform(multipart("/api/student/upload/csv").file(file).param("courseId", "20").with(csrf()))
+                .andExpect(status().isForbidden()).andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 20");
+        verify(studentRepository, never()).save(any());
     }
 }
