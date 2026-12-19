@@ -4,6 +4,7 @@ import edu.ucsb.cs156.happiercows.entities.Profit;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,7 +25,7 @@ import java.util.List;
 @Tag(name = &quot;Profits&quot;)
 @RequestMapping(&quot;/api/profits&quot;)
 @RestController
-<span class="fc" id="L27">public class ProfitsController extends ApiController {</span>
+<span class="fc" id="L28">public class ProfitsController extends ApiController {</span>
 
     @Autowired
     FarmerLookupService farmerLookupService;
@@ -32,8 +33,11 @@ import java.util.List;
     @Autowired
     ProfitRepository profitRepository;
 
-    @Operation(summary = &quot;Get all profits belonging to a user game as a admin via GameID and UserId&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @Autowired
+    GameAccessService gameAccessService;
+
+    @Operation(summary = &quot;Get all profits for a farmer as an admin or game owner&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @GetMapping(&quot;/all&quot;)
     public Iterable&lt;Profit&gt; allProfitsByGameId(
             @Parameter(name=&quot;userId&quot;) @RequestParam Long userId,
@@ -41,11 +45,12 @@ import java.util.List;
 
     ) {
 
-<span class="fc" id="L44">        Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);</span>
+<span class="fc" id="L48">        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);</span>
+<span class="fc" id="L49">        Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);</span>
 
-<span class="fc" id="L46">        Iterable&lt;Profit&gt; profits = profitRepository.findAllByFarmer(farmer);</span>
+<span class="fc" id="L51">        Iterable&lt;Profit&gt; profits = profitRepository.findAllByFarmer(farmer);</span>
 
-<span class="fc" id="L48">        return profits;</span>
+<span class="fc" id="L53">        return profits;</span>
     }
     @Operation(summary = &quot;Get all profits belonging to a user game as a user via GameID&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
@@ -53,11 +58,11 @@ import java.util.List;
     public Iterable&lt;Profit&gt; allProfitsByGameId(
             @Parameter(name=&quot;gameId&quot;) @RequestParam Long gameId
     ) {
-<span class="fc" id="L56">        Farmer farmer = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId);</span>
+<span class="fc" id="L61">        Farmer farmer = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId);</span>
 
-<span class="fc" id="L58">        Iterable&lt;Profit&gt; profits = profitRepository.findAllByFarmer(farmer);</span>
+<span class="fc" id="L63">        Iterable&lt;Profit&gt; profits = profitRepository.findAllByFarmer(farmer);</span>
 
-<span class="fc" id="L60">        return profits;</span>
+<span class="fc" id="L65">        return profits;</span>
     }
 
     @Operation(summary = &quot;Get all profits belonging to a user game as a user via GameID with pagination&quot;)
@@ -69,13 +74,13 @@ import java.util.List;
             @Parameter(name = &quot;pageSize&quot;, description = &quot;Number of records per page&quot;) @RequestParam(defaultValue = &quot;7&quot;) int pageSize
 
     ) {
-<span class="fc" id="L72">        Farmer farmer = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId);</span>
+<span class="fc" id="L77">        Farmer farmer = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId);</span>
 
-<span class="fc" id="L74">        return pagedProfitsForFarmer(farmer, pageNumber, pageSize);</span>
+<span class="fc" id="L79">        return pagedProfitsForFarmer(farmer, pageNumber, pageSize);</span>
     }
 
-    @Operation(summary = &quot;Get all profits belonging to a user game as an admin via GameID and UserId, with pagination&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @Operation(summary = &quot;Get paged profits for a farmer as an admin or game owner&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @GetMapping(&quot;/paged&quot;)
     public Page&lt;Profit&gt; allProfitsByGameIdAndUserIdWithPagination(
             @Parameter(name = &quot;userId&quot;) @RequestParam Long userId,
@@ -84,23 +89,24 @@ import java.util.List;
             @Parameter(name = &quot;pageSize&quot;, description = &quot;Number of records per page&quot;) @RequestParam(defaultValue = &quot;7&quot;) int pageSize
 
     ) {
-<span class="fc" id="L87">        Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);</span>
+<span class="fc" id="L92">        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);</span>
+<span class="fc" id="L93">        Farmer farmer = farmerLookupService.getAnyFarmer(gameId, userId);</span>
 
-<span class="fc" id="L89">        return pagedProfitsForFarmer(farmer, pageNumber, pageSize);</span>
+<span class="fc" id="L95">        return pagedProfitsForFarmer(farmer, pageNumber, pageSize);</span>
     }
 
     private Page&lt;Profit&gt; pagedProfitsForFarmer(Farmer farmer, int pageNumber, int pageSize) {
-<span class="fc" id="L93">        Iterable&lt;Profit&gt; iterableProfits = profitRepository.findAllByFarmer(farmer);</span>
+<span class="fc" id="L99">        Iterable&lt;Profit&gt; iterableProfits = profitRepository.findAllByFarmer(farmer);</span>
 
-<span class="fc" id="L95">        List&lt;Profit&gt; allProfits = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L96">        iterableProfits.forEach(allProfits::add);</span>
+<span class="fc" id="L101">        List&lt;Profit&gt; allProfits = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L102">        iterableProfits.forEach(allProfits::add);</span>
 
-<span class="fc" id="L98">        int start = pageNumber * pageSize;</span>
-<span class="fc" id="L99">        int end = Math.min((start + pageSize), allProfits.size());</span>
-<span class="fc" id="L100">        List&lt;Profit&gt; paginatedProfits = allProfits.subList(start, end);</span>
+<span class="fc" id="L104">        int start = pageNumber * pageSize;</span>
+<span class="fc" id="L105">        int end = Math.min((start + pageSize), allProfits.size());</span>
+<span class="fc" id="L106">        List&lt;Profit&gt; paginatedProfits = allProfits.subList(start, end);</span>
 
-<span class="fc" id="L102">        Pageable pageable = PageRequest.of(pageNumber, pageSize);</span>
-<span class="fc" id="L103">        return new PageImpl&lt;&gt;(paginatedProfits, pageable, allProfits.size());</span>
+<span class="fc" id="L108">        Pageable pageable = PageRequest.of(pageNumber, pageSize);</span>
+<span class="fc" id="L109">        return new PageImpl&lt;&gt;(paginatedProfits, pageable, allProfits.size());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

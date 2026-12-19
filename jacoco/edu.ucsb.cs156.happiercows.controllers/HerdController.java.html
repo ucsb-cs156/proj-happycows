@@ -11,6 +11,7 @@ import edu.ucsb.cs156.happiercows.entities.Herd;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -19,7 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = &quot;Herds&quot;)
 @RequestMapping(&quot;/api/herds&quot;)
 @RestController
-<span class="fc" id="L22">public class HerdController extends ApiController {</span>
+<span class="fc" id="L23">public class HerdController extends ApiController {</span>
 
   @Autowired
   private HerdRepository herdRepository;
@@ -27,15 +28,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
   @Autowired
   private FarmerLookupService farmerLookupService;
 
-  @Operation(summary = &quot;Get the herds of a specific farmer in a game (admin only)&quot;)
-  @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+  @Autowired
+  private GameAccessService gameAccessService;
+
+  @Operation(summary = &quot;Get the herds of a specific farmer in a game (admin or game owner)&quot;)
+  @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
   @GetMapping(&quot;&quot;)
   public Iterable&lt;Herd&gt; getHerdsByGameIdAndUserId(
       @Parameter(name = &quot;gameId&quot;) @RequestParam Long gameId,
       @Parameter(name = &quot;userId&quot;) @RequestParam Long userId) {
 
-<span class="fc" id="L37">    farmerLookupService.getAnyFarmer(gameId, userId);</span>
-<span class="fc" id="L38">    return herdRepository.findByGameIdAndUserId(gameId, userId);</span>
+<span class="fc" id="L41">    gameAccessService.checkCanManageGame(getCurrentUser(), gameId);</span>
+<span class="fc" id="L42">    farmerLookupService.getAnyFarmer(gameId, userId);</span>
+<span class="fc" id="L43">    return herdRepository.findByGameIdAndUserId(gameId, userId);</span>
   }
 
   /**
@@ -48,9 +53,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
   public Iterable&lt;Herd&gt; getHerdsForCurrentUser(
       @Parameter(name = &quot;gameId&quot;) @RequestParam Long gameId) {
 
-<span class="fc" id="L51">    User u = getCurrentUser().getUser();</span>
-<span class="fc" id="L52">    farmerLookupService.getOwnFarmer(u, gameId);</span>
-<span class="fc" id="L53">    return herdRepository.findByGameIdAndUserId(gameId, u.getId());</span>
+<span class="fc" id="L56">    User u = getCurrentUser().getUser();</span>
+<span class="fc" id="L57">    farmerLookupService.getOwnFarmer(u, gameId);</span>
+<span class="fc" id="L58">    return herdRepository.findByGameIdAndUserId(gameId, u.getId());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
