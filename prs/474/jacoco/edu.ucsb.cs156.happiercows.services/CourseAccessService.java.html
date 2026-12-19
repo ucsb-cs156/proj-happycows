@@ -7,10 +7,12 @@ import edu.ucsb.cs156.happiercows.entities.Student;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
 import edu.ucsb.cs156.happiercows.models.CurrentUser;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
 import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
+import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.utilities.CanonicalFormConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -34,7 +36,7 @@ import java.util.stream.StreamSupport;
  * &lt;/ul&gt;
  */
 @Service
-<span class="fc" id="L37">public class CourseAccessService {</span>
+<span class="fc" id="L39">public class CourseAccessService {</span>
 
     @Autowired
     private StudentRepository studentRepository;
@@ -44,6 +46,9 @@ import java.util.stream.StreamSupport;
 
     @Autowired
     private CourseRepository courseRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     /**
      * Whether this user may manage this course: change or delete it, and
@@ -59,11 +64,11 @@ import java.util.stream.StreamSupport;
      * counts.
      */
     public boolean canManageCourse(CurrentUser currentUser, Course course) {
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
-<span class="fc" id="L63">            return true;</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
+<span class="fc" id="L68">            return true;</span>
         }
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        return hasRole(currentUser, &quot;ROLE_INSTRUCTOR&quot;)</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">                &amp;&amp; Objects.equals(course.getOwnerId(), currentUser.getUser().getId());</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        return hasRole(currentUser, &quot;ROLE_INSTRUCTOR&quot;)</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                &amp;&amp; Objects.equals(course.getOwnerId(), currentUser.getUser().getId());</span>
     }
 
     /**
@@ -73,12 +78,12 @@ import java.util.stream.StreamSupport;
      * @throws CourseManagementDeniedException if the user may not manage it
      */
     public Course findCourseToManage(CurrentUser currentUser, Long courseId) {
-<span class="fc" id="L76">        Course course = courseRepository.findById(courseId)</span>
-<span class="fc" id="L77">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, courseId));</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (!canManageCourse(currentUser, course)) {</span>
-<span class="fc" id="L79">            throw new CourseManagementDeniedException(courseId);</span>
+<span class="fc" id="L81">        Course course = courseRepository.findById(courseId)</span>
+<span class="fc" id="L82">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, courseId));</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (!canManageCourse(currentUser, course)) {</span>
+<span class="fc" id="L84">            throw new CourseManagementDeniedException(courseId);</span>
         }
-<span class="fc" id="L81">        return course;</span>
+<span class="fc" id="L86">        return course;</span>
     }
 
     /**
@@ -94,42 +99,63 @@ import java.util.stream.StreamSupport;
      * @throws CourseManagementDeniedException if the user may not manage it
      */
     public void checkCanManageCourse(CurrentUser currentUser, Long courseId) {
-<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
-<span class="fc" id="L98">            return;</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
+<span class="fc" id="L103">            return;</span>
         }
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (courseId == null) {</span>
-<span class="fc" id="L101">            throw new CourseManagementDeniedException(null);</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (courseId == null) {</span>
+<span class="fc" id="L106">            throw new CourseManagementDeniedException(null);</span>
         }
-<span class="fc" id="L103">        findCourseToManage(currentUser, courseId);</span>
-<span class="fc" id="L104">    }</span>
+<span class="fc" id="L108">        findCourseToManage(currentUser, courseId);</span>
+<span class="fc" id="L109">    }</span>
 
     /**
-     * Refuses the request unless the current user may link a game to the
-     * course with this id: a course they may manage (#438). Anyone who may
-     * create a game may leave it in no course (a null id).
+     * Refuses the request unless this game may be linked to the course with
+     * this id (#438): the current user must be able to manage the course, and
+     * the game and the course must have the same owner, whether an instructor
+     * or an admin. A game may always be in no course (a null id).
      *
+     * @param game the game, with its owner and its name as they will be saved
      * @throws EntityNotFoundException if there is no such course
      * @throws CourseManagementDeniedException if the user may not manage it
+     * @throws GameCourseOwnerMismatchException if the owners differ
      */
-    public void checkCanLinkGameToCourse(CurrentUser currentUser, Long courseId) {
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (courseId != null) {</span>
-<span class="fc" id="L116">            checkCanManageCourse(currentUser, courseId);</span>
+    public void checkCanLinkGameToCourse(CurrentUser currentUser, Game game, Long courseId) {
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (courseId == null) {</span>
+<span class="fc" id="L124">            return;</span>
         }
-<span class="fc" id="L118">    }</span>
+<span class="fc" id="L126">        Course course = findCourseToManage(currentUser, courseId);</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (!Objects.equals(game.getOwnerId(), course.getOwnerId())) {</span>
+<span class="fc" id="L128">            throw new GameCourseOwnerMismatchException(</span>
+<span class="fc" id="L129">                    &quot;\&quot;%s\&quot;&quot;.formatted(game.getName()),</span>
+<span class="fc" id="L130">                    ownerName(game.getOwnerId()),</span>
+<span class="fc" id="L131">                    &quot;%s - %s (%s)&quot;.formatted(course.getCode(), course.getName(), course.getTerm()),</span>
+<span class="fc" id="L132">                    ownerName(course.getOwnerId()));</span>
+        }
+<span class="fc" id="L134">    }</span>
+
+    /** The owner's full name, or their email if they have none; null for no owner. */
+    private String ownerName(Long ownerId) {
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (ownerId == null) {</span>
+<span class="fc" id="L139">            return null;</span>
+        }
+<span class="fc" id="L141">        return userRepository.findById(ownerId)</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">                .map(user -&gt; user.getFullName() != null ? user.getFullName() : user.getEmail())</span>
+<span class="fc" id="L143">                .orElse(&quot;the user with id %d&quot;.formatted(ownerId));</span>
+    }
 
     /**
      * The courses this user may manage: every course for an admin, and their
      * own courses for an instructor.
      */
     public List&lt;Course&gt; getCoursesUserCanManage(CurrentUser currentUser) {
-<span class="fc" id="L125">        return StreamSupport.stream(courseRepository.findAll().spliterator(), false)</span>
-<span class="fc" id="L126">                .filter(course -&gt; canManageCourse(currentUser, course))</span>
-<span class="fc" id="L127">                .collect(Collectors.toList());</span>
+<span class="fc" id="L151">        return StreamSupport.stream(courseRepository.findAll().spliterator(), false)</span>
+<span class="fc" id="L152">                .filter(course -&gt; canManageCourse(currentUser, course))</span>
+<span class="fc" id="L153">                .collect(Collectors.toList());</span>
     }
 
     private static boolean hasRole(CurrentUser currentUser, String role) {
-<span class="fc" id="L131">        return currentUser.getRoles().stream()</span>
-<span class="fc" id="L132">                .anyMatch(authority -&gt; role.equals(authority.getAuthority()));</span>
+<span class="fc" id="L157">        return currentUser.getRoles().stream()</span>
+<span class="fc" id="L158">                .anyMatch(authority -&gt; role.equals(authority.getAuthority()));</span>
     }
 
     /**
@@ -138,13 +164,13 @@ import java.util.stream.StreamSupport;
      * A game with no course (courseId == null) is open to everyone.
      */
     public boolean isEligibleForGame(User user, Game game) {
-<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (game.getCourseId() == null) {</span>
-<span class="fc" id="L142">            return true;</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (game.getCourseId() == null) {</span>
+<span class="fc" id="L168">            return true;</span>
         }
-<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (user.isAdmin()) {</span>
-<span class="fc" id="L145">            return true;</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (user.isAdmin()) {</span>
+<span class="fc" id="L171">            return true;</span>
         }
-<span class="fc" id="L147">        return getCourseIdsForUser(user).contains(game.getCourseId());</span>
+<span class="fc" id="L173">        return getCourseIdsForUser(user).contains(game.getCourseId());</span>
     }
 
     /**
@@ -160,26 +186,26 @@ import java.util.stream.StreamSupport;
      * canonical form of the same address. See issue #278.
      */
     public List&lt;Long&gt; getCourseIdsForUser(User user) {
-<span class="fc" id="L163">        List&lt;Long&gt; courseIds = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L164">        String email = user.getEmail();</span>
+<span class="fc" id="L189">        List&lt;Long&gt; courseIds = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L190">        String email = user.getEmail();</span>
 
-<span class="fc bfc" id="L166" title="All 2 branches covered.">        for (Student student : studentRepository.findAll()) {</span>
-<span class="fc bfc" id="L167" title="All 2 branches covered.">            if (student.getCourseId() != null</span>
-<span class="fc bfc" id="L168" title="All 2 branches covered.">                    &amp;&amp; !courseIds.contains(student.getCourseId())</span>
-<span class="fc bfc" id="L169" title="All 2 branches covered.">                    &amp;&amp; CanonicalFormConverter.areEquivalentEmails(student.getEmail(), email)) {</span>
-<span class="fc" id="L170">                courseIds.add(student.getCourseId());</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        for (Student student : studentRepository.findAll()) {</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">            if (student.getCourseId() != null</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">                    &amp;&amp; !courseIds.contains(student.getCourseId())</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">                    &amp;&amp; CanonicalFormConverter.areEquivalentEmails(student.getEmail(), email)) {</span>
+<span class="fc" id="L196">                courseIds.add(student.getCourseId());</span>
             }
-<span class="fc" id="L172">        }</span>
+<span class="fc" id="L198">        }</span>
 
-<span class="fc bfc" id="L174" title="All 2 branches covered.">        for (Staff staff : staffRepository.findAll()) {</span>
-<span class="fc bfc" id="L175" title="All 2 branches covered.">            if (staff.getCourseId() != null</span>
-<span class="fc bfc" id="L176" title="All 2 branches covered.">                    &amp;&amp; !courseIds.contains(staff.getCourseId())</span>
-<span class="fc bfc" id="L177" title="All 2 branches covered.">                    &amp;&amp; CanonicalFormConverter.areEquivalentEmails(staff.getEmail(), email)) {</span>
-<span class="fc" id="L178">                courseIds.add(staff.getCourseId());</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        for (Staff staff : staffRepository.findAll()) {</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">            if (staff.getCourseId() != null</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">                    &amp;&amp; !courseIds.contains(staff.getCourseId())</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">                    &amp;&amp; CanonicalFormConverter.areEquivalentEmails(staff.getEmail(), email)) {</span>
+<span class="fc" id="L204">                courseIds.add(staff.getCourseId());</span>
             }
-<span class="fc" id="L180">        }</span>
+<span class="fc" id="L206">        }</span>
 
-<span class="fc" id="L182">        return courseIds;</span>
+<span class="fc" id="L208">        return courseIds;</span>
     }
 
     /**
@@ -192,19 +218,19 @@ import java.util.stream.StreamSupport;
      * same canonical-email-matching rule as {@link #getCourseIdsForUser}.
      */
     public Optional&lt;Student&gt; findMatchingStudentForCourseLinkedGame(User user, Game game) {
-<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (game.getCourseId() == null) {</span>
-<span class="fc" id="L196">            return Optional.empty();</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">        if (game.getCourseId() == null) {</span>
+<span class="fc" id="L222">            return Optional.empty();</span>
         }
 
-<span class="fc" id="L199">        String email = user.getEmail();</span>
+<span class="fc" id="L225">        String email = user.getEmail();</span>
 
-<span class="fc bfc" id="L201" title="All 2 branches covered.">        for (Student student : studentRepository.findByCourseId(game.getCourseId())) {</span>
-<span class="fc bfc" id="L202" title="All 2 branches covered.">            if (CanonicalFormConverter.areEquivalentEmails(student.getEmail(), email)) {</span>
-<span class="fc" id="L203">                return Optional.of(student);</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        for (Student student : studentRepository.findByCourseId(game.getCourseId())) {</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">            if (CanonicalFormConverter.areEquivalentEmails(student.getEmail(), email)) {</span>
+<span class="fc" id="L229">                return Optional.of(student);</span>
             }
-<span class="fc" id="L205">        }</span>
+<span class="fc" id="L231">        }</span>
 
-<span class="fc" id="L207">        return Optional.empty();</span>
+<span class="fc" id="L233">        return Optional.empty();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
