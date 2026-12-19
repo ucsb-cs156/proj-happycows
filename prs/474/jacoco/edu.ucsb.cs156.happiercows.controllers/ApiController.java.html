@@ -6,6 +6,7 @@ import edu.ucsb.cs156.happiercows.errors.NoCowsException;
 import edu.ucsb.cs156.happiercows.errors.NotEnoughMoneyException;
 import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
 import edu.ucsb.cs156.happiercows.errors.CourseAccessDeniedException;
+import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -17,42 +18,42 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.Map;
 
-<span class="fc" id="L20">public abstract class ApiController {</span>
+<span class="fc" id="L21">public abstract class ApiController {</span>
   @Autowired
   private CurrentUserService currentUserService;
 
   protected CurrentUser getCurrentUser() {
-<span class="fc" id="L25">    return currentUserService.getCurrentUser();</span>
+<span class="fc" id="L26">    return currentUserService.getCurrentUser();</span>
   }
   
   protected Object genericMessage(String message) {
-<span class="fc" id="L29">    return Map.of(&quot;message&quot;, message);</span>
+<span class="fc" id="L30">    return Map.of(&quot;message&quot;, message);</span>
   }
 
   @ExceptionHandler({ EntityNotFoundException.class })
   @ResponseStatus(HttpStatus.NOT_FOUND)
   public Object handleGenericException(Throwable e) {
-<span class="fc" id="L35">    return Map.of(</span>
-<span class="fc" id="L36">      &quot;type&quot;, e.getClass().getSimpleName(),</span>
-<span class="fc" id="L37">      &quot;message&quot;, e.getMessage()</span>
+<span class="fc" id="L36">    return Map.of(</span>
+<span class="fc" id="L37">      &quot;type&quot;, e.getClass().getSimpleName(),</span>
+<span class="fc" id="L38">      &quot;message&quot;, e.getMessage()</span>
     );
   }
 
   @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class})
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public Object handleBadRequest(Throwable e) {
-<span class="fc" id="L44">    return Map.of(</span>
-<span class="fc" id="L45">      &quot;type&quot;, e.getClass().getSimpleName(),</span>
-<span class="fc" id="L46">      &quot;message&quot;, e.getMessage()</span>
+<span class="fc" id="L45">    return Map.of(</span>
+<span class="fc" id="L46">      &quot;type&quot;, e.getClass().getSimpleName(),</span>
+<span class="fc" id="L47">      &quot;message&quot;, e.getMessage()</span>
     );
   }
 
-  @ExceptionHandler({ NotEnrolledInCourseAssociatedWithGameException.class })
+  @ExceptionHandler({ NotEnrolledInCourseAssociatedWithGameException.class, CourseManagementDeniedException.class })
   @ResponseStatus(HttpStatus.FORBIDDEN)
   public Object handleForbidden(Throwable e) {
-<span class="fc" id="L53">    return Map.of(</span>
-<span class="fc" id="L54">      &quot;type&quot;, e.getClass().getSimpleName(),</span>
-<span class="fc" id="L55">      &quot;message&quot;, e.getMessage()</span>
+<span class="fc" id="L54">    return Map.of(</span>
+<span class="fc" id="L55">      &quot;type&quot;, e.getClass().getSimpleName(),</span>
+<span class="fc" id="L56">      &quot;message&quot;, e.getMessage()</span>
     );
   }
 }

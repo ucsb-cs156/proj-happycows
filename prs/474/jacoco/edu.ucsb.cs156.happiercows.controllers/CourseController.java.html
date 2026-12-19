@@ -2,9 +2,9 @@
 
 import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.enums.School;
-import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.CourseDTO;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,6 +25,9 @@ import java.util.stream.Collectors;
     @Autowired
     private CourseRepository courseRepository;
 
+    @Autowired
+    private CourseAccessService courseAccessService;
+
     /**
      * This method returns a list of all courses.
      * 
@@ -34,8 +37,8 @@ import java.util.stream.Collectors;
     @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
     @GetMapping(&quot;/all&quot;)
     public Iterable&lt;Course&gt; allOrganisations() {
-<span class="fc" id="L37">        Iterable&lt;Course&gt; courses = courseRepository.findAll();</span>
-<span class="fc" id="L38">        return courses;</span>
+<span class="fc" id="L40">        Iterable&lt;Course&gt; courses = courseRepository.findAll();</span>
+<span class="fc" id="L41">        return courses;</span>
     }
 
     /**
@@ -49,60 +52,63 @@ import java.util.stream.Collectors;
     @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
     @GetMapping(&quot;/schools&quot;)
     public List&lt;School&gt; getActiveSchools() {
-<span class="fc" id="L52">        return Arrays.stream(School.values())</span>
-<span class="fc" id="L53">                .filter(School::isActive)</span>
-<span class="fc" id="L54">                .collect(Collectors.toList());</span>
+<span class="fc" id="L55">        return Arrays.stream(School.values())</span>
+<span class="fc" id="L56">                .filter(School::isActive)</span>
+<span class="fc" id="L57">                .collect(Collectors.toList());</span>
+    }
+
+    @Operation(summary = &quot;List the courses the current user can manage: every course for an admin, and their own courses for an instructor&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
+    @GetMapping(&quot;/managed&quot;)
+    public List&lt;Course&gt; coursesUserCanManage() {
+<span class="fc" id="L64">        return courseAccessService.getCoursesUserCanManage(getCurrentUser());</span>
     }
 
     @Operation(summary = &quot;Get a course by id&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @GetMapping(&quot;/{id}&quot;)
     public Course getCourseById(
             @Parameter(name = &quot;id&quot;) @PathVariable Long id) {
-<span class="fc" id="L62">        Course course = courseRepository.findById(id)</span>
-<span class="fc" id="L63">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, id));</span>
-<span class="fc" id="L64">        return course;</span>
+<span class="fc" id="L72">        return courseAccessService.findCourseToManage(getCurrentUser(), id);</span>
     }
 
-    @Operation(summary = &quot;Create a course&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @Operation(summary = &quot;Create a course, owned by the current user&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @PostMapping(&quot;&quot;)
     public Course postCourse(
             @Parameter(name = &quot;course&quot;) @RequestBody CourseDTO courseDTO) {
-<span class="fc" id="L72">        Course course = courseDTO.toCourse();</span>
-<span class="fc" id="L73">        course.setOwnerId(getCurrentUser().getUser().getId());</span>
-<span class="fc" id="L74">        Course savedCourse = courseRepository.save(course);</span>
-<span class="fc" id="L75">        return savedCourse;</span>
+<span class="fc" id="L80">        Course course = courseDTO.toCourse();</span>
+<span class="fc" id="L81">        course.setOwnerId(getCurrentUser().getUser().getId());</span>
+<span class="fc" id="L82">        Course savedCourse = courseRepository.save(course);</span>
+<span class="fc" id="L83">        return savedCourse;</span>
     }
 
     @Operation(summary = &quot;Update a single course&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @PutMapping(&quot;/{id}&quot;)
     public Course updateCourse(
-    	@Parameter(name = &quot;id&quot;) @PathVariable Long id, @RequestBody CourseDTO courseDTO) {
-<span class="fc" id="L83">        Course course = courseRepository.findById(id)</span>
-<span class="fc" id="L84">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, id));</span>
-    
-<span class="fc" id="L86">	course.setCode(courseDTO.getCode());</span>
-<span class="fc" id="L87">	course.setName(courseDTO.getName());</span>
-<span class="fc" id="L88">	course.setTerm(courseDTO.getTerm());</span>
-<span class="fc" id="L89">	course.setSchool(courseDTO.getSchool());</span>
+            @Parameter(name = &quot;id&quot;) @PathVariable Long id, @RequestBody CourseDTO courseDTO) {
+<span class="fc" id="L91">        Course course = courseAccessService.findCourseToManage(getCurrentUser(), id);</span>
 
-<span class="fc" id="L91">	courseRepository.save(course);</span>
+<span class="fc" id="L93">        course.setCode(courseDTO.getCode());</span>
+<span class="fc" id="L94">        course.setName(courseDTO.getName());</span>
+<span class="fc" id="L95">        course.setTerm(courseDTO.getTerm());</span>
+<span class="fc" id="L96">        course.setSchool(courseDTO.getSchool());</span>
 
-<span class="fc" id="L93">	return course;</span>
-	}
+<span class="fc" id="L98">        courseRepository.save(course);</span>
+
+<span class="fc" id="L100">        return course;</span>
+    }
 
     @Operation(summary = &quot;Delete a single course&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @DeleteMapping(&quot;/{id}&quot;)
     public Object deleteCourse(
-        @Parameter(name = &quot;id&quot;) @PathVariable Long id){
-<span class="fc" id="L101">	Course course = courseRepository.findById(id)</span>
-<span class="fc" id="L102">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, id));</span>
+            @Parameter(name = &quot;id&quot;) @PathVariable Long id) {
+<span class="fc" id="L108">        Course course = courseAccessService.findCourseToManage(getCurrentUser(), id);</span>
 
-<span class="fc" id="L104">	courseRepository.delete(course);</span>
-<span class="fc" id="L105">	return genericMessage(&quot;Course with id %s deleted&quot;.formatted(id));</span>
-	}
+<span class="fc" id="L110">        courseRepository.delete(course);</span>
+<span class="fc" id="L111">        return genericMessage(&quot;Course with id %s deleted&quot;.formatted(id));</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
