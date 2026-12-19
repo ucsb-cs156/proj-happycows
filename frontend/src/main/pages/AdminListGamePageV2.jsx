@@ -14,10 +14,13 @@ export default function AdminListGamePageV2() {
   const { data: currentUser } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
+  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const gamesUrl =
+    hasRole(currentUser, "ROLE_INSTRUCTOR") && !isAdmin
+      ? "/api/game/managedplus"
+      : "/api/game/allplus";
 
   const [query, setQuery] = useState("");
-  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
-  const gamesUrl = isAdmin ? "/api/game/allplus" : "/api/game/mine";
 
   const handleQueryChange = (event) => {
     setQuery(event.target.value);
@@ -77,15 +80,17 @@ export default function AdminListGamePageV2() {
               <span className="search-icon-wrapper">🔍</span>
             </div>
           </Col>
-          <Col md={3} style={DownloadButtonStyle}>
-            <Button
-              href="/api/gamestats/downloadAll"
-              variant="outline-success"
-              style={{ borderRadius: "30px", padding: "10px 20px" }}
-            >
-              Download All Stats
-            </Button>
-          </Col>
+          {isAdmin && (
+            <Col md={3} style={DownloadButtonStyle}>
+              <Button
+                href="/api/gamestats/downloadAll"
+                variant="outline-success"
+                style={{ borderRadius: "30px", padding: "10px 20px" }}
+              >
+                Download All Stats
+              </Button>
+            </Col>
+          )}
         </Row>
         <Container
           fluid

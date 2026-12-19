@@ -56,6 +56,13 @@ function App() {
       <Route path="/admin/jobs/logs/:id" element={<AdminJobLogPage />} />
       <Route path="/admin/reports" element={<AdminReportsPage />} />
       <Route path="/admin/report/:reportId" element={<AdminViewReportPage />} />
+      <Route path="/developer" element={<DeveloperPage />} />
+      <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
+    </>
+  ) : null;
+
+  const gameRoutes = canManageCourses(currentUser) ? (
+    <>
       <Route path="/admin/creategame" element={<AdminCreateGamePage />} />
       <Route path="/admin/listgamev2" element={<AdminListGamePageV2 />} />
       <Route path="/admin/editgame/:id" element={<AdminEditGamePage />} />
@@ -85,8 +92,6 @@ function App() {
         path="/admin/announcements/:gameId/edit/:announcementId"
         element={<AdminEditAnnouncementsPage />}
       />
-      <Route path="/developer" element={<DeveloperPage />} />
-      <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
     </>
   ) : null;
 
@@ -137,16 +142,6 @@ function App() {
       </>
     ) : null;
 
-  const instructorGameRoutes =
-    hasRole(currentUser, "ROLE_INSTRUCTOR") &&
-    !hasRole(currentUser, "ROLE_ADMIN") ? (
-      <>
-        <Route path="/admin/creategame" element={<AdminCreateGamePage />} />
-        <Route path="/admin/listgamev2" element={<AdminListGamePageV2 />} />
-        <Route path="/admin/editgame/:id" element={<AdminEditGamePage />} />
-      </>
-    ) : null;
-
   const homeRoute =
     hasRole(currentUser, "ROLE_ADMIN") || hasRole(currentUser, "ROLE_USER") ? (
       <Route path="/" element={<HomePage />} />
@@ -188,10 +183,10 @@ function App() {
         <Routes>
           {homeRoute}
           {adminRoutes}
+          {gameRoutes}
           {courseRoutes}
           {userRoutes}
           {consentBriefingRoutes}
-          {instructorGameRoutes}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       )}

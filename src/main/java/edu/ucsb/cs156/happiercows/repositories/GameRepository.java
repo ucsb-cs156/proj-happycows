@@ -1,7 +1,6 @@
 package edu.ucsb.cs156.happiercows.repositories;
 
 import java.util.Optional;
-import java.util.List;
 
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
@@ -15,8 +14,6 @@ import edu.ucsb.cs156.happiercows.entities.Game;
 
 @Repository
 public interface GameRepository extends CrudRepository<Game, Long> {
-    List<Game> findByOwnerId(Long ownerId);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from game g where g.id = :id")
     Optional<Game> findForUpdate(@Param("id") Long id);

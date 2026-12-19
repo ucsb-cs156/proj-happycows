@@ -3,9 +3,16 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import "@testing-library/jest-dom";
 import { vi } from "vitest";
+import { currentUserFixtures } from "fixtures/currentUserFixtures";
 
-const { ChatHistoryPageSpy } = vi.hoisted(() => ({
+const { ChatHistoryPageSpy, mockUseCurrentUser } = vi.hoisted(() => ({
   ChatHistoryPageSpy: vi.fn(),
+  mockUseCurrentUser: vi.fn(),
+}));
+
+vi.mock("main/utils/currentUser", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useCurrentUser: mockUseCurrentUser,
 }));
 
 vi.mock("main/pages/ChatHistoryPage", () => ({
@@ -21,6 +28,7 @@ import AdminChatPage from "main/pages/AdminChatPage";
 describe("AdminChatPage tests (coverage + Stryker)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseCurrentUser.mockReturnValue({ data: currentUserFixtures.adminUser });
   });
 
   const renderPage = () =>
@@ -64,7 +72,12 @@ describe("AdminChatPage tests (coverage + Stryker)", () => {
 
     const props = ChatHistoryPageSpy.mock.calls[0][0];
 
-    expect(Object.keys(props)).toStrictEqual(["readOnly", "isAdmin"]);
+    expect(Object.keys(props)).toStrictEqual([
+      "readOnly",
+      "isAdmin",
+      "canSetCooldown",
+    ]);
+    expect(props.canSetCooldown).toBe(true);
   });
 
   test("renders exactly once per render", () => {
@@ -73,5 +86,15 @@ describe("AdminChatPage tests (coverage + Stryker)", () => {
 
     renderPage();
     expect(ChatHistoryPageSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not allow instructors to set the cooldown", () => {
+    mockUseCurrentUser.mockReturnValue({
+      data: currentUserFixtures.instructorUser,
+    });
+
+    renderPage();
+
+    expect(ChatHistoryPageSpy.mock.calls[0][0].canSetCooldown).toBe(false);
   });
 });

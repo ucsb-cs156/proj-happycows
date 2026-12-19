@@ -14,6 +14,7 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import axios from "axios";
 import healthUpdateStrategyListFixtures from "fixtures/healthUpdateStrategyListFixtures";
 import { vi } from "vitest";
+import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 
 // Next line uses technique from https://www.chakshunyu.com/blog/how-to-spy-on-a-named-import-in-jest/
 import * as useBackendModule from "main/utils/useBackend";
@@ -34,6 +35,65 @@ describe("GameForm tests", () => {
       .onGet("/api/course/managed")
       .reply(200, coursesFixtures.threeCourses);
     axiosMock.onGet("/api/consent-briefings").reply(200, null);
+  });
+
+  it("offers an instructor only courses they manage", async () => {
+    axiosMock
+      .onGet("/api/currentUser")
+      .replyOnce(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, [coursesFixtures.threeCourses[0]]);
+    axiosMock.onGet("/api/game/defaults").replyOnce(200, {});
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .replyOnce(200, healthUpdateStrategyListFixtures.real);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm submitAction={vi.fn()} />
+        </Router>
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.some(
+          (request) => request.url === "/api/course/managed",
+        ),
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("GameForm-courseId").options).toHaveLength(2),
+    );
+  });
+
+  it("offers an admin every course, as the courses they can manage", async () => {
+    axiosMock.resetHistory();
+    axiosMock
+      .onGet("/api/currentUser")
+      .replyOnce(200, apiCurrentUserFixtures.adminUser);
+    axiosMock.onGet("/api/game/defaults").replyOnce(200, {});
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .replyOnce(200, healthUpdateStrategyListFixtures.real);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm submitAction={vi.fn()} />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    // the three courses, and No Course
+    await waitFor(() =>
+      expect(screen.getByTestId("GameForm-courseId").options).toHaveLength(4),
+    );
+    expect(
+      axiosMock.history.get.some(
+        (request) => request.url === "/api/course/all",
+      ),
+    ).toBe(false);
   });
 
   it("renders correctly", async () => {

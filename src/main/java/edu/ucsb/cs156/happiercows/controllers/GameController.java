@@ -22,6 +22,7 @@ import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -73,6 +74,9 @@ public class GameController extends ApiController {
 
     @Autowired
     CourseAccessService courseAccessService;
+
+    @Autowired
+    GameAccessService gameAccessService;
 
     @Autowired
     FarmerLookupService farmerLookupService;
@@ -158,14 +162,13 @@ public class GameController extends ApiController {
         return ResponseEntity.ok().body(body);
     }
 
-    @Operation(summary = "Get games owned by the current instructor")
-    @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
-    @GetMapping("/mine")
-    public Iterable<GamePlus> getMyGames() {
-        List<Game> games = isAdmin()
-                ? StreamSupport.stream(gameRepository.findAll().spliterator(), false).toList()
-                : gameRepository.findByOwnerId(getCurrentUser().getUser().getId());
-        return gamePlusBuilderService.convertToGamePlus(games);
+    @Operation(summary = "Get manageable games and number of cows/users, newest first")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
+    @GetMapping("/managedplus")
+    public ResponseEntity<String> getManagedGames() throws JsonProcessingException {
+        List<Game> games = gameAccessService.getGamesUserCanManage(getCurrentUser());
+        games.sort(Comparator.comparingLong(Game::getId).reversed());
+        return ResponseEntity.ok().body(mapper.writeValueAsString(gamePlusBuilderService.convertToGamePlus(games)));
     }
 
     @Operation(summary = "Get the number of cows/users in a game")
@@ -180,13 +183,14 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary = "Update a game")
-    @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PutMapping("/update")
     @Transactional
     public ResponseEntity<String> updateGame(
             @Parameter(name="id") @RequestParam long id,
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) {
+        gameAccessService.checkCanManageGame(getCurrentUser(), id);
         Optional<Game> existing = gameRepository.findForUpdate(id);
         boolean creating = existing.isEmpty();
 
@@ -195,9 +199,6 @@ public class GameController extends ApiController {
 
         if (existing.isPresent()) {
             updated = existing.get();
-            if (!isAdmin() && !Objects.equals(updated.getOwnerId(), getCurrentUser().getUser().getId())) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-            }
             status = HttpStatus.NO_CONTENT;
         } else {
             updated = new Game();
@@ -205,7 +206,12 @@ public class GameController extends ApiController {
             status = HttpStatus.CREATED;
         }
 
-        boolean courseChanged = !Objects.equals(updated.getCourseId(), params.getCourseId());
+        // Checked only when the link changes, so that a game linked before
+        // this rule, or whose owner has changed since, can still be edited.
+        if (!Objects.equals(updated.getCourseId(), params.getCourseId())) {
+            courseAccessService.checkCanLinkGameToCourse(
+                    getCurrentUser(), updated.getOwnerId(), params.getName(), params.getCourseId());
+        }
 
         updated.setName(params.getName());
         updated.setCowPrice(params.getCowPrice());
@@ -263,11 +269,6 @@ public class GameController extends ApiController {
         validateDates(params);
 
         updated.setHidden(params.isHidden());
-        // Checked only when the link changes, so that a game linked before
-        // this rule, or whose owner has changed since, can still be edited.
-        if (courseChanged) {
-            courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), updated, params.getCourseId());
-        }
         updated.setCourseId(params.getCourseId());
         updateConsentBriefing(updated, params.getConsentBriefingId());
         Game saved = gameRepository.save(updated);
@@ -311,12 +312,16 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary = "Create a new game")
-    @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping(value = "/new", produces = "application/json")
     @Transactional
     public ResponseEntity<String> createGame(
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) throws JsonProcessingException {
+
+        Long ownerId = getCurrentUser().getUser().getId();
+        courseAccessService.checkCanLinkGameToCourse(
+                getCurrentUser(), ownerId, params.getName(), params.getCourseId());
 
         var builder = Game.builder()
                 .name(params.getName())
@@ -335,7 +340,7 @@ public class GameController extends ApiController {
                 .hidden(params.isHidden())
                 .courseId(params.getCourseId())
                 .consentBriefingId(null)
-                .ownerId(getCurrentUser().getUser().getId());
+                .ownerId(ownerId);
 
         // ok to set null values for these, so old backend still works
         if (params.getAboveCapacityHealthUpdateStrategy() != null) {
@@ -346,8 +351,6 @@ public class GameController extends ApiController {
         }
 
         Game game = builder.build();
-
-        courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), game, params.getCourseId());
 
         // Reference: frontend/src/main/components/Game/GameForm.js
         if (params.getName().equals("")) {
@@ -521,13 +524,14 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary = "Delete a Game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("")
     @Transactional
     public Object deleteGame(
             @Parameter(name="id") @RequestParam Long id) {
-        gameRepository.findForUpdate(id)
-                .orElseThrow(() -> new EntityNotFoundException("Game", id));
+        gameAccessService.findGameToManage(getCurrentUser(), id);
+        // locked, as an update of its briefing locks it, until it is deleted
+        gameRepository.findForUpdate(id);
 
         Iterable<Farmer> farmer = farmerRepository.findByGameId(id);
 
@@ -547,10 +551,11 @@ public class GameController extends ApiController {
     }
 
     @Operation(summary="Delete a user from a game")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("/{gameId}/users/{userId}")
     public Object deleteUserFromCommon(@PathVariable("gameId") Long gameId,
                                        @PathVariable("userId") Long userId) throws Exception {
+        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
 
         Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -564,15 +569,14 @@ public class GameController extends ApiController {
         return genericMessage(responseString);
     }
 
-    @Operation(summary = "Update the dashboard visibility settings for a game (admin only)")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Update the dashboard visibility settings for a managed game")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PutMapping("/dashboardSettings")
     public ResponseEntity<Game> updateDashboardSettings(
             @Parameter(name="id") @RequestParam long id,
             @Parameter(name="request body") @RequestBody DashboardSettingsParams params
     ) {
-        Game game = gameRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Game", id));
+        Game game = gameAccessService.findGameToManage(getCurrentUser(), id);
 
         game.setShowLeaderboard(params.isShowLeaderboard());
         game.setShowOverviewSection(params.isShowOverviewSection());
@@ -603,9 +607,12 @@ public class GameController extends ApiController {
         boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         if (!isAdmin) {
-            Game game = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId).getGame();
-            if (!game.isShowLeaderboard() || !game.isShowHistogramSection()) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            Optional<Game> managedGame = gameRepository.findById(gameId);
+            if (managedGame.isEmpty() || !gameAccessService.canManageGame(getCurrentUser(), managedGame.get())) {
+                Game game = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId).getGame();
+                if (!game.isShowLeaderboard() || !game.isShowHistogramSection()) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+                }
             }
         }
 

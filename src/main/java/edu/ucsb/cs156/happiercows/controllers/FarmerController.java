@@ -28,6 +28,7 @@ import edu.ucsb.cs156.happiercows.models.FarmerWithStudentStatus;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.FarmerActivityService;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -70,13 +71,17 @@ public class FarmerController extends ApiController {
   @Autowired
   private FarmerLookupService farmerLookupService;
 
-  @Operation(summary = "Get a specific user game (admin only)")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @Autowired
+  private GameAccessService gameAccessService;
+
+  @Operation(summary = "Get a specific user game (admin or game owner)")
+  @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
   @GetMapping("")
   public Farmer getFarmerById(
       @Parameter(name="userId") @RequestParam Long userId,
       @Parameter(name="gameId") @RequestParam Long gameId) throws JsonProcessingException {
 
+    gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
     return farmerLookupService.getAnyFarmer(gameId, userId);
   }
 
@@ -256,12 +261,13 @@ public class FarmerController extends ApiController {
      * only their own numbers, so this must never be opened to players, not
      * even when the dashboard is shown to them. See issue #467.
      */
-    @Operation(summary = "Get the names and numbers of all farmers in a game (admin only)")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Get the names and numbers of all farmers in a game (admin or game owner)")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/game/all")
     public List<FarmerWithStudentStatus> getFarmersByGameId(
         @Parameter(name="gameId") @RequestParam Long gameId) {
 
+      gameAccessService.checkCanManageGame(getCurrentUser(), gameId);
       Game game = gameRepository.findById(gameId)
           .orElseThrow(() -> new EntityNotFoundException("Game", gameId));
 

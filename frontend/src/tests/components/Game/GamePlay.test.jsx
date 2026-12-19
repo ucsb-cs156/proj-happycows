@@ -37,7 +37,7 @@ describe("GamePlay tests", () => {
   test("Game Play has the correct styles applied", async () => {
     render(
       <GamePlay
-        currentUser={currentUserFixtures.noRoot}
+        currentUser={currentUserFixtures.userOnly}
         game={gameFixtures.oneGame[0]}
       />,
     );
@@ -45,5 +45,10 @@ describe("GamePlay tests", () => {
     await waitFor(() => {
       expect(screen.getByTestId("game-card")).toBeInTheDocument();
     });
+    expect(screen.getByTestId("gamePlay-title")).toHaveClass(
+      "animate-charcter",
+      "play-greeting",
+    );
+    expect(screen.getByTestId("gamePlay-title")).toHaveTextContent("Phillip!");
   });
 });

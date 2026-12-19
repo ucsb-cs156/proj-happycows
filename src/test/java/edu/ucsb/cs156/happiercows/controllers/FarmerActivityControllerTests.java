@@ -5,8 +5,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -19,9 +21,12 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MvcResult;
 
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
@@ -34,6 +39,7 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.FarmerActivityService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 
 @WebMvcTest(controllers = FarmerActivityController.class)
 public class FarmerActivityControllerTests extends ControllerTestCase {
@@ -52,6 +58,9 @@ public class FarmerActivityControllerTests extends ControllerTestCase {
 
     @MockBean
     FarmerActivityService farmerActivityService;
+
+    @MockBean
+    GameAccessService gameAccessService;
 
     Game testGame = Game.builder().id(1L).name("test game").build();
 
@@ -133,6 +142,7 @@ public class FarmerActivityControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk()).andReturn();
 
         verify(farmerActivityRepository, times(1)).findByFarmerOrderByTimestampDesc(farmer);
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
 
         String expectedJson = mapper.writeValueAsString(expected);
         String responseString = response.getResponse().getContentAsString();
@@ -160,6 +170,32 @@ public class FarmerActivityControllerTests extends ControllerTestCase {
                 .andExpect(status().isForbidden());
     }
 
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/farmeractivity/all?userId=2&gameId=", "/api/farmeractivity/game?gameId="})
+    public void instructor_can_read_owned_game_activity(String url) throws Exception {
+        Farmer farmer = getTestFarmer();
+        when(farmerRepository.findByGameIdAndUserId(1L, 2L)).thenReturn(Optional.of(farmer));
+        when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+
+        mockMvc.perform(get(url + "1")).andExpect(status().isOk());
+
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/farmeractivity/all?userId=2&gameId=", "/api/farmeractivity/game?gameId="})
+    public void instructor_cannot_read_other_game_activity(String url) throws Exception {
+        doThrow(new AccessDeniedException("denied")).when(gameAccessService)
+                .checkCanManageGame(any(), eq(2L));
+
+        mockMvc.perform(get(url + "2")).andExpect(status().isForbidden());
+
+        verify(gameAccessService).checkCanManageGame(any(), eq(2L));
+        verifyNoInteractions(farmerRepository, farmerActivityRepository, gameRepository);
+    }
+
     @WithMockUser(roles = {"ADMIN"})
     @Test
     public void admin_can_get_activity_for_a_game() throws Exception {
@@ -181,6 +217,7 @@ public class FarmerActivityControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk()).andReturn();
 
         verify(farmerActivityRepository, times(1)).findByFarmer_GameOrderByTimestampDesc(testGame);
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
 
         String expectedJson = mapper.writeValueAsString(expected);
         String responseString = response.getResponse().getContentAsString();

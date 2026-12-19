@@ -84,7 +84,7 @@ describe("AdminGameCard tests", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  test("shows briefing status and game edit access to instructors", () => {
+  test("shows briefing status, and the edit and delete buttons, to instructors", () => {
     mockHasRole.mockImplementation((_user, role) => role === "ROLE_INSTRUCTOR");
     const commonItem = {
       ...gamePlusFixtures.threeGamePlus[0],
@@ -109,9 +109,7 @@ describe("AdminGameCard tests", () => {
       screen.getByTestId("AdminGameCard-ConsentBriefing-1"),
     ).toHaveTextContent("Attached");
     expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("AdminGameCard-Delete-1"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("AdminGameCard-Delete-1")).toBeInTheDocument();
   });
 
   test("shows no briefing status when no briefing is attached", () => {
@@ -226,10 +224,16 @@ describe("AdminGameCard tests", () => {
     );
   });
 
-  test("delete mutation invalidates game cache", () => {
+  test.each([
+    ["admin", "ROLE_ADMIN", "/api/game/allplus"],
+    ["instructor", "ROLE_INSTRUCTOR", "/api/game/managedplus"],
+  ])("delete mutation invalidates the %s game cache", (_, role, cacheKey) => {
     const queryClient = new QueryClient();
     const commonItem = gamePlusFixtures.threeGamePlus[0];
     const currentUser = currentUserFixtures.adminUser;
+    mockHasRole.mockImplementation(
+      (_user, requestedRole) => requestedRole === role,
+    );
 
     const useBackendMutationSpy = vi.spyOn(useBackend, "useBackendMutation");
 
@@ -244,7 +248,7 @@ describe("AdminGameCard tests", () => {
     expect(useBackendMutationSpy).toHaveBeenCalledWith(
       expect.any(Function),
       { onSuccess: onDeleteSuccess },
-      ["/api/game/allplus"],
+      [cacheKey],
     );
 
     useBackendMutationSpy.mockRestore();

@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,11 +32,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -67,11 +70,13 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 
 @WebMvcTest(controllers = GameController.class)
+@Import(GameAccessService.class)
 public class GameControllerTests extends ControllerTestCase {
 
     @MockBean
@@ -111,6 +116,184 @@ public class GameControllerTests extends ControllerTestCase {
     public void stubGameLockLookup() {
         when(gameRepository.findForUpdate(anyLong()))
                 .thenAnswer(invocation -> gameRepository.findById(invocation.getArgument(0)));
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"create", "update", "delete", "remove", "dashboard"})
+    public void instructor_can_manage_own_game(String operation) throws Exception {
+        Game game = Game.builder().id(5L).ownerId(1L).name("Original").build();
+        when(gameRepository.findById(5L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(farmerRepository.findByGameId(5L)).thenReturn(List.of());
+        Farmer farmer = Farmer.builder().game(game).build();
+        when(farmerRepository.findByGameIdAndUserId(5L, 9L)).thenReturn(Optional.of(farmer));
+
+        performManagementOperation(operation, 200);
+
+        if (operation.equals("delete")) {
+            verify(gameRepository).deleteById(5L);
+        } else if (operation.equals("remove")) {
+            verify(farmerRepository).delete(farmer);
+        } else {
+            ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
+            verify(gameRepository).save(captor.capture());
+            assertEquals(1L, captor.getValue().getOwnerId());
+        }
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @CsvSource({"update,2", "delete,2", "remove,2", "dashboard,2",
+            "update,", "delete,", "remove,", "dashboard,"})
+    public void instructor_cannot_manage_others_or_unowned_games(String operation, Long ownerId) throws Exception {
+        Game game = Game.builder().id(5L).ownerId(ownerId).name("Original").build();
+        when(gameRepository.findById(5L)).thenReturn(Optional.of(game));
+
+        performManagementOperation(operation, 403);
+
+        assertEquals("Original", game.getName());
+        verify(gameRepository, never()).save(any());
+        verify(gameRepository, never()).deleteById(any());
+        verifyNoInteractions(farmerRepository, courseAccessService);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"update", "delete", "remove", "dashboard"})
+    public void instructor_missing_game_is_not_created_or_modified(String operation) throws Exception {
+        performManagementOperation(operation, 404);
+        verify(gameRepository, never()).save(any());
+        verify(gameRepository, never()).deleteById(any());
+        verifyNoInteractions(farmerRepository);
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"create", "update", "delete", "remove", "dashboard"})
+    public void regular_owner_cannot_manage_game(String operation) throws Exception {
+        performManagementOperation(operation, 403);
+        verifyNoInteractions(gameRepository, farmerRepository, courseAccessService);
+    }
+
+    private void performManagementOperation(String operation, int expectedStatus) throws Exception {
+        var request = switch (operation) {
+            case "create" -> post("/api/game/new")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(validParamsBuilder().build()));
+            case "update" -> put("/api/game/update?id=5")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(validParamsBuilder().build()));
+            case "delete" -> delete("/api/game?id=5");
+            case "remove" -> delete("/api/game/5/users/9");
+            case "dashboard" -> put("/api/game/dashboardSettings?id=5")
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"showLeaderboard\":true}");
+            default -> throw new IllegalArgumentException(operation);
+        };
+        mockMvc.perform(request.with(csrf())).andExpect(status().is(
+                operation.equals("update") && expectedStatus == 200 ? 204 : expectedStatus));
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"create", "update"})
+    public void instructor_cannot_assign_game_to_unmanageable_course(String operation) throws Exception {
+        Game game = Game.builder().id(5L).ownerId(1L).name("Original").courseId(7L).build();
+        when(gameRepository.findById(5L)).thenReturn(Optional.of(game));
+        doThrow(new CourseManagementDeniedException(42L)).when(courseAccessService)
+                .checkCanLinkGameToCourse(any(), any(), any(), eq(42L));
+        String body = objectMapper.writeValueAsString(validParamsBuilder().courseId(42L).build());
+
+        mockMvc.perform((operation.equals("create") ? post("/api/game/new") : put("/api/game/update?id=5"))
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+
+        assertEquals("Original", game.getName());
+        assertEquals(7L, game.getCourseId());
+        verify(gameRepository, never()).save(any());
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"create", "update"})
+    public void instructor_can_assign_owned_course(String operation) throws Exception {
+        Game game = Game.builder().id(5L).ownerId(1L).build();
+        when(gameRepository.findById(5L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        String body = objectMapper.writeValueAsString(validParamsBuilder().courseId(42L).build());
+
+        mockMvc.perform((operation.equals("create") ? post("/api/game/new") : put("/api/game/update?id=5"))
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().is(operation.equals("create") ? 200 : 204));
+
+        verify(courseAccessService).checkCanLinkGameToCourse(any(), any(), any(), eq(42L));
+        ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
+        verify(gameRepository).save(captor.capture());
+        assertEquals(42L, captor.getValue().getCourseId());
+        assertEquals(1L, captor.getValue().getOwnerId());
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void managed_games_are_owned_and_newest_first() throws Exception {
+        Game older = Game.builder().id(2L).ownerId(1L).build();
+        Game newer = Game.builder().id(5L).ownerId(1L).build();
+        when(gameRepository.findAll()).thenReturn(List.of(older,
+                Game.builder().id(9L).ownerId(2L).build(), Game.builder().id(8L).build(), newer));
+        List<Game> expected = List.of(newer, older);
+        List<GamePlus> plus = expected.stream().map(game -> GamePlus.builder().game(game).totalUsers(0).build()).toList();
+        when(gamePlusBuilderService.convertToGamePlus(expected)).thenReturn(plus);
+
+        MvcResult response = mockMvc.perform(get("/api/game/managedplus"))
+                .andExpect(status().isOk()).andReturn();
+
+        assertEquals(objectMapper.writeValueAsString(plus), response.getResponse().getContentAsString());
+        verify(gamePlusBuilderService).convertToGamePlus(expected);
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void managed_games_include_every_game_for_admin() throws Exception {
+        Game first = Game.builder().id(1L).ownerId(2L).build();
+        Game last = Game.builder().id(3L).build();
+        when(gameRepository.findAll()).thenReturn(List.of(first, last));
+
+        mockMvc.perform(get("/api/game/managedplus")).andExpect(status().isOk());
+
+        verify(gamePlusBuilderService).convertToGamePlus(List.of(last, first));
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void managed_games_are_not_available_to_players() throws Exception {
+        mockMvc.perform(get("/api/game/managedplus")).andExpect(status().isForbidden());
+        verifyNoInteractions(gameRepository, gamePlusBuilderService);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void owner_can_see_histogram_without_joining_or_player_visibility() throws Exception {
+        when(gameRepository.findById(1L)).thenReturn(Optional.of(Game.builder().id(1L).ownerId(1L).build()));
+        when(farmerRepository.findByGameId(1L)).thenReturn(List.of(Farmer.builder().numOfCows(3).build()));
+
+        MvcResult response = mockMvc.perform(get("/api/game/numcows?gameId=1"))
+                .andExpect(status().isOk()).andReturn();
+
+        assertEquals("[3]", response.getResponse().getContentAsString());
+        verifyNoInteractions(farmerLookupService);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @Test
+    public void instructor_cannot_bypass_histogram_access_for_another_game() throws Exception {
+        Game game = Game.builder().id(1L).ownerId(2L).showLeaderboard(false).build();
+        when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
+        when(farmerLookupService.getOwnFarmer(any(User.class), eq(1L)))
+                .thenReturn(Farmer.builder().game(game).build());
+
+        mockMvc.perform(get("/api/game/numcows?gameId=1")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(farmerRepository);
     }
 
     @WithMockUser(roles = {"ADMIN"})
@@ -395,40 +578,6 @@ public class GameControllerTests extends ControllerTestCase {
 
     @WithMockUser(roles = {"INSTRUCTOR"})
     @Test
-    public void instructorGameListContainsOnlyOwnedGames() throws Exception {
-        List<Game> ownedGames = List.of(Game.builder().id(12L).ownerId(1L).build());
-        List<GamePlus> convertedGames = List.of(GamePlus.builder()
-                .game(Game.builder().id(12L).capacityPerUser(10).carryingCapacity(20).build())
-                .totalCows(2)
-                .totalUsers(1)
-                .build());
-        when(gameRepository.findByOwnerId(1L)).thenReturn(ownedGames);
-        when(gamePlusBuilderService.convertToGamePlus(ownedGames)).thenReturn(convertedGames);
-
-        MvcResult response = mockMvc.perform(get("/api/game/mine"))
-                .andExpect(status().isOk())
-                .andReturn();
-
-        assertEquals(objectMapper.writeValueAsString(convertedGames),
-                response.getResponse().getContentAsString());
-        verify(gameRepository).findByOwnerId(1L);
-    }
-
-    @WithMockUser(roles = {"ADMIN"})
-    @Test
-    public void adminGameListContainsAllGames() throws Exception {
-        List<Game> games = List.of(Game.builder().id(12L).build());
-        when(gameRepository.findAll()).thenReturn(games);
-        when(gamePlusBuilderService.convertToGamePlus(any())).thenReturn(List.of());
-
-        mockMvc.perform(get("/api/game/mine"))
-                .andExpect(status().isOk());
-
-        verify(gameRepository).findAll();
-    }
-
-    @WithMockUser(roles = {"INSTRUCTOR"})
-    @Test
     public void instructorCanUpdateOwnedGame() throws Exception {
         Game game = Game.builder().id(91L).ownerId(1L).build();
         when(gameRepository.findById(91L)).thenReturn(Optional.of(game));
@@ -464,7 +613,7 @@ public class GameControllerTests extends ControllerTestCase {
 
     private void refuseCourse(long courseId) {
         doThrow(new CourseManagementDeniedException(courseId))
-                .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), eq(courseId));
+                .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), any(), eq(courseId));
     }
 
     private void assertRefused(MvcResult response, String message) throws Exception {
@@ -473,15 +622,12 @@ public class GameControllerTests extends ControllerTestCase {
         assertEquals(message, json.get("message"));
     }
 
-    /** Checks that the course was checked for this user, and this game. */
+    /** Checks that the course was checked for this user, and their game. */
     private void verifyCourseChecked(long courseId, String gameName) {
         ArgumentCaptor<CurrentUser> currentUserCaptor = ArgumentCaptor.forClass(CurrentUser.class);
-        ArgumentCaptor<Game> gameCaptor = ArgumentCaptor.forClass(Game.class);
         verify(courseAccessService).checkCanLinkGameToCourse(
-                currentUserCaptor.capture(), gameCaptor.capture(), eq(courseId));
+                currentUserCaptor.capture(), eq(1L), eq(gameName), eq(courseId));
         assertEquals(1L, currentUserCaptor.getValue().getUser().getId());
-        assertEquals(1L, gameCaptor.getValue().getOwnerId());
-        assertEquals(gameName, gameCaptor.getValue().getName());
     }
 
     @WithMockUser(roles = {"INSTRUCTOR"})
@@ -513,19 +659,20 @@ public class GameControllerTests extends ControllerTestCase {
         verify(gameRepository, never()).save(any(Game.class));
     }
 
-    @WithMockUser(roles = {"INSTRUCTOR"})
+    @WithMockUser(roles = {"ADMIN"})
     @Test
-    public void instructorCannotCreateGameInCourseTheyCannotManageThroughUpdateEndpoint() throws Exception {
+    public void creatingGameThroughUpdateEndpointChecksItsCourse() throws Exception {
         when(gameRepository.findById(94L)).thenReturn(Optional.empty());
-        refuseCourse(5L);
+        doThrow(new GameCourseOwnerMismatchException("\"Game\"", "Admin", "CS 156 - App (F26)", "Instructor"))
+                .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), any(), eq(5L));
 
         MvcResult response = mockMvc.perform(put("/api/game/update?id=94").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
-                .andExpect(status().isForbidden())
+                .andExpect(status().isBadRequest())
                 .andReturn();
 
-        assertRefused(response, "You cannot manage the course with id 5");
+        assertEquals("GameCourseOwnerMismatchException", responseToJson(response).get("type"));
         verify(gameRepository, never()).save(any(Game.class));
     }
 
@@ -570,7 +717,7 @@ public class GameControllerTests extends ControllerTestCase {
                 + " To link them, first make them the same on the Owners page.";
         doThrow(new GameCourseOwnerMismatchException(
                 "\"Game\"", "Admin", "CS 156 - Advanced App Programming (F26)", "Instructor"))
-                .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), eq(5L));
+                .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), any(), eq(5L));
 
         MvcResult response = mockMvc.perform(post("/api/game/new").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -597,19 +744,41 @@ public class GameControllerTests extends ControllerTestCase {
                         .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
                 .andExpect(status().isNoContent());
 
-        verify(courseAccessService, never()).checkCanLinkGameToCourse(any(), any(), any());
+        verify(courseAccessService, never()).checkCanLinkGameToCourse(any(), any(), any(), any());
         assertEquals(5L, game.getCourseId());
         assertEquals("Game", game.getName());
     }
 
+    /** An instructor is not an admin, so may attach only their own briefings. */
     @WithMockUser(roles = {"INSTRUCTOR"})
     @Test
-    public void instructorCanCreateGameWithConsentBriefingThroughUpdateEndpoint() throws Exception {
+    public void instructorAttachesConsentBriefingToTheirGameAsANonAdmin() throws Exception {
+        Game game = Game.builder().id(92L).ownerId(1L).build();
+        when(gameRepository.findById(92L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(consentBriefingService.lockForAttachment(9L, 1L, false))
+                .thenReturn(new ConsentBriefing());
+
+        CreateGameParams params = validGameParams();
+        params.setConsentBriefingId(9L);
+
+        mockMvc.perform(put("/api/game/update?id=92").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(params)))
+                .andExpect(status().isNoContent());
+
+        verify(consentBriefingService).lockForAttachment(9L, 1L, false);
+        assertEquals(9L, game.getConsentBriefingId());
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void adminCanCreateGameWithConsentBriefingThroughUpdateEndpoint() throws Exception {
         Game savedGame = new Game();
         savedGame.setId(93L);
         when(gameRepository.findById(94L)).thenReturn(Optional.empty());
         when(gameRepository.save(any(Game.class))).thenReturn(savedGame);
-        when(consentBriefingService.lockForAttachment(9L, 1L, false))
+        when(consentBriefingService.lockForAttachment(9L, 1L, true))
                 .thenReturn(new ConsentBriefing());
 
         CreateGameParams params = validGameParams();
@@ -620,7 +789,7 @@ public class GameControllerTests extends ControllerTestCase {
                         .content(objectMapper.writeValueAsString(params)))
                 .andExpect(status().isCreated());
 
-        verify(consentBriefingService).lockForAttachment(9L, 1L, false);
+        verify(consentBriefingService).lockForAttachment(9L, 1L, true);
         verify(gameConsentBriefingRepository).save(any(GameConsentBriefing.class));
     }
 
@@ -1739,7 +1908,7 @@ public class GameControllerTests extends ControllerTestCase {
                                 .with(csrf()))
                 .andExpect(status().is(200)).andReturn();
 
-        verify(gameRepository, times(1)).findById(2L);
+        verify(gameRepository, times(1)).findForUpdate(2L);
         verify(gameRepository, times(1)).deleteById(2L);
 
         verify(farmerRepository, times(1)).findByGameId(2L);

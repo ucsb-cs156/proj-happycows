@@ -431,12 +431,9 @@ public class CourseAccessServiceTests {
 
     // Linking a game to a course (#438)
 
+    private static final String GAME = "Seths Common";
     private static final String RULE = " A game and its course must have the same owner."
             + " To link them, first make them the same on the Owners page.";
-
-    private Game gameOwnedBy(Long ownerId) {
-        return Game.builder().name("Seths Common").ownerId(ownerId).build();
-    }
 
     private void ownersAre(User... users) {
         for (User user : users) {
@@ -450,8 +447,8 @@ public class CourseAccessServiceTests {
 
     @Test
     public void checkCanLinkGameToCourse_lets_anyone_put_a_game_in_no_course() {
-        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), gameOwnedBy(ME), null);
-        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), gameOwnedBy(SOMEONE_ELSE), null);
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), ME, GAME, null);
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), SOMEONE_ELSE, GAME, null);
 
         verify(courseRepository, never()).findById(any());
     }
@@ -460,7 +457,7 @@ public class CourseAccessServiceTests {
     public void checkCanLinkGameToCourse_lets_instructor_link_their_game_to_their_own_course() {
         when(courseRepository.findById(1L)).thenReturn(Optional.of(myCourse));
 
-        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), gameOwnedBy(ME), 1L);
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), ME, GAME, 1L);
 
         verify(courseRepository).findById(1L);
     }
@@ -471,7 +468,7 @@ public class CourseAccessServiceTests {
 
         CourseManagementDeniedException e = assertThrows(CourseManagementDeniedException.class,
                 () -> courseAccessService.checkCanLinkGameToCourse(
-                        currentUser("ROLE_INSTRUCTOR"), gameOwnedBy(ME), 2L));
+                        currentUser("ROLE_INSTRUCTOR"), ME, GAME, 2L));
         assertEquals("You cannot manage the course with id 2", e.getMessage());
     }
 
@@ -481,7 +478,7 @@ public class CourseAccessServiceTests {
 
         assertThrows(CourseManagementDeniedException.class,
                 () -> courseAccessService.checkCanLinkGameToCourse(
-                        currentUser("ROLE_INSTRUCTOR"), gameOwnedBy(ME), 3L));
+                        currentUser("ROLE_INSTRUCTOR"), ME, GAME, 3L));
     }
 
     @Test
@@ -490,9 +487,9 @@ public class CourseAccessServiceTests {
         when(courseRepository.findById(3L)).thenReturn(Optional.of(nobodysCourse));
         CurrentUser admin = currentUser("ROLE_ADMIN");
 
-        courseAccessService.checkCanLinkGameToCourse(admin, gameOwnedBy(SOMEONE_ELSE), 2L);
+        courseAccessService.checkCanLinkGameToCourse(admin, SOMEONE_ELSE, GAME, 2L);
         // a game and a course from before owners existed
-        courseAccessService.checkCanLinkGameToCourse(admin, gameOwnedBy(null), 3L);
+        courseAccessService.checkCanLinkGameToCourse(admin, null, GAME, 3L);
 
         verify(userRepository, never()).findById(any());
     }
@@ -503,7 +500,7 @@ public class CourseAccessServiceTests {
         ownersAre(me, someoneElse);
 
         GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
-                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), gameOwnedBy(ME), 2L));
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 2L));
         assertEquals("Game \"Seths Common\" is owned by Me Myself, but course THEIRS - Their Course (F26)"
                 + " is owned by Someone Else." + RULE, e.getMessage());
     }
@@ -514,7 +511,7 @@ public class CourseAccessServiceTests {
         ownersAre(someoneElse);
 
         GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
-                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), gameOwnedBy(null), 2L));
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), null, GAME, 2L));
         assertEquals("Game \"Seths Common\" has no owner, but course THEIRS - Their Course (F26)"
                 + " is owned by Someone Else." + RULE, e.getMessage());
     }
@@ -525,7 +522,7 @@ public class CourseAccessServiceTests {
         ownersAre(me);
 
         GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
-                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), gameOwnedBy(ME), 3L));
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 3L));
         assertEquals("Game \"Seths Common\" is owned by Me Myself, but course NOBODYS - Nobody's Course (S26)"
                 + " has no owner." + RULE, e.getMessage());
     }
@@ -538,7 +535,7 @@ public class CourseAccessServiceTests {
         when(userRepository.findById(SOMEONE_ELSE)).thenReturn(Optional.empty());
 
         GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
-                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), gameOwnedBy(ME), 2L));
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 2L));
         assertEquals("Game \"Seths Common\" is owned by me@ucsb.edu, but course THEIRS - Their Course (F26)"
                 + " is owned by the user with id 8." + RULE, e.getMessage());
     }
@@ -548,7 +545,7 @@ public class CourseAccessServiceTests {
         when(courseRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class,
-                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), gameOwnedBy(ME), 99L));
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 99L));
     }
 
     @Test

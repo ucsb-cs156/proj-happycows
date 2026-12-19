@@ -14,7 +14,11 @@ import { useBackendMutation } from "main/utils/useBackend";
 const PAGE_SIZE = 25;
 const REFRESH_RATE = 2000;
 
-const ChatHistoryPage = ({ readOnly = false, isAdmin = false }) => {
+const ChatHistoryPage = ({
+  readOnly = false,
+  isAdmin = false,
+  canSetCooldown = isAdmin,
+}) => {
   const { gameId } = useParams();
   const navigate = useNavigate();
   const loadMoreRef = useRef(null);
@@ -211,7 +215,7 @@ const ChatHistoryPage = ({ readOnly = false, isAdmin = false }) => {
                 )}
               </div>
 
-              {isAdmin && (
+              {canSetCooldown && (
                 <button
                   className="btn btn-warning btn-sm ms-2"
                   data-testid={`ChatHistoryPage-cooldown-${message.id}`}

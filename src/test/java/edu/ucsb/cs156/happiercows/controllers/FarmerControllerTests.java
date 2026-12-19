@@ -1,6 +1,7 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import org.springframework.context.annotation.Import;
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
 import edu.ucsb.cs156.happiercows.entities.Game;
@@ -17,11 +18,14 @@ import edu.ucsb.cs156.happiercows.models.FarmerWithStudentStatus;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.FarmerActivityService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureDataJpa;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDateTime;
@@ -60,6 +64,9 @@ public class FarmerControllerTests extends ControllerTestCase {
     @MockBean
     FarmerActivityService farmerActivityService;
 
+    @MockBean
+    GameAccessService gameAccessService;
+
     Game testGame = Game
             .builder()
             .name("test game")
@@ -90,6 +97,7 @@ public class FarmerControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk()).andReturn();
 
         verify(farmerRepository, times(1)).findByGameIdAndUserId(eq(1L), eq(1L));
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
 
         String expectedJson = mapper.writeValueAsString(expectedFarmer);
         String responseString = response.getResponse().getContentAsString();
@@ -543,13 +551,38 @@ public class FarmerControllerTests extends ControllerTestCase {
         verify(farmerRepository, times(0)).findByGameId(anyLong());
     }
 
-    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @WithMockUser(roles = {"USER"})
     @Test
-    public void test_getAllFarmerById_is_refused_for_instructors() throws Exception {
-        mockMvc.perform(get("/api/farmer/game/all?gameId=1"))
+    public void player_cannot_read_another_farmer() throws Exception {
+        mockMvc.perform(get("/api/farmer?userId=2&gameId=1")).andExpect(status().isForbidden());
+        verifyNoInteractions(gameAccessService, farmerRepository);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/farmer?userId=1&gameId=", "/api/farmer/game/all?gameId="})
+    public void instructor_cannot_read_other_games(String url) throws Exception {
+        doThrow(new AccessDeniedException("denied")).when(gameAccessService)
+                .checkCanManageGame(any(), eq(2L));
+        mockMvc.perform(get(url + "2"))
                 .andExpect(status().isForbidden());
 
-        verify(farmerRepository, times(0)).findByGameId(anyLong());
+        verify(gameAccessService).checkCanManageGame(any(), eq(2L));
+        verifyNoInteractions(farmerRepository, gameRepository);
+    }
+
+    @WithMockUser(roles = {"USER", "INSTRUCTOR"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/farmer?userId=1&gameId=", "/api/farmer/game/all?gameId="})
+    public void instructor_can_read_owned_game(String url) throws Exception {
+        Farmer farmer = getTestFarmer();
+        when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+        when(farmerRepository.findByGameIdAndUserId(1L, 1L)).thenReturn(Optional.of(farmer));
+        when(farmerRepository.findByGameId(1L)).thenReturn(List.of(farmer));
+
+        mockMvc.perform(get(url + "1")).andExpect(status().isOk());
+
+        verify(gameAccessService).checkCanManageGame(any(), eq(1L));
     }
 
     @WithMockUser(roles = {"ADMIN"})

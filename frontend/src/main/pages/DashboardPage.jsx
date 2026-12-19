@@ -26,7 +26,17 @@ export default function DashboardPage() {
   const id = params.id ?? params.gameId;
   const navigate = useNavigate();
   const { data: currentUser } = useCurrentUser();
-  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const isSiteAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const isInstructor = hasRole(currentUser, "ROLE_INSTRUCTOR");
+  const { data: managedGames } = useBackend(
+    ["/api/game/managedplus"],
+    { method: "GET", url: "/api/game/managedplus" },
+    [],
+    { enabled: isInstructor && !isSiteAdmin },
+  );
+  const isAdmin =
+    isSiteAdmin ||
+    managedGames.some((item) => String(item.game.id) === String(id));
 
   const [binSize, setBinSize] = useState(10);
   const [viewAsStudent, setViewAsStudent] = useState(false);
@@ -509,6 +519,7 @@ export default function DashboardPage() {
               currentUser={currentUser}
               isAdminView={isAdminView}
               isCourseLinkedGame={isCourseLinkedGame}
+              gameId={id}
             />
           </DashboardSectionCard>
         </>

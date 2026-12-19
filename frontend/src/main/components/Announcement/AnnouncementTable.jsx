@@ -47,7 +47,10 @@ export default function AnnouncementTable({
     },
   ];
 
-  if (hasRole(currentUser, "ROLE_ADMIN")) {
+  if (
+    hasRole(currentUser, "ROLE_ADMIN") ||
+    hasRole(currentUser, "ROLE_INSTRUCTOR")
+  ) {
     columns.push(
       ButtonColumn("Edit", "primary", editCallback, "AnnouncementTable"),
     );
