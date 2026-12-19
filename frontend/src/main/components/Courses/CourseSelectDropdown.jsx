@@ -40,7 +40,10 @@ function CourseSelectDropdown({
           id={formName}
           {...register(formName, {
             required: includeNoCourseOption ? false : "Course is required.",
-            setValueAs: (value) => (value === "" ? null : Number(value)),
+            // "" is No Course; null is the starting value of a form for
+            // something in no course, and Number(null) would make it course 0
+            setValueAs: (value) =>
+              value === "" || value === null ? null : Number(value),
           })}
           /* Stryker disable next-line StringLiteral : no option has either value, so the browser selects the first option either way */
           defaultValue={initialValue ?? ""}

@@ -76,7 +76,7 @@ describe("CourseSelectDropdown tests", () => {
     );
   });
 
-  test("setValueAs converts an empty string to null and a numeric string to a Number", async () => {
+  test("setValueAs converts an empty string or null to null and a numeric string to a Number", async () => {
     const register = vi.fn();
 
     render(
@@ -91,6 +91,8 @@ describe("CourseSelectDropdown tests", () => {
 
     const { setValueAs } = register.mock.calls[0][1];
     expect(setValueAs("")).toBeNull();
+    // react-hook-form passes a null default value through setValueAs too
+    expect(setValueAs(null)).toBeNull();
     expect(setValueAs("2")).toBe(2);
   });
 

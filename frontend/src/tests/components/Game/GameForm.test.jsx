@@ -67,6 +67,33 @@ describe("GameForm tests", () => {
     );
   });
 
+  it("leaves a game that is in no course in no course", async () => {
+    const submitAction = vi.fn();
+    axiosMock
+      .onGet("/api/game/all-health-update-strategies")
+      .replyOnce(200, healthUpdateStrategyListFixtures.real);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <GameForm
+            initialGame={{
+              ...gameFixtures.threeGame[0],
+              lastDate: "2022-06-05T15:50:10",
+              courseId: null,
+            }}
+            submitAction={submitAction}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByTestId("GameForm-courseId")).toHaveValue("");
+
+    fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+
+    await waitFor(() => expect(submitAction).toHaveBeenCalled());
+    expect(submitAction.mock.calls[0][0].courseId).toBeNull();
+  });
+
   it("offers an admin every course, as the courses they can manage", async () => {
     axiosMock.resetHistory();
     axiosMock
