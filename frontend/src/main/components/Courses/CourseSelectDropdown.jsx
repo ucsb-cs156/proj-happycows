@@ -1,10 +1,15 @@
 import { Form } from "react-bootstrap";
 import { useBackend } from "main/utils/useBackend";
 
-// A dropdown for selecting a Course, backed by /api/course/all.
+// A dropdown for selecting a Course, backed by coursesUrl (by default
+// /api/course/all; forms that link something to a course use
+// /api/course/managed, the courses the user may manage, see #438).
 // When includeNoCourseOption is true, a "No Course" option is added at the
 // top, and the field is optional; its value is submitted as null (see
 // issue #251).
+// If initialValue is a course that is not in the list, it is kept as an
+// option, so that saving the form does not change it without the user
+// choosing to.
 function CourseSelectDropdown({
   formName = "courseId",
   displayName = "Course",
@@ -12,13 +17,19 @@ function CourseSelectDropdown({
   register,
   includeNoCourseOption = false,
   testIdPrefix = "CourseSelectDropdown",
+  coursesUrl = "/api/course/all",
 }) {
   // Stryker disable all
-  const { data: courses } = useBackend(["/api/course/all"], {
+  const { data: courses } = useBackend([coursesUrl], {
     method: "GET",
-    url: "/api/course/all",
+    url: coursesUrl,
   });
   // Stryker restore all
+
+  const initialCourseIsUnlisted =
+    initialValue != null &&
+    Array.isArray(courses) &&
+    !courses.some((course) => course.id === initialValue);
 
   return (
     <Form.Group className="mb-3">
@@ -31,11 +42,20 @@ function CourseSelectDropdown({
             required: includeNoCourseOption ? false : "Course is required.",
             setValueAs: (value) => (value === "" ? null : Number(value)),
           })}
+          /* Stryker disable next-line StringLiteral : no option has either value, so the browser selects the first option either way */
           defaultValue={initialValue ?? ""}
         >
           {includeNoCourseOption && (
             <option value="" data-testid={`${testIdPrefix}-${formName}-none`}>
               No Course
+            </option>
+          )}
+          {initialCourseIsUnlisted && (
+            <option
+              value={initialValue}
+              data-testid={`${testIdPrefix}-${formName}-current`}
+            >
+              Current course (id {initialValue})
             </option>
           )}
           {courses.map((course) => (

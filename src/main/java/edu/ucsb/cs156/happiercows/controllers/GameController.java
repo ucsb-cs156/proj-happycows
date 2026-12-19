@@ -205,6 +205,12 @@ public class GameController extends ApiController {
             status = HttpStatus.CREATED;
         }
 
+        // Checked only when the link changes, so that an instructor can still
+        // edit a game that an admin linked to a course they do not own.
+        if (!Objects.equals(updated.getCourseId(), params.getCourseId())) {
+            courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), params.getCourseId());
+        }
+
         updated.setName(params.getName());
         updated.setCowPrice(params.getCowPrice());
         updated.setPurchaseFee(params.getPurchaseFee());
@@ -310,6 +316,8 @@ public class GameController extends ApiController {
     public ResponseEntity<String> createGame(
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) throws JsonProcessingException {
+
+        courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), params.getCourseId());
 
         var builder = Game.builder()
                 .name(params.getName())

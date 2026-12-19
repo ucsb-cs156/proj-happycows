@@ -54,7 +54,7 @@ describe("AdminEditGamePage tests", () => {
         .reply(200, healthUpdateStrategyListFixtures.simple);
       axiosMock.onGet("/api/game/defaults").reply(200, {});
       axiosMock
-        .onGet("/api/course/all")
+        .onGet("/api/course/managed")
         .reply(200, coursesFixtures.threeCourses);
       axiosMock.onGet("/api/consent-briefings").reply(200, [
         { id: 7, content: { title: "Current briefing" } },
@@ -116,7 +116,7 @@ describe("AdminEditGamePage tests", () => {
         .reply(200, healthUpdateStrategyListFixtures.simple);
       axiosMock.onGet("/api/game/defaults").reply(200, {});
       axiosMock
-        .onGet("/api/course/all")
+        .onGet("/api/course/managed")
         .reply(200, coursesFixtures.threeCourses);
       axiosMock.onGet("/api/consent-briefings").reply(200, []);
       axiosMock.onGet("/api/game", { params: { id: 5 } }).reply(200, {

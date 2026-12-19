@@ -104,6 +104,20 @@ public class CourseAccessService {
     }
 
     /**
+     * Refuses the request unless the current user may link a game to the
+     * course with this id: a course they may manage (#438). Anyone who may
+     * create a game may leave it in no course (a null id).
+     *
+     * @throws EntityNotFoundException if there is no such course
+     * @throws CourseManagementDeniedException if the user may not manage it
+     */
+    public void checkCanLinkGameToCourse(CurrentUser currentUser, Long courseId) {
+        if (courseId != null) {
+            checkCanManageCourse(currentUser, courseId);
+        }
+    }
+
+    /**
      * The courses this user may manage: every course for an admin, and their
      * own courses for an instructor.
      */

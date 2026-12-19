@@ -423,6 +423,49 @@ public class CourseAccessServiceTests {
     }
 
     @Test
+    public void checkCanLinkGameToCourse_lets_instructor_leave_a_game_in_no_course() {
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), null);
+
+        verify(courseRepository, never()).findById(any());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_lets_instructor_link_a_game_to_their_own_course() {
+        when(courseRepository.findById(1L)).thenReturn(Optional.of(myCourse));
+
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), 1L);
+
+        verify(courseRepository).findById(1L);
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_refuses_instructor_for_someone_elses_course() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+
+        CourseManagementDeniedException e = assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), 2L));
+        assertEquals("You cannot manage the course with id 2", e.getMessage());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_refuses_instructor_for_a_course_with_no_owner() {
+        when(courseRepository.findById(3L)).thenReturn(Optional.of(nobodysCourse));
+
+        assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), 3L));
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_lets_admin_link_a_game_to_any_course() {
+        CurrentUser admin = currentUser("ROLE_ADMIN");
+
+        courseAccessService.checkCanLinkGameToCourse(admin, null);
+        courseAccessService.checkCanLinkGameToCourse(admin, 2L);
+
+        verify(courseRepository, never()).findById(any());
+    }
+
+    @Test
     public void getCoursesUserCanManage_gives_admin_every_course() {
         when(courseRepository.findAll()).thenReturn(List.of(myCourse, theirCourse, nobodysCourse));
 

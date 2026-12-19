@@ -61,7 +61,9 @@ describe("AdminCreateGamePage tests", () => {
       capacityPerUser: 50,
     });
 
-    axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, coursesFixtures.threeCourses);
     axiosMock.onGet("/api/consent-briefings").reply(200, [
       { id: 7, content: { title: "Test briefing" } },
       { id: 9, content: {} },

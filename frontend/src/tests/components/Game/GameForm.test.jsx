@@ -30,7 +30,9 @@ describe("GameForm tests", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, coursesFixtures.threeCourses);
     axiosMock.onGet("/api/consent-briefings").reply(200, null);
   });
 

@@ -8,6 +8,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,8 +52,10 @@ import edu.ucsb.cs156.happiercows.entities.GameStats;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import edu.ucsb.cs156.happiercows.models.CreateGameParams;
+import edu.ucsb.cs156.happiercows.models.CurrentUser;
 import edu.ucsb.cs156.happiercows.models.DashboardSettingsParams;
 import edu.ucsb.cs156.happiercows.models.HealthUpdateStrategyList;
 import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
@@ -445,6 +449,127 @@ public class GameControllerTests extends ControllerTestCase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validGameParams())))
                 .andExpect(status().isForbidden());
+    }
+
+    // An instructor may link a game only to a course they own (#438). The rule
+    // itself is tested in CourseAccessServiceTests; these tests check that
+    // creating and editing a game apply it.
+
+    private CreateGameParams validGameParamsInCourse(Long courseId) {
+        CreateGameParams params = validGameParams();
+        params.setCourseId(courseId);
+        return params;
+    }
+
+    private void refuseCourse(long courseId) {
+        doThrow(new CourseManagementDeniedException(courseId))
+                .when(courseAccessService).checkCanLinkGameToCourse(any(), eq(courseId));
+    }
+
+    private void assertRefused(MvcResult response, String message) throws Exception {
+        Map<String, Object> json = responseToJson(response);
+        assertEquals("CourseManagementDeniedException", json.get("type"));
+        assertEquals(message, json.get("message"));
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCreatingGameChecksItsCourse() throws Exception {
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<CurrentUser> currentUserCaptor = ArgumentCaptor.forClass(CurrentUser.class);
+        verify(courseAccessService).checkCanLinkGameToCourse(currentUserCaptor.capture(), eq(5L));
+        assertEquals(1L, currentUserCaptor.getValue().getUser().getId());
+        verify(gameRepository).save(any(Game.class));
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCannotCreateGameInCourseTheyCannotManage() throws Exception {
+        refuseCourse(5L);
+
+        MvcResult response = mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
+                .andExpect(status().isForbidden())
+                .andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 5");
+        verify(gameRepository, never()).save(any(Game.class));
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCannotCreateGameInCourseTheyCannotManageThroughUpdateEndpoint() throws Exception {
+        when(gameRepository.findById(94L)).thenReturn(Optional.empty());
+        refuseCourse(5L);
+
+        MvcResult response = mockMvc.perform(put("/api/game/update?id=94").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
+                .andExpect(status().isForbidden())
+                .andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 5");
+        verify(gameRepository, never()).save(any(Game.class));
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorMovingTheirGameToAnotherCourseChecksTheNewCourse() throws Exception {
+        Game game = Game.builder().id(91L).ownerId(1L).courseId(4L).build();
+        when(gameRepository.findById(91L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(put("/api/game/update?id=91").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<CurrentUser> currentUserCaptor = ArgumentCaptor.forClass(CurrentUser.class);
+        verify(courseAccessService).checkCanLinkGameToCourse(currentUserCaptor.capture(), eq(5L));
+        assertEquals(1L, currentUserCaptor.getValue().getUser().getId());
+        assertEquals(5L, game.getCourseId());
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCannotMoveTheirGameIntoCourseTheyCannotManage() throws Exception {
+        Game game = Game.builder().id(91L).ownerId(1L).courseId(4L).build();
+        when(gameRepository.findById(91L)).thenReturn(Optional.of(game));
+        refuseCourse(5L);
+
+        MvcResult response = mockMvc.perform(put("/api/game/update?id=91").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
+                .andExpect(status().isForbidden())
+                .andReturn();
+
+        assertRefused(response, "You cannot manage the course with id 5");
+        verify(gameRepository, never()).save(any(Game.class));
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void instructorCanEditTheirGameThatAnAdminLinkedToSomeoneElsesCourse() throws Exception {
+        Game game = Game.builder().id(91L).ownerId(1L).courseId(5L).build();
+        when(gameRepository.findById(91L)).thenReturn(Optional.of(game));
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        refuseCourse(5L);
+
+        mockMvc.perform(put("/api/game/update?id=91").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
+                .andExpect(status().isNoContent());
+
+        verify(courseAccessService, never()).checkCanLinkGameToCourse(any(), any());
+        assertEquals(5L, game.getCourseId());
+        assertEquals("Game", game.getName());
     }
 
     @WithMockUser(roles = {"INSTRUCTOR"})

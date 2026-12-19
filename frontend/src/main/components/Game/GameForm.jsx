@@ -617,6 +617,7 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
             formName="courseId"
             displayName="Course"
             initialValue={modifiedGame.courseId}
+            coursesUrl="/api/course/managed"
             register={register}
             includeNoCourseOption
             testIdPrefix={testid}
