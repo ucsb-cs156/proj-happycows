@@ -59,9 +59,7 @@ describe("GameConsentBriefingPage", () => {
       },
     );
     expect(
-      queryClient.getQueryData([
-        "/api/game/consent-briefing?gameId=12",
-      ]),
+      queryClient.getQueryData(["/api/game/consent-briefing?gameId=12"]),
     ).toMatchObject({ id: 8 });
     useBackendSpy.mockRestore();
   });

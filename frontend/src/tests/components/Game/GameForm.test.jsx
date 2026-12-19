@@ -572,11 +572,13 @@ describe("GameForm tests", () => {
     axiosMock
       .onGet("/api/game/all-health-update-strategies")
       .reply(200, healthUpdateStrategyListFixtures.real);
-    axiosMock.onGet("/api/consent-briefings").reply(200, [
-      { id: 7, content: { title: "Current briefing" } },
-      { id: 8, content: {} },
-      { id: 9 },
-    ]);
+    axiosMock
+      .onGet("/api/consent-briefings")
+      .reply(200, [
+        { id: 7, content: { title: "Current briefing" } },
+        { id: 8, content: {} },
+        { id: 9 },
+      ]);
 
     const initialGame = {
       ...gameFixtures.threeGame[0],
@@ -596,15 +598,17 @@ describe("GameForm tests", () => {
     expect(
       screen.getByRole("option", { name: "Current briefing" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Briefing 8" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Briefing 9" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Briefing 8" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Briefing 9" }),
+    ).toBeInTheDocument();
 
     rerender(
       <QueryClientProvider client={queryClient}>
         <Router>
-          <GameForm
-            initialGame={{ ...initialGame, consentBriefingId: 8 }}
-          />
+          <GameForm initialGame={{ ...initialGame, consentBriefingId: 8 }} />
         </Router>
       </QueryClientProvider>,
     );
@@ -614,9 +618,7 @@ describe("GameForm tests", () => {
     rerender(
       <QueryClientProvider client={queryClient}>
         <Router>
-          <GameForm
-            initialGame={{ ...initialGame, consentBriefingId: 8 }}
-          />
+          <GameForm initialGame={{ ...initialGame, consentBriefingId: 8 }} />
         </Router>
       </QueryClientProvider>,
     );
