@@ -53,6 +53,7 @@ import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
+import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
 import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import edu.ucsb.cs156.happiercows.models.CreateGameParams;
 import edu.ucsb.cs156.happiercows.models.CurrentUser;
@@ -463,13 +464,24 @@ public class GameControllerTests extends ControllerTestCase {
 
     private void refuseCourse(long courseId) {
         doThrow(new CourseManagementDeniedException(courseId))
-                .when(courseAccessService).checkCanLinkGameToCourse(any(), eq(courseId));
+                .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), eq(courseId));
     }
 
     private void assertRefused(MvcResult response, String message) throws Exception {
         Map<String, Object> json = responseToJson(response);
         assertEquals("CourseManagementDeniedException", json.get("type"));
         assertEquals(message, json.get("message"));
+    }
+
+    /** Checks that the course was checked for this user, and this game. */
+    private void verifyCourseChecked(long courseId, String gameName) {
+        ArgumentCaptor<CurrentUser> currentUserCaptor = ArgumentCaptor.forClass(CurrentUser.class);
+        ArgumentCaptor<Game> gameCaptor = ArgumentCaptor.forClass(Game.class);
+        verify(courseAccessService).checkCanLinkGameToCourse(
+                currentUserCaptor.capture(), gameCaptor.capture(), eq(courseId));
+        assertEquals(1L, currentUserCaptor.getValue().getUser().getId());
+        assertEquals(1L, gameCaptor.getValue().getOwnerId());
+        assertEquals(gameName, gameCaptor.getValue().getName());
     }
 
     @WithMockUser(roles = {"INSTRUCTOR"})
@@ -482,9 +494,7 @@ public class GameControllerTests extends ControllerTestCase {
                         .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
                 .andExpect(status().isOk());
 
-        ArgumentCaptor<CurrentUser> currentUserCaptor = ArgumentCaptor.forClass(CurrentUser.class);
-        verify(courseAccessService).checkCanLinkGameToCourse(currentUserCaptor.capture(), eq(5L));
-        assertEquals(1L, currentUserCaptor.getValue().getUser().getId());
+        verifyCourseChecked(5L, "Game");
         verify(gameRepository).save(any(Game.class));
     }
 
@@ -531,9 +541,7 @@ public class GameControllerTests extends ControllerTestCase {
                         .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
                 .andExpect(status().isNoContent());
 
-        ArgumentCaptor<CurrentUser> currentUserCaptor = ArgumentCaptor.forClass(CurrentUser.class);
-        verify(courseAccessService).checkCanLinkGameToCourse(currentUserCaptor.capture(), eq(5L));
-        assertEquals(1L, currentUserCaptor.getValue().getUser().getId());
+        verifyCourseChecked(5L, "Game");
         assertEquals(5L, game.getCourseId());
     }
 
@@ -554,9 +562,31 @@ public class GameControllerTests extends ControllerTestCase {
         verify(gameRepository, never()).save(any(Game.class));
     }
 
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void adminCannotLinkGameToCourseWithAnotherOwner() throws Exception {
+        String message = "Game \"Game\" is owned by Admin, but course CS 156 - Advanced App Programming (F26)"
+                + " is owned by Instructor. A game and its course must have the same owner."
+                + " To link them, first make them the same on the Owners page.";
+        doThrow(new GameCourseOwnerMismatchException(
+                "\"Game\"", "Admin", "CS 156 - Advanced App Programming (F26)", "Instructor"))
+                .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), eq(5L));
+
+        MvcResult response = mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+
+        Map<String, Object> json = responseToJson(response);
+        assertEquals("GameCourseOwnerMismatchException", json.get("type"));
+        assertEquals(message, json.get("message"));
+        verify(gameRepository, never()).save(any(Game.class));
+    }
+
     @WithMockUser(roles = {"INSTRUCTOR"})
     @Test
-    public void instructorCanEditTheirGameThatAnAdminLinkedToSomeoneElsesCourse() throws Exception {
+    public void instructorCanEditTheirGameThatIsInSomeoneElsesCourse() throws Exception {
         Game game = Game.builder().id(91L).ownerId(1L).courseId(5L).build();
         when(gameRepository.findById(91L)).thenReturn(Optional.of(game));
         when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -567,7 +597,7 @@ public class GameControllerTests extends ControllerTestCase {
                         .content(objectMapper.writeValueAsString(validGameParamsInCourse(5L))))
                 .andExpect(status().isNoContent());
 
-        verify(courseAccessService, never()).checkCanLinkGameToCourse(any(), any());
+        verify(courseAccessService, never()).checkCanLinkGameToCourse(any(), any(), any());
         assertEquals(5L, game.getCourseId());
         assertEquals("Game", game.getName());
     }

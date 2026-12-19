@@ -205,11 +205,7 @@ public class GameController extends ApiController {
             status = HttpStatus.CREATED;
         }
 
-        // Checked only when the link changes, so that an instructor can still
-        // edit a game that an admin linked to a course they do not own.
-        if (!Objects.equals(updated.getCourseId(), params.getCourseId())) {
-            courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), params.getCourseId());
-        }
+        boolean courseChanged = !Objects.equals(updated.getCourseId(), params.getCourseId());
 
         updated.setName(params.getName());
         updated.setCowPrice(params.getCowPrice());
@@ -267,6 +263,11 @@ public class GameController extends ApiController {
         validateDates(params);
 
         updated.setHidden(params.isHidden());
+        // Checked only when the link changes, so that a game linked before
+        // this rule, or whose owner has changed since, can still be edited.
+        if (courseChanged) {
+            courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), updated, params.getCourseId());
+        }
         updated.setCourseId(params.getCourseId());
         updateConsentBriefing(updated, params.getConsentBriefingId());
         Game saved = gameRepository.save(updated);
@@ -317,8 +318,6 @@ public class GameController extends ApiController {
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) throws JsonProcessingException {
 
-        courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), params.getCourseId());
-
         var builder = Game.builder()
                 .name(params.getName())
                 .cowPrice(params.getCowPrice())
@@ -347,6 +346,8 @@ public class GameController extends ApiController {
         }
 
         Game game = builder.build();
+
+        courseAccessService.checkCanLinkGameToCourse(getCurrentUser(), game, params.getCourseId());
 
         // Reference: frontend/src/main/components/Game/GameForm.js
         if (params.getName().equals("")) {
