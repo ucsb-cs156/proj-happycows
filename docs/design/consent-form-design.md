@@ -42,6 +42,19 @@ where they only have access to this after the course is concluded, and maybe the
   which it is anonymized.)
 * As an instructor, I cannot see individual consent decisions at any time; these are available only to admins.
 
+# How decisions are stored
+
+Each decision is a row in the `consent_decisions` table (issue [#443](https://github.com/ucsb-cs156/proj-happycows/issues/443)):
+the player, the game, the exact briefing, yes or no, the date and time, and the full name that the player typed as an
+electronic signature.
+
+* Rows are only ever added. A player who changes their mind adds a new row, and the newest one for a game counts.
+* A player can see only their own decisions (`GET /api/consent-decisions/mine`). No other endpoint returns them, and
+  `User`, `Farmer` and `Game`, which are sent to the browser in many places, have no consent fields.
+* Deleting a game, or removing a player from it, keeps its decisions. Anything that saves or copies a game, such as
+  [#416](https://github.com/ucsb-cs156/proj-happycows/issues/416), must not give its decisions to an instructor.
+* A player cannot join a game that has a briefing until they have decided about it, yes or no.
+
 # Elements of informed consent
 
 There are nine elements of informed consent listed in 45 CFR 46.116(b).   Not all will apply to HappyCows.

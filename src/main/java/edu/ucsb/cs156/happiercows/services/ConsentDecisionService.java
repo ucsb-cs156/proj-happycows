@@ -81,9 +81,8 @@ public class ConsentDecisionService {
         boolean sayingNoAgain = !params.getAgreed()
                 && consentDecisionRepository.existsByUserIdAndGameIdAndConsentBriefingId(
                         player.getId(), gameId, briefingId);
-        Game game = null;
         if (!sayingNoAgain) {
-            game = findGameThatAsksAbout(player, gameId, briefingId);
+            checkGameAsksAbout(player, gameId, briefingId);
         }
 
         ConsentDecision decision = consentDecisionRepository.save(ConsentDecision.builder()
@@ -94,16 +93,17 @@ public class ConsentDecisionService {
                 .fullName(fullName)
                 .decidedAt(Instant.now())
                 .build());
-        String gameName = game != null ? game.getName() : gameRepository.findById(gameId).map(Game::getName).orElse(null);
-        return view(decision, gameName, consentBriefingRepository.findById(briefingId).orElse(null));
+        return view(decision,
+                gameRepository.findById(gameId).map(Game::getName).orElse(null),
+                consentBriefingRepository.findById(briefingId).orElse(null));
     }
 
     /**
-     * The game, if this player may join it and this is its briefing now. The
-     * game stays locked until the decision is saved, so that its briefing
-     * cannot be replaced in between.
+     * Refuses the decision unless this player may join the game, and this is
+     * its briefing now. The game stays locked until the decision is saved, so
+     * that its briefing cannot be replaced in between.
      */
-    private Game findGameThatAsksAbout(User player, long gameId, long briefingId) {
+    private void checkGameAsksAbout(User player, long gameId, long briefingId) {
         Game game = gameRepository.findForUpdate(gameId)
                 .orElseThrow(() -> new EntityNotFoundException("Game", gameId));
         if (game.isHidden()) {
@@ -115,7 +115,6 @@ public class ConsentDecisionService {
         if (!Objects.equals(game.getConsentBriefingId(), briefingId)) {
             throw new ConsentBriefingChangedException(game.getName(), game.getConsentBriefingId() == null);
         }
-        return game;
     }
 
     /**
