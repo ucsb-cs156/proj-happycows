@@ -207,7 +207,7 @@ public class GameController extends ApiController {
         }
 
         // Checked only when the link changes, so that a game linked before
-        // this rule, or whose owner has changed since, can still be edited.
+        // this rule, to a course with no owner, can still be edited.
         if (!Objects.equals(updated.getCourseId(), params.getCourseId())) {
             courseAccessService.checkCanLinkGameToCourse(
                     getCurrentUser(), updated.getOwnerId(), params.getName(), params.getCourseId());

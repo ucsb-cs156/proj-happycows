@@ -13,7 +13,7 @@ export function useOwners() {
   });
 }
 
-// For mutate({ id, ownerId }). With no ownerId, it removes the owner.
+// For mutate({ id, ownerId }). An owner can be changed, but not removed.
 // - kind: "course" or "game"
 export function useChangeOwner(kind) {
   return useBackendMutation(

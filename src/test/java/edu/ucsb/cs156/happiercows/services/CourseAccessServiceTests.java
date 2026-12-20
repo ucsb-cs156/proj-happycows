@@ -31,6 +31,7 @@ import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
+import edu.ucsb.cs156.happiercows.errors.GameOwnerChangeDeniedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.CurrentUser;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
@@ -434,7 +435,8 @@ public class CourseAccessServiceTests {
     private static final String GAME = "Seths Common";
     private static final String RULE = " A game and its course must have the same owner."
             + " To link them, first change the owner of the game on the List Games page,"
-            + " or of the course on the Courses page.";
+            + " or of the course on the Courses page."
+            + " Changing the owner of a course also changes the owner of every game in it.";
 
     private void ownersAre(User... users) {
         for (User user : users) {
@@ -547,6 +549,62 @@ public class CourseAccessServiceTests {
 
         assertThrows(EntityNotFoundException.class,
                 () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 99L));
+    }
+
+    // Changing the owner of a game (#479)
+
+    private static final String HOW_TO_CHANGE_IT = " A game and its course must have the same owner."
+            + " To change the owner of both, change the owner of the course on the Courses page."
+            + " To change only the owner of this game, first edit the game and set its course to No Course.";
+
+    private Game gameInCourse(Long courseId) {
+        return Game.builder().id(1L).name(GAME).courseId(courseId).ownerId(ME).build();
+    }
+
+    @Test
+    public void checkCanChangeGameOwner_lets_a_game_in_no_course_have_any_owner() {
+        courseAccessService.checkCanChangeGameOwner(gameInCourse(null), SOMEONE_ELSE);
+
+        verify(courseRepository, never()).findById(any());
+    }
+
+    @Test
+    public void checkCanChangeGameOwner_lets_a_game_in_a_deleted_course_have_any_owner() {
+        when(courseRepository.findById(99L)).thenReturn(Optional.empty());
+
+        courseAccessService.checkCanChangeGameOwner(gameInCourse(99L), SOMEONE_ELSE);
+
+        verify(courseRepository).findById(99L);
+    }
+
+    @Test
+    public void checkCanChangeGameOwner_lets_a_game_have_the_owner_of_its_course() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+
+        courseAccessService.checkCanChangeGameOwner(gameInCourse(2L), SOMEONE_ELSE);
+
+        verify(courseRepository).findById(2L);
+    }
+
+    @Test
+    public void checkCanChangeGameOwner_refuses_anyone_but_the_owner_of_the_course() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+        ownersAre(me, someoneElse);
+
+        GameOwnerChangeDeniedException e = assertThrows(GameOwnerChangeDeniedException.class,
+                () -> courseAccessService.checkCanChangeGameOwner(gameInCourse(2L), ME));
+        assertEquals("Game \"Seths Common\" is in course THEIRS - Their Course (F26),"
+                + " which is owned by Someone Else." + HOW_TO_CHANGE_IT, e.getMessage());
+    }
+
+    @Test
+    public void checkCanChangeGameOwner_refuses_everyone_when_the_course_has_no_owner() {
+        when(courseRepository.findById(3L)).thenReturn(Optional.of(nobodysCourse));
+
+        GameOwnerChangeDeniedException e = assertThrows(GameOwnerChangeDeniedException.class,
+                () -> courseAccessService.checkCanChangeGameOwner(gameInCourse(3L), ME));
+        assertEquals("Game \"Seths Common\" is in course NOBODYS - Nobody's Course (S26),"
+                + " which has no owner." + HOW_TO_CHANGE_IT, e.getMessage());
     }
 
     @Test
