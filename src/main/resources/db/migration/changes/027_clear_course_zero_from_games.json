@@ -1,0 +1,18 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "027-clear-course-zero-from-games",
+        "author": "pconrad",
+        "comment": "Fix issue #480: editing a game that has no course used to save its course id as 0 instead of null. There is no course 0, so such a game was hidden from everyone but admins. Put these games back in no course.",
+        "changes": [
+          {
+            "sql": {
+              "sql": "UPDATE game SET course_id = NULL WHERE course_id = 0;"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
