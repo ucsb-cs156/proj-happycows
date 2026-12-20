@@ -9,13 +9,12 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContext;
-import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import java.util.Optional;
 
 @AllArgsConstructor
-public class MilkTheCowsJobInd implements JobContextConsumer {
+public class MilkTheCowsJobInd implements SingleGameJob {
 
     @Getter
     private GameRepository gameRepository;
@@ -32,38 +31,43 @@ public class MilkTheCowsJobInd implements JobContextConsumer {
     private long gameID;
 
     public String formatDollars(double amount) {
-<span class="fc" id="L35">        return  String.format(&quot;$%.2f&quot;, amount);</span>
+<span class="fc" id="L34">        return  String.format(&quot;$%.2f&quot;, amount);</span>
+    }
+
+    @Override
+    public Long getScopeId() {
+<span class="fc" id="L39">        return gameID;</span>
     }
 
     @Override
     public void accept(JobContext ctx) throws Exception {
-<span class="fc" id="L40">        ctx.log(&quot;Starting to milk the cows&quot;);</span>
-<span class="fc" id="L41">        Optional&lt;Game&gt; commonMilkedOpt = gameRepository.findById(gameID);</span>
+<span class="fc" id="L44">        ctx.log(&quot;Starting to milk the cows&quot;);</span>
+<span class="fc" id="L45">        Optional&lt;Game&gt; commonMilkedOpt = gameRepository.findById(gameID);</span>
 
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        if(commonMilkedOpt.isPresent()){</span>
-<span class="fc" id="L44">            Game commonMilked = commonMilkedOpt.get();</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (!GameGate.shouldProcess(commonMilked, gameRepository, ctx)) {</span>
-<span class="fc" id="L46">                return;</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if(commonMilkedOpt.isPresent()){</span>
+<span class="fc" id="L48">            Game commonMilked = commonMilkedOpt.get();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            if (!GameGate.shouldProcess(commonMilked, gameRepository, ctx)) {</span>
+<span class="fc" id="L50">                return;</span>
             }
-<span class="fc" id="L48">            String name = commonMilked.getName();</span>
-<span class="fc" id="L49">            double milkPrice = commonMilked.getMilkPrice();</span>
-<span class="fc" id="L50">            ctx.log(&quot;Milking cows for Game: &quot; + name + &quot;, Milk Price: &quot; + formatDollars(milkPrice));</span>
+<span class="fc" id="L52">            String name = commonMilked.getName();</span>
+<span class="fc" id="L53">            double milkPrice = commonMilked.getMilkPrice();</span>
+<span class="fc" id="L54">            ctx.log(&quot;Milking cows for Game: &quot; + name + &quot;, Milk Price: &quot; + formatDollars(milkPrice));</span>
 
-<span class="fc" id="L52">            Iterable&lt;Farmer&gt; allFarmer = farmerRepository.findByGameId(commonMilked.getId());</span>
+<span class="fc" id="L56">            Iterable&lt;Farmer&gt; allFarmer = farmerRepository.findByGameId(commonMilked.getId());</span>
 
             // Each farmer is read again, locked, and milked in a transaction of
             // its own; see MilkTheCowsJob.
-<span class="fc bfc" id="L56" title="All 2 branches covered.">            for (Farmer listedFarmer : allFarmer) {</span>
-<span class="fc" id="L57">                farmLock.withLockedFarmer(listedFarmer,</span>
-<span class="fc" id="L58">                        farmer -&gt; MilkTheCowsJob.milkCows(ctx, commonMilked, farmer, profitRepository, farmerRepository));</span>
-<span class="fc" id="L59">            }</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            for (Farmer listedFarmer : allFarmer) {</span>
+<span class="fc" id="L61">                farmLock.withLockedFarmer(listedFarmer,</span>
+<span class="fc" id="L62">                        farmer -&gt; MilkTheCowsJob.milkCows(ctx, commonMilked, farmer, profitRepository, farmerRepository));</span>
+<span class="fc" id="L63">            }</span>
             
 
-<span class="fc" id="L62">            ctx.log(&quot;Cows have been milked!&quot;);</span>
-<span class="fc" id="L63">        } else {</span>
-<span class="fc" id="L64">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameID));</span>
+<span class="fc" id="L66">            ctx.log(&quot;Cows have been milked!&quot;);</span>
+<span class="fc" id="L67">        } else {</span>
+<span class="fc" id="L68">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameID));</span>
         }
-<span class="fc" id="L66">    }</span>
+<span class="fc" id="L70">    }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

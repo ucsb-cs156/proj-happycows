@@ -7,13 +7,12 @@ import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.Report;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.jobs.services.JobContext;
-import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import edu.ucsb.cs156.happiercows.services.ReportService;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 @AllArgsConstructor
-public class InstructorReportJobSingleGame implements JobContextConsumer {
+public class InstructorReportJobSingleGame implements SingleGameJob {
 
     @Getter
     private long gameId;
@@ -25,18 +24,23 @@ public class InstructorReportJobSingleGame implements JobContextConsumer {
     private GameRepository gameRepository;
 
     @Override
+    public Long getScopeId() {
+<span class="fc" id="L28">        return gameId;</span>
+    }
+
+    @Override
     public void accept(JobContext ctx) throws Exception {
-<span class="fc" id="L29">        ctx.log(&quot;Producing instructor report for game id: &quot; + gameId);</span>
-<span class="fc" id="L30">        Optional&lt;Game&gt; gameOpt = gameRepository.findById(gameId);</span>
-<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (!gameOpt.isPresent()) {</span>
-<span class="fc" id="L32">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameId));</span>
-<span class="fc" id="L33">            return;</span>
+<span class="fc" id="L33">        ctx.log(&quot;Producing instructor report for game id: &quot; + gameId);</span>
+<span class="fc" id="L34">        Optional&lt;Game&gt; gameOpt = gameRepository.findById(gameId);</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (!gameOpt.isPresent()) {</span>
+<span class="fc" id="L36">            ctx.log(String.format(&quot;No game found for id %d&quot;, gameId));</span>
+<span class="fc" id="L37">            return;</span>
         }
-<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (!GameGate.shouldProcess(gameOpt.get(), gameRepository, ctx)) {</span>
-<span class="fc" id="L36">            return;</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (!GameGate.shouldProcess(gameOpt.get(), gameRepository, ctx)) {</span>
+<span class="fc" id="L40">            return;</span>
         }
-<span class="fc" id="L38">        Report report = reportService.createReport(gameId);</span>
-<span class="fc" id="L39">        ctx.log(String.format(&quot;Instructor report %d for game %s has been produced!&quot;, report.getId(), report.getName()));</span>
-<span class="fc" id="L40">    }</span>
+<span class="fc" id="L42">        Report report = reportService.createReport(gameId);</span>
+<span class="fc" id="L43">        ctx.log(String.format(&quot;Instructor report %d for game %s has been produced!&quot;, report.getId(), report.getName()));</span>
+<span class="fc" id="L44">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
