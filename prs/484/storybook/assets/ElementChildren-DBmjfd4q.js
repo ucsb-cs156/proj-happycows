@@ -1,0 +1,1 @@
+import{a as e,n as t}from"./rolldown-runtime-DkW27tQK.js";import{t as n}from"./react-B6tGW3fj.js";function r(e,t){let n=0;return a.Children.map(e,e=>a.isValidElement(e)?t(e,n++):e)}function i(e,t){return a.Children.toArray(e).some(e=>a.isValidElement(e)&&e.type===t)}var a;function o(){return(o=t((()=>{a=e(n())})))()}export{o as n,r,i as t};
