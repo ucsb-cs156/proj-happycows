@@ -207,7 +207,7 @@ import java.util.stream.StreamSupport;
         }
 
         // Checked only when the link changes, so that a game linked before
-        // this rule, or whose owner has changed since, can still be edited.
+        // this rule, to a course with no owner, can still be edited.
 <span class="fc bfc" id="L211" title="All 2 branches covered.">        if (!Objects.equals(updated.getCourseId(), params.getCourseId())) {</span>
 <span class="fc" id="L212">            courseAccessService.checkCanLinkGameToCourse(</span>
 <span class="fc" id="L213">                    getCurrentUser(), updated.getOwnerId(), params.getName(), params.getCourseId());</span>

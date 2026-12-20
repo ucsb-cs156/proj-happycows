@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OwnersController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.controllers</a> &gt; <span class="el_source">OwnersController.java</span></div><h1>OwnersController.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.controllers;
 
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -7,6 +8,7 @@ import java.util.stream.StreamSupport;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +23,7 @@ import edu.ucsb.cs156.happiercows.models.Owners;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,11 +32,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * Who owns each course and game. This is the only place that says who an
  * owner is, or that changes one, and only admins can use it. The endpoints
  * that create and edit courses and games do not take an owner.
+ *
+ * &lt;p&gt;An owner can be changed, but not removed, and a game in a course always
+ * has the same owner as the course (see issue #479). Courses and games from
+ * before owners existed may still have none, until an admin chooses one.
  */
 @Tag(name = &quot;Owners of courses and games (admin only)&quot;)
 @RequestMapping(&quot;/api/admin/owners&quot;)
 @RestController
-<span class="fc" id="L36">public class OwnersController extends ApiController {</span>
+<span class="fc" id="L43">public class OwnersController extends ApiController {</span>
     @Autowired
     CourseRepository courseRepository;
 
@@ -43,65 +50,71 @@ import io.swagger.v3.oas.annotations.tags.Tag;
     @Autowired
     UserRepository userRepository;
 
+    @Autowired
+    CourseAccessService courseAccessService;
+
     @Operation(summary = &quot;Get the owner of each course and game, and everyone who can be one&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @GetMapping(&quot;&quot;)
     public Owners getOwners() {
-<span class="fc" id="L50">        Map&lt;Long, Long&gt; courses = StreamSupport.stream(courseRepository.findAll().spliterator(), false)</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">                .filter(course -&gt; course.getOwnerId() != null)</span>
-<span class="fc" id="L52">                .collect(Collectors.toMap(Course::getId, Course::getOwnerId));</span>
-<span class="fc" id="L53">        Map&lt;Long, Long&gt; games = StreamSupport.stream(gameRepository.findAll().spliterator(), false)</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">                .filter(game -&gt; game.getOwnerId() != null)</span>
-<span class="fc" id="L55">                .collect(Collectors.toMap(Game::getId, Game::getOwnerId));</span>
-<span class="fc" id="L56">        return new Owners(userRepository.findPossibleOwners(), courses, games);</span>
+<span class="fc" id="L60">        Map&lt;Long, Long&gt; courses = StreamSupport.stream(courseRepository.findAll().spliterator(), false)</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">                .filter(course -&gt; course.getOwnerId() != null)</span>
+<span class="fc" id="L62">                .collect(Collectors.toMap(Course::getId, Course::getOwnerId));</span>
+<span class="fc" id="L63">        Map&lt;Long, Long&gt; games = StreamSupport.stream(gameRepository.findAll().spliterator(), false)</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">                .filter(game -&gt; game.getOwnerId() != null)</span>
+<span class="fc" id="L65">                .collect(Collectors.toMap(Game::getId, Game::getOwnerId));</span>
+<span class="fc" id="L66">        return new Owners(userRepository.findPossibleOwners(), courses, games);</span>
     }
 
-    @Operation(summary = &quot;Change the owner of a course&quot;)
+    @Operation(summary = &quot;Change the owner of a course, and of every game in it&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @Transactional
     @PutMapping(&quot;/course&quot;)
     public ResponseEntity&lt;Object&gt; changeCourseOwner(
             @Parameter(name = &quot;courseId&quot;) @RequestParam Long courseId,
-            @Parameter(name = &quot;ownerId&quot;, description = &quot;the id of an instructor or admin; leave it out for no owner&quot;)
-            @RequestParam(required = false) Long ownerId) {
-<span class="fc" id="L66">        Course course = courseRepository.findById(courseId)</span>
-<span class="fc" id="L67">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, courseId));</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (!canOwn(ownerId)) {</span>
-<span class="fc" id="L69">            return cannotOwn(ownerId);</span>
+            @Parameter(name = &quot;ownerId&quot;, description = &quot;the id of an instructor or admin&quot;)
+            @RequestParam Long ownerId) {
+<span class="fc" id="L77">        Course course = courseRepository.findById(courseId)</span>
+<span class="fc" id="L78">                .orElseThrow(() -&gt; new EntityNotFoundException(Course.class, courseId));</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (!canOwn(ownerId)) {</span>
+<span class="fc" id="L80">            return cannotOwn(ownerId);</span>
         }
-<span class="fc" id="L71">        course.setOwnerId(ownerId);</span>
-<span class="fc" id="L72">        courseRepository.save(course);</span>
-<span class="fc" id="L73">        return ResponseEntity.ok(genericMessage(&quot;Owner of course with id %d changed&quot;.formatted(courseId)));</span>
+<span class="fc" id="L82">        course.setOwnerId(ownerId);</span>
+<span class="fc" id="L83">        courseRepository.save(course);</span>
+
+<span class="fc" id="L85">        List&lt;Game&gt; games = gameRepository.findAllByCourseId(courseId);</span>
+<span class="fc" id="L86">        games.forEach(game -&gt; game.setOwnerId(ownerId));</span>
+<span class="fc" id="L87">        gameRepository.saveAll(games);</span>
+<span class="fc" id="L88">        return ResponseEntity.ok(genericMessage(&quot;Owner of course with id %d changed&quot;.formatted(courseId)));</span>
     }
 
-    @Operation(summary = &quot;Change the owner of a game&quot;)
+    @Operation(summary = &quot;Change the owner of a game. If it is in a course, the new owner must own the course&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @PutMapping(&quot;/game&quot;)
     public ResponseEntity&lt;Object&gt; changeGameOwner(
             @Parameter(name = &quot;gameId&quot;) @RequestParam Long gameId,
-            @Parameter(name = &quot;ownerId&quot;, description = &quot;the id of an instructor or admin; leave it out for no owner&quot;)
-            @RequestParam(required = false) Long ownerId) {
-<span class="fc" id="L83">        Game game = gameRepository.findById(gameId)</span>
-<span class="fc" id="L84">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (!canOwn(ownerId)) {</span>
-<span class="fc" id="L86">            return cannotOwn(ownerId);</span>
+            @Parameter(name = &quot;ownerId&quot;, description = &quot;the id of an instructor or admin&quot;)
+            @RequestParam Long ownerId) {
+<span class="fc" id="L98">        Game game = gameRepository.findById(gameId)</span>
+<span class="fc" id="L99">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (!canOwn(ownerId)) {</span>
+<span class="fc" id="L101">            return cannotOwn(ownerId);</span>
         }
-<span class="fc" id="L88">        game.setOwnerId(ownerId);</span>
-<span class="fc" id="L89">        gameRepository.save(game);</span>
-<span class="fc" id="L90">        return ResponseEntity.ok(genericMessage(&quot;Owner of game with id %d changed&quot;.formatted(gameId)));</span>
+<span class="fc" id="L103">        courseAccessService.checkCanChangeGameOwner(game, ownerId);</span>
+<span class="fc" id="L104">        game.setOwnerId(ownerId);</span>
+<span class="fc" id="L105">        gameRepository.save(game);</span>
+<span class="fc" id="L106">        return ResponseEntity.ok(genericMessage(&quot;Owner of game with id %d changed&quot;.formatted(gameId)));</span>
     }
 
     private boolean canOwn(Long ownerId) {
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (ownerId == null) {</span>
-<span class="fc" id="L95">            return true; // no owner</span>
-        }
-<span class="fc" id="L97">        User owner = userRepository.findById(ownerId)</span>
-<span class="fc" id="L98">                .orElseThrow(() -&gt; new EntityNotFoundException(User.class, ownerId));</span>
-<span class="fc bfc" id="L99" title="All 4 branches covered.">        return owner.isAdmin() || owner.isInstructor();</span>
+<span class="fc" id="L110">        User owner = userRepository.findById(ownerId)</span>
+<span class="fc" id="L111">                .orElseThrow(() -&gt; new EntityNotFoundException(User.class, ownerId));</span>
+<span class="fc bfc" id="L112" title="All 4 branches covered.">        return owner.isAdmin() || owner.isInstructor();</span>
     }
 
     private ResponseEntity&lt;Object&gt; cannotOwn(Long ownerId) {
-<span class="fc" id="L103">        return ResponseEntity.badRequest().body(</span>
-<span class="fc" id="L104">                genericMessage(&quot;User with id %d is not an instructor or an admin&quot;.formatted(ownerId)));</span>
+<span class="fc" id="L116">        return ResponseEntity.badRequest().body(</span>
+<span class="fc" id="L117">                genericMessage(&quot;User with id %d is not an instructor or an admin&quot;.formatted(ownerId)));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
