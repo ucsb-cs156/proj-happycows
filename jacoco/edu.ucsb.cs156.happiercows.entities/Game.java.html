@@ -64,6 +64,8 @@ public class Game {
     @JsonIgnore
     private Long ownerId;
 
+    private Long consentBriefingId;
+
     // these defaults match old behavior
     @Enumerated(EnumType.STRING)
     @Builder.Default
@@ -87,13 +89,13 @@ public class Game {
      * @return whether the game is in progress at &lt;code&gt;now&lt;/code&gt;
      */
     public boolean gameInProgress(LocalDateTime now) {
-<span class="fc" id="L90">        LocalDateTime gameStart = startingDate.toLocalDate().atStartOfDay();</span>
-<span class="fc" id="L91">        LocalDateTime gameEnd = lastDate.toLocalDate().plusDays(1).atStartOfDay();</span>
-<span class="fc bfc" id="L92" title="All 4 branches covered.">        return !now.isBefore(gameStart) &amp;&amp; now.isBefore(gameEnd);</span>
+<span class="fc" id="L92">        LocalDateTime gameStart = startingDate.toLocalDate().atStartOfDay();</span>
+<span class="fc" id="L93">        LocalDateTime gameEnd = lastDate.toLocalDate().plusDays(1).atStartOfDay();</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">        return !now.isBefore(gameStart) &amp;&amp; now.isBefore(gameEnd);</span>
     }
 
     public boolean gameInProgress() {
-<span class="fc" id="L96">        return gameInProgress(LocalDateTime.now());</span>
+<span class="fc" id="L98">        return gameInProgress(LocalDateTime.now());</span>
     }
 
     /**
@@ -105,8 +107,8 @@ public class Game {
      * @return whether the game has ended as of &lt;code&gt;now&lt;/code&gt;
      */
     public boolean endDateHasPassed(LocalDateTime now) {
-<span class="fc" id="L108">        LocalDateTime gameEnd = lastDate.toLocalDate().plusDays(1).atStartOfDay();</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">        return !now.isBefore(gameEnd);</span>
+<span class="fc" id="L110">        LocalDateTime gameEnd = lastDate.toLocalDate().plusDays(1).atStartOfDay();</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        return !now.isBefore(gameEnd);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
