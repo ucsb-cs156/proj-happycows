@@ -98,14 +98,13 @@ describe("Owner tests", () => {
     expect(await screen.findByText("Ines Instructor")).toBeInTheDocument();
   });
 
-  test("offers everyone who can be the owner, and no owner", async () => {
+  test("offers everyone who can be the owner", async () => {
     renderOwner();
     const select = await openWindow();
 
     expect(screen.getByText("Change Owner")).toBeInTheDocument();
     expect(select).toHaveDisplayValue("Ines Instructor (ines@ucsb.edu)");
     expect([...select.options].map((option) => option.text)).toEqual([
-      "No owner",
       "Ada Admin (ada@ucsb.edu)",
       "Ines Instructor (ines@ucsb.edu)",
     ]);
@@ -137,23 +136,27 @@ describe("Owner tests", () => {
     });
   });
 
-  test("removes the owner", async () => {
-    renderOwner();
+  test.each([
+    ["course", "Every game in this course will get the same owner."],
+    [
+      "game",
+      "If this game is in a course, it must have the same owner as the course.",
+    ],
+  ])("says what the rule is for a %s", async (kind, rule) => {
+    renderOwner({ kind });
+    await openWindow();
 
-    choose(await openWindow(), "No owner");
-    fireEvent.click(saveButton());
-
-    await waitFor(() => expect(axiosMock.history.put).toHaveLength(1));
-    expect(axiosMock.history.put[0].params).toEqual({
-      gameId: 1,
-      ownerId: undefined,
-    });
+    expect(
+      screen.getByText(
+        `Only instructors and admins can be chosen. To make somebody an instructor, use the Users page. ${rule}`,
+      ),
+    ).toBeInTheDocument();
   });
 
   test("gives an owner to a course that has none", async () => {
     renderOwner({ kind: "course", id: 3 });
     const select = await openWindow();
-    expect(select).toHaveDisplayValue("No owner");
+    expect(select).toHaveDisplayValue("Choose an owner");
 
     choose(select, "Ines Instructor");
     fireEvent.click(saveButton());
@@ -165,7 +168,7 @@ describe("Owner tests", () => {
     });
   });
 
-  test("cannot be saved with no owner when there is none already", async () => {
+  test("cannot be saved until somebody is chosen when there is no owner", async () => {
     renderOwner({ id: 3 });
     const select = await openWindow();
     expect(saveButton()).toBeDisabled();
@@ -173,7 +176,7 @@ describe("Owner tests", () => {
     choose(select, "Ada Admin");
     expect(saveButton()).toBeEnabled();
 
-    choose(select, "No owner");
+    choose(select, "Choose an owner");
     expect(saveButton()).toBeDisabled();
   });
 

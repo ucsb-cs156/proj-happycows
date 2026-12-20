@@ -1,0 +1,18 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "028-give-games-the-owner-of-their-course",
+        "author": "pconrad",
+        "comment": "A game and its course must have the same owner (see issue #479). Give each game that is in a course the owner of that course. A game whose course has no owner keeps its own owner.",
+        "changes": [
+          {
+            "sql": {
+              "sql": "UPDATE game SET owner_id = (SELECT courses.owner_id FROM courses WHERE courses.id = game.course_id) WHERE EXISTS (SELECT 1 FROM courses WHERE courses.id = game.course_id AND courses.owner_id IS NOT NULL);"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

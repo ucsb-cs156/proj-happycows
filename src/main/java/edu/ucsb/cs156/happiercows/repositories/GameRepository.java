@@ -1,5 +1,6 @@
 package edu.ucsb.cs156.happiercows.repositories;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.repository.CrudRepository;
@@ -24,4 +25,5 @@ public interface GameRepository extends CrudRepository<Game, Long> {
     @Query("SELECT COUNT(*) FROM farmer uc WHERE uc.game.id = :gameId")
     Optional<Integer> getNumUsers(Long gameId);
 
+    List<Game> findAllByCourseId(Long courseId);
 }

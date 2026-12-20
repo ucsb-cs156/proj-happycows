@@ -2,6 +2,12 @@ import React, { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { useChangeOwner, useOwners } from "main/utils/owners";
 
+// A game and its course always have the same owner.
+const SAME_OWNER = {
+  course: "Every game in this course will get the same owner.",
+  game: "If this game is in a course, it must have the same owner as the course.",
+};
+
 /**
  * The name of the user who owns a course or game, with a button to change it.
  * Use it only on pages for admins.
@@ -14,7 +20,7 @@ export default function Owner({ kind, id, name }) {
   const { data: owners } = useOwners();
   const { mutate: changeOwner } = useChangeOwner(kind);
   const [showModal, setShowModal] = useState(false);
-  const [choice, setChoice] = useState(); // "" means no owner
+  const [choice, setChoice] = useState(); // "" until somebody is chosen
 
   if (!owners) {
     return null;
@@ -40,7 +46,7 @@ export default function Owner({ kind, id, name }) {
 
   const save = (event) => {
     event.preventDefault();
-    changeOwner({ id, ownerId: choice || undefined });
+    changeOwner({ id, ownerId: choice });
     closeModal();
   };
 
@@ -75,7 +81,7 @@ export default function Owner({ kind, id, name }) {
                 value={choice}
                 onChange={(event) => setChoice(event.target.value)}
               >
-                <option value="">No owner</option>
+                {!owner && <option value="">Choose an owner</option>}
                 {choices.map((person) => (
                   <option key={person.id} value={person.id}>
                     {person.fullName} ({person.email})
@@ -84,7 +90,7 @@ export default function Owner({ kind, id, name }) {
               </Form.Select>
               <Form.Text>
                 Only instructors and admins can be chosen. To make somebody an
-                instructor, use the Users page.
+                instructor, use the Users page. {SAME_OWNER[kind]}
               </Form.Text>
             </Form.Group>
           </Modal.Body>

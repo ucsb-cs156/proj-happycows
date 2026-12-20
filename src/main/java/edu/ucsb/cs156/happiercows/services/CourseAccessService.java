@@ -8,6 +8,7 @@ import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
+import edu.ucsb.cs156.happiercows.errors.GameOwnerChangeDeniedException;
 import edu.ucsb.cs156.happiercows.models.CurrentUser;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
@@ -130,9 +131,35 @@ public class CourseAccessService {
             throw new GameCourseOwnerMismatchException(
                     "\"%s\"".formatted(gameName),
                     ownerName(gameOwnerId),
-                    "%s - %s (%s)".formatted(course.getCode(), course.getName(), course.getTerm()),
+                    describe(course),
                     ownerName(course.getOwnerId()));
         }
+    }
+
+    /**
+     * Refuses the request if the game is in a course that this user does not
+     * own (#479), because a game and its course must have the same owner. A
+     * game in no course, or whose course was deleted, may have any owner.
+     *
+     * @throws GameOwnerChangeDeniedException if somebody else, or nobody, owns
+     *     the game's course
+     */
+    public void checkCanChangeGameOwner(Game game, Long newOwnerId) {
+        if (game.getCourseId() == null) {
+            return;
+        }
+        courseRepository.findById(game.getCourseId())
+                .filter(course -> !Objects.equals(course.getOwnerId(), newOwnerId))
+                .ifPresent(course -> {
+                    throw new GameOwnerChangeDeniedException(
+                            "\"%s\"".formatted(game.getName()),
+                            describe(course),
+                            ownerName(course.getOwnerId()));
+                });
+    }
+
+    private static String describe(Course course) {
+        return "%s - %s (%s)".formatted(course.getCode(), course.getName(), course.getTerm());
     }
 
     /** The owner's full name, or their email if they have none; null for no owner. */
