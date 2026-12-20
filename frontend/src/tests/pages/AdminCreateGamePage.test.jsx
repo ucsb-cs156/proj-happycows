@@ -50,8 +50,24 @@ describe("AdminCreateGamePage tests", () => {
     axiosMock
       .onGet("/api/game/all-health-update-strategies")
       .reply(200, healthUpdateStrategyListFixtures.simple);
+    axiosMock.onGet("/api/game/defaults").reply(200, {
+      startingBalance: 10000,
+      cowPrice: 100,
+      purchaseFee: 0,
+      sellingFee: 0,
+      milkPrice: 1,
+      degradationRate: 0.001,
+      carryingCapacity: 100,
+      capacityPerUser: 50,
+    });
 
-    axiosMock.onGet("/api/course/all").reply(200, coursesFixtures.threeCourses);
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, coursesFixtures.threeCourses);
+    axiosMock.onGet("/api/consent-briefings").reply(200, [
+      { id: 7, content: { title: "Test briefing" } },
+      { id: 9, content: {} },
+    ]);
   });
 
   test("renders without crashing", async () => {
@@ -67,6 +83,7 @@ describe("AdminCreateGamePage tests", () => {
   });
 
   test("When you fill in form and click submit, the right things happens", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     axiosMock.onPost("/api/game/new").reply(200, {
       id: 5,
       name: "My New Game",
@@ -130,6 +147,9 @@ describe("AdminCreateGamePage tests", () => {
     fireEvent.change(belowCapacityHealthUpdateStrategyField, {
       target: { value: "strat3" },
     });
+    fireEvent.change(screen.getByTestId("GameForm-consentBriefingId"), {
+      target: { value: "7" },
+    });
     fireEvent.click(button);
 
     await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
@@ -155,9 +175,13 @@ describe("AdminCreateGamePage tests", () => {
       aboveCapacityHealthUpdateStrategy: "strat2",
       belowCapacityHealthUpdateStrategy: "strat3",
       courseId: null,
+      consentBriefingId: 7,
     };
 
     expect(JSON.parse(axiosMock.history.post[0].data)).toEqual(expectedGame);
+    expect(window.confirm).toHaveBeenCalledWith(
+      "Once attached, this consent briefing can no longer be edited. Continue?",
+    );
 
     expect(mockToast).toBeCalledWith(
       <div>
@@ -180,5 +204,29 @@ describe("AdminCreateGamePage tests", () => {
     );
 
     expect(mockedNavigate).toBeCalledWith({ to: "/" });
+    window.confirm.mockRestore();
+  });
+
+  test("does not submit when the attachment warning is cancelled", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AdminCreateGamePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(await screen.findByLabelText("Game Name"), {
+      target: { value: "No attachment" },
+    });
+    fireEvent.change(screen.getByTestId("GameForm-consentBriefingId"), {
+      target: { value: "7" },
+    });
+    fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+
+    await waitFor(() => expect(window.confirm).toHaveBeenCalled());
+    expect(axiosMock.history.post).toHaveLength(0);
+    window.confirm.mockRestore();
   });
 });

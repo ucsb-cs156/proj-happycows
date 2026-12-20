@@ -41,6 +41,9 @@ describe("CourseSelectDropdown tests", () => {
     expect(
       screen.queryByTestId("CourseSelectDropdown-courseId-none"),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("CourseSelectDropdown-courseId-current"),
+    ).not.toBeInTheDocument();
 
     expect(screen.getByText("Course")).toBeInTheDocument();
 
@@ -73,7 +76,7 @@ describe("CourseSelectDropdown tests", () => {
     );
   });
 
-  test("setValueAs converts an empty string to null and a numeric string to a Number", async () => {
+  test("setValueAs converts an empty string or null to null and a numeric string to a Number", async () => {
     const register = vi.fn();
 
     render(
@@ -88,6 +91,8 @@ describe("CourseSelectDropdown tests", () => {
 
     const { setValueAs } = register.mock.calls[0][1];
     expect(setValueAs("")).toBeNull();
+    // react-hook-form passes a null default value through setValueAs too
+    expect(setValueAs(null)).toBeNull();
     expect(setValueAs("2")).toBe(2);
   });
 
@@ -110,5 +115,87 @@ describe("CourseSelectDropdown tests", () => {
     expect(
       screen.getByTestId("StaffForm-staffCourseId-none"),
     ).toBeInTheDocument();
+  });
+
+  test("lists the courses from coursesUrl when it is given", async () => {
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, [coursesFixtures.threeCourses[1]]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CourseSelectDropdown
+          register={vi.fn()}
+          coursesUrl="/api/course/managed"
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("CourseSelectDropdown-courseId-2"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("CourseSelectDropdown-courseId-1"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("CourseSelectDropdown-courseId-3"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("selects the initial course when it is in the list", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CourseSelectDropdown
+          register={vi.fn()}
+          initialValue={2}
+          includeNoCourseOption
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("CourseSelectDropdown-courseId"),
+    ).toHaveValue("2");
+    expect(
+      screen.queryByTestId("CourseSelectDropdown-courseId-current"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("keeps an initial course that is not in the list as an option", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CourseSelectDropdown
+          register={vi.fn()}
+          initialValue={7}
+          includeNoCourseOption
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("CourseSelectDropdown-courseId"),
+    ).toHaveValue("7");
+    const current = screen.getByTestId("CourseSelectDropdown-courseId-current");
+    expect(current).toHaveTextContent("Current course (id 7)");
+    expect(current).toHaveValue("7");
+  });
+
+  test("adds no current course option when the initial value is null", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CourseSelectDropdown
+          register={vi.fn()}
+          initialValue={null}
+          includeNoCourseOption
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("CourseSelectDropdown-courseId"),
+    ).toHaveValue("");
+    expect(
+      screen.queryByTestId("CourseSelectDropdown-courseId-current"),
+    ).not.toBeInTheDocument();
   });
 });

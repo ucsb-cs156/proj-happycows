@@ -43,6 +43,7 @@ import AdminConsentBriefingsPage from "main/pages/AdminConsentBriefingsPage";
 import AdminCreateConsentBriefingPage from "main/pages/AdminCreateConsentBriefingPage";
 import AdminEditConsentBriefingPage from "main/pages/AdminEditConsentBriefingPage";
 import AdminViewConsentBriefingPage from "main/pages/AdminViewConsentBriefingPage";
+import GameConsentBriefingPage from "main/pages/GameConsentBriefingPage";
 
 function App() {
   const { data: currentUser } = useCurrentUser();
@@ -110,6 +111,10 @@ function App() {
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/dashboard/:gameId" element={<DashboardPage />} />
       <Route path="/play/:gameId" element={<PlayPage />} />
+      <Route
+        path="/game/:gameId/consent-briefing"
+        element={<GameConsentBriefingPage />}
+      />
       <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
     </>
   ) : null;

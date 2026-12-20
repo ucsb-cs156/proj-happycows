@@ -7,6 +7,7 @@ import edu.ucsb.cs156.happiercows.errors.NotEnoughMoneyException;
 import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
 import edu.ucsb.cs156.happiercows.errors.CourseAccessDeniedException;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
+import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
 import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +41,7 @@ public abstract class ApiController {
     );
   }
 
-  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class})
+  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class, GameCourseOwnerMismatchException.class})
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public Object handleBadRequest(Throwable e) {
     return Map.of(

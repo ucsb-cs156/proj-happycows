@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import "@testing-library/jest-dom";
 import mockConsole from "tests/testutils/mockConsole";
 import { QueryClient, QueryClientProvider } from "react-query";
@@ -55,7 +61,7 @@ describe("AdminListGamePageV2 tests", () => {
       .reply(200, systemInfoFixtures.showingNeither);
   };
 
-  test("renders without crashing for regular user", () => {
+  test("renders without crashing for regular user", async () => {
     setupUserOnly();
     const queryClient = new QueryClient();
     axiosMock.onGet("/api/game/allplus").reply(200, []);
@@ -71,6 +77,11 @@ describe("AdminListGamePageV2 tests", () => {
     // Existing assertions
     expect(screen.getByText("Games")).toBeInTheDocument();
     expect(screen.queryByText("Download All Stats")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        axiosMock.history.get.some(({ url }) => url === "/api/game/allplus"),
+      ).toBe(true);
+    });
 
     // ✅ Stryker-killers for style mutants:
     // 1) <h2 style={{ margin: 0 }}>Games</h2>
@@ -370,7 +381,13 @@ describe("AdminListGamePageV2 tests", () => {
     setupAdminUser();
     mockedNavigate.mockClear();
     const queryClient = new QueryClient();
-    axiosMock.onGet("/api/game/allplus").reply(200, []);
+    let resolveGames;
+    axiosMock.onGet("/api/game/allplus").reply(
+      () =>
+        new Promise((resolve) => {
+          resolveGames = () => resolve([200, []]);
+        }),
+    );
 
     await withScrollToMock(async (scrollToMock) => {
       render(
@@ -381,9 +398,8 @@ describe("AdminListGamePageV2 tests", () => {
         </QueryClientProvider>,
       );
 
-      await waitFor(() => {
-        expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(1);
-      });
+      await waitFor(() => expect(resolveGames).toBeDefined());
+      await act(async () => resolveGames());
       expect(scrollToMock).not.toHaveBeenCalled();
       expect(mockedNavigate).not.toHaveBeenCalled();
     });

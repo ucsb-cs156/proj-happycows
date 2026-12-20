@@ -29,6 +29,8 @@ import edu.ucsb.cs156.happiercows.entities.Staff;
 import edu.ucsb.cs156.happiercows.entities.Student;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
+import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.CurrentUser;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
@@ -48,6 +50,9 @@ public class CourseAccessServiceTests {
 
     @MockBean
     CourseRepository courseRepository;
+
+    @MockBean
+    UserRepository userRepository;
 
     @Autowired
     CourseAccessService courseAccessService;
@@ -301,8 +306,10 @@ public class CourseAccessServiceTests {
     private static final long SOMEONE_ELSE = 8L;
 
     private final Course myCourse = Course.builder().id(1L).code("MINE").ownerId(ME).build();
-    private final Course theirCourse = Course.builder().id(2L).code("THEIRS").ownerId(SOMEONE_ELSE).build();
-    private final Course nobodysCourse = Course.builder().id(3L).code("NOBODYS").ownerId(null).build();
+    private final Course theirCourse = Course.builder().id(2L).code("THEIRS").name("Their Course").term("F26")
+            .ownerId(SOMEONE_ELSE).build();
+    private final Course nobodysCourse = Course.builder().id(3L).code("NOBODYS").name("Nobody's Course").term("S26")
+            .ownerId(null).build();
 
     /** The current user, with id ME and these roles. */
     private CurrentUser currentUser(String... roles) {
@@ -420,6 +427,126 @@ public class CourseAccessServiceTests {
 
         assertThrows(EntityNotFoundException.class,
                 () -> courseAccessService.checkCanManageCourse(currentUser("ROLE_INSTRUCTOR"), 99L));
+    }
+
+    // Linking a game to a course (#438)
+
+    private static final String GAME = "Seths Common";
+    private static final String RULE = " A game and its course must have the same owner."
+            + " To link them, first change the owner of the game on the List Games page,"
+            + " or of the course on the Courses page.";
+
+    private void ownersAre(User... users) {
+        for (User user : users) {
+            when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
+        }
+    }
+
+    private final User me = User.builder().id(ME).email("me@ucsb.edu").fullName("Me Myself").build();
+    private final User someoneElse =
+            User.builder().id(SOMEONE_ELSE).email("else@ucsb.edu").fullName("Someone Else").build();
+
+    @Test
+    public void checkCanLinkGameToCourse_lets_anyone_put_a_game_in_no_course() {
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), ME, GAME, null);
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), SOMEONE_ELSE, GAME, null);
+
+        verify(courseRepository, never()).findById(any());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_lets_instructor_link_their_game_to_their_own_course() {
+        when(courseRepository.findById(1L)).thenReturn(Optional.of(myCourse));
+
+        courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_INSTRUCTOR"), ME, GAME, 1L);
+
+        verify(courseRepository).findById(1L);
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_refuses_instructor_for_someone_elses_course() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+
+        CourseManagementDeniedException e = assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(
+                        currentUser("ROLE_INSTRUCTOR"), ME, GAME, 2L));
+        assertEquals("You cannot manage the course with id 2", e.getMessage());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_refuses_instructor_for_a_course_with_no_owner() {
+        when(courseRepository.findById(3L)).thenReturn(Optional.of(nobodysCourse));
+
+        assertThrows(CourseManagementDeniedException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(
+                        currentUser("ROLE_INSTRUCTOR"), ME, GAME, 3L));
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_lets_admin_link_a_game_to_a_course_with_the_same_owner() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+        when(courseRepository.findById(3L)).thenReturn(Optional.of(nobodysCourse));
+        CurrentUser admin = currentUser("ROLE_ADMIN");
+
+        courseAccessService.checkCanLinkGameToCourse(admin, SOMEONE_ELSE, GAME, 2L);
+        // a game and a course from before owners existed
+        courseAccessService.checkCanLinkGameToCourse(admin, null, GAME, 3L);
+
+        verify(userRepository, never()).findById(any());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_refuses_admin_when_the_owners_differ() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+        ownersAre(me, someoneElse);
+
+        GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 2L));
+        assertEquals("Game \"Seths Common\" is owned by Me Myself, but course THEIRS - Their Course (F26)"
+                + " is owned by Someone Else." + RULE, e.getMessage());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_says_when_the_game_has_no_owner() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+        ownersAre(someoneElse);
+
+        GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), null, GAME, 2L));
+        assertEquals("Game \"Seths Common\" has no owner, but course THEIRS - Their Course (F26)"
+                + " is owned by Someone Else." + RULE, e.getMessage());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_says_when_the_course_has_no_owner() {
+        when(courseRepository.findById(3L)).thenReturn(Optional.of(nobodysCourse));
+        ownersAre(me);
+
+        GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 3L));
+        assertEquals("Game \"Seths Common\" is owned by Me Myself, but course NOBODYS - Nobody's Course (S26)"
+                + " has no owner." + RULE, e.getMessage());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_names_an_owner_by_email_or_id_when_it_must() {
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(theirCourse));
+        // an owner without a full name, and an owner who no longer exists
+        ownersAre(User.builder().id(ME).email("me@ucsb.edu").build());
+        when(userRepository.findById(SOMEONE_ELSE)).thenReturn(Optional.empty());
+
+        GameCourseOwnerMismatchException e = assertThrows(GameCourseOwnerMismatchException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 2L));
+        assertEquals("Game \"Seths Common\" is owned by me@ucsb.edu, but course THEIRS - Their Course (F26)"
+                + " is owned by the user with id 8." + RULE, e.getMessage());
+    }
+
+    @Test
+    public void checkCanLinkGameToCourse_reports_a_course_that_does_not_exist_to_an_admin() {
+        when(courseRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class,
+                () -> courseAccessService.checkCanLinkGameToCourse(currentUser("ROLE_ADMIN"), ME, GAME, 99L));
     }
 
     @Test

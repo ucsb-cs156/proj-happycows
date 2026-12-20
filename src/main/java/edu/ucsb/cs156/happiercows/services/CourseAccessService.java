@@ -7,10 +7,12 @@ import edu.ucsb.cs156.happiercows.entities.Student;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
 import edu.ucsb.cs156.happiercows.models.CurrentUser;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.StaffRepository;
 import edu.ucsb.cs156.happiercows.repositories.StudentRepository;
+import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.utilities.CanonicalFormConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,9 @@ public class CourseAccessService {
 
     @Autowired
     private CourseRepository courseRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     /**
      * Whether this user may manage this course: change or delete it, and
@@ -101,6 +106,43 @@ public class CourseAccessService {
             throw new CourseManagementDeniedException(null);
         }
         findCourseToManage(currentUser, courseId);
+    }
+
+    /**
+     * Refuses the request unless a game may be linked to the course with
+     * this id (#438): the current user must be able to manage the course, and
+     * the game and the course must have the same owner, whether an instructor
+     * or an admin. A game may always be in no course (a null id).
+     *
+     * @param gameOwnerId the id of the game's owner, or null if it has none
+     * @param gameName the name of the game, for the message
+     * @throws EntityNotFoundException if there is no such course
+     * @throws CourseManagementDeniedException if the user may not manage it
+     * @throws GameCourseOwnerMismatchException if the owners differ
+     */
+    public void checkCanLinkGameToCourse(
+            CurrentUser currentUser, Long gameOwnerId, String gameName, Long courseId) {
+        if (courseId == null) {
+            return;
+        }
+        Course course = findCourseToManage(currentUser, courseId);
+        if (!Objects.equals(gameOwnerId, course.getOwnerId())) {
+            throw new GameCourseOwnerMismatchException(
+                    "\"%s\"".formatted(gameName),
+                    ownerName(gameOwnerId),
+                    "%s - %s (%s)".formatted(course.getCode(), course.getName(), course.getTerm()),
+                    ownerName(course.getOwnerId()));
+        }
+    }
+
+    /** The owner's full name, or their email if they have none; null for no owner. */
+    private String ownerName(Long ownerId) {
+        if (ownerId == null) {
+            return null;
+        }
+        return userRepository.findById(ownerId)
+                .map(user -> user.getFullName() != null ? user.getFullName() : user.getEmail())
+                .orElse("the user with id %d".formatted(ownerId));
     }
 
     /**

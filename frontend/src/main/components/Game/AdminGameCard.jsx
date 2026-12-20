@@ -211,6 +211,14 @@ export default function AdminGameCard({ commonItem, currentUser }) {
               </div>
               <div>{commonItem.effectiveCapacity || 0}</div>
             </Col>
+            <Col xs={12} sm={6} md={3} className="mb-3">
+              <div>
+                <strong>Consent briefing:</strong>
+              </div>
+              <div data-testid={`AdminGameCard-ConsentBriefing-${game.id}`}>
+                {game.consentBriefingId != null ? "Attached" : "None"}
+              </div>
+            </Col>
             {isAdmin && (
               <Col xs={12} sm={6} md={3} className="mb-3">
                 <div>

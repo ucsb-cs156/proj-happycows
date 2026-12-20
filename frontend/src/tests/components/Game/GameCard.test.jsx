@@ -54,6 +54,16 @@ describe("GameCard tests", () => {
     expect(id.textContent).toEqual("5");
   });
 
+  test("provides a link to read an attached consent briefing", () => {
+    const game = { ...gameFixtures.threeGame[0], consentBriefingId: 7 };
+    render(<GameCard game={game} buttonText={null} />);
+
+    expect(screen.getByTestId("gameCard-consent-briefing-5")).toHaveAttribute(
+      "href",
+      "/game/5/consent-briefing",
+    );
+  });
+
   test("cannot join game with future start date - future year", async () => {
     const futureYearCommon = gameFixtures.threeGame[2];
     futureYearCommon.startingDate = new Date(
