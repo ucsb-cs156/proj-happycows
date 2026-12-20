@@ -14,7 +14,8 @@ public class GameCourseOwnerMismatchException extends RuntimeException {
      */
     public GameCourseOwnerMismatchException(String game, String gameOwner, String course, String courseOwner) {
         super(("Game %s %s, but course %s %s. A game and its course must have the same owner."
-                + " To link them, first make them the same on the Owners page.")
+                + " To link them, first change the owner of the game on the List Games page,"
+                + " or of the course on the Courses page.")
                 .formatted(game, ownedBy(gameOwner), course, ownedBy(courseOwner)));
     }
 

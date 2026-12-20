@@ -433,7 +433,8 @@ public class CourseAccessServiceTests {
 
     private static final String GAME = "Seths Common";
     private static final String RULE = " A game and its course must have the same owner."
-            + " To link them, first make them the same on the Owners page.";
+            + " To link them, first change the owner of the game on the List Games page,"
+            + " or of the course on the Courses page.";
 
     private void ownersAre(User... users) {
         for (User user : users) {
