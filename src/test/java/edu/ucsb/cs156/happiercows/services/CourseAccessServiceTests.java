@@ -435,8 +435,7 @@ public class CourseAccessServiceTests {
     private static final String GAME = "Seths Common";
     private static final String RULE = " A game and its course must have the same owner."
             + " To link them, first change the owner of the game on the List Games page,"
-            + " or of the course on the Courses page."
-            + " Changing the owner of a course also changes the owner of every game in it.";
+            + " or of the course and all of its games on the Courses page.";
 
     private void ownersAre(User... users) {
         for (User user : users) {
@@ -553,9 +552,8 @@ public class CourseAccessServiceTests {
 
     // Changing the owner of a game (#479)
 
-    private static final String HOW_TO_CHANGE_IT = " A game and its course must have the same owner."
-            + " To change the owner of both, change the owner of the course on the Courses page."
-            + " To change only the owner of this game, first edit the game and set its course to No Course.";
+    private static final String HOW_TO_CHANGE_IT = ", and they must have the same owner."
+            + " Change the owner of the course instead, or first edit the game and set its course to No Course.";
 
     private Game gameInCourse(Long courseId) {
         return Game.builder().id(1L).name(GAME).courseId(courseId).ownerId(ME).build();
@@ -594,7 +592,7 @@ public class CourseAccessServiceTests {
         GameOwnerChangeDeniedException e = assertThrows(GameOwnerChangeDeniedException.class,
                 () -> courseAccessService.checkCanChangeGameOwner(gameInCourse(2L), ME));
         assertEquals("Game \"Seths Common\" is in course THEIRS - Their Course (F26),"
-                + " which is owned by Someone Else." + HOW_TO_CHANGE_IT, e.getMessage());
+                + " which is owned by Someone Else" + HOW_TO_CHANGE_IT, e.getMessage());
     }
 
     @Test
@@ -604,7 +602,7 @@ public class CourseAccessServiceTests {
         GameOwnerChangeDeniedException e = assertThrows(GameOwnerChangeDeniedException.class,
                 () -> courseAccessService.checkCanChangeGameOwner(gameInCourse(3L), ME));
         assertEquals("Game \"Seths Common\" is in course NOBODYS - Nobody's Course (S26),"
-                + " which has no owner." + HOW_TO_CHANGE_IT, e.getMessage());
+                + " which has no owner" + HOW_TO_CHANGE_IT, e.getMessage());
     }
 
     @Test

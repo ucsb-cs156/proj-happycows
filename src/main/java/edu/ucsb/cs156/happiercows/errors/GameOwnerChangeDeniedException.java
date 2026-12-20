@@ -12,9 +12,8 @@ public class GameOwnerChangeDeniedException extends RuntimeException {
      * @param courseOwner the name of the course's owner, or null if it has none
      */
     public GameOwnerChangeDeniedException(String game, String course, String courseOwner) {
-        super(("Game %s is in course %s, which %s. A game and its course must have the same owner."
-                + " To change the owner of both, change the owner of the course on the Courses page."
-                + " To change only the owner of this game, first edit the game and set its course to No Course.")
+        super(("Game %s is in course %s, which %s, and they must have the same owner."
+                + " Change the owner of the course instead, or first edit the game and set its course to No Course.")
                 .formatted(game, course, courseOwner == null ? "has no owner" : "is owned by " + courseOwner));
     }
 }

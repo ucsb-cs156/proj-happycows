@@ -715,8 +715,7 @@ public class GameControllerTests extends ControllerTestCase {
         String message = "Game \"Game\" is owned by Admin, but course CS 156 - Advanced App Programming (F26)"
                 + " is owned by Instructor. A game and its course must have the same owner."
                 + " To link them, first change the owner of the game on the List Games page,"
-                + " or of the course on the Courses page."
-                + " Changing the owner of a course also changes the owner of every game in it.";
+                + " or of the course and all of its games on the Courses page.";
         doThrow(new GameCourseOwnerMismatchException(
                 "\"Game\"", "Admin", "CS 156 - Advanced App Programming (F26)", "Instructor"))
                 .when(courseAccessService).checkCanLinkGameToCourse(any(), any(), any(), eq(5L));

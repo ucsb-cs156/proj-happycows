@@ -111,11 +111,10 @@ public class ChangeOwnersIT {
                         .formatted(game.getId(), ben.getId())).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(
-                        "Game \"Chem Cows\" is in course CHEM 123 - Cows (F26), which is owned by Ada."
-                                + " A game and its course must have the same owner."
-                                + " To change the owner of both, change the owner of the course on the Courses page."
-                                + " To change only the owner of this game, first edit the game"
-                                + " and set its course to No Course."));
+                        "Game \"Chem Cows\" is in course CHEM 123 - Cows (F26), which is owned by Ada,"
+                                + " and they must have the same owner."
+                                + " Change the owner of the course instead,"
+                                + " or first edit the game and set its course to No Course."));
 
         assertOwners(ada, ada, ada, ada);
     }
