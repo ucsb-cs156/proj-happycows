@@ -199,4 +199,13 @@ public class MilkTheCowsJobIndTests extends JobTestCase {
         assertEquals(300.0, listed.getTotalWealth());
         verify(farmerRepository, never()).save(same(listed));
     }
+
+    @Test
+    void the_scope_of_the_job_is_its_game() {
+        SingleGameJob job = new MilkTheCowsJobInd(gameRepository, farmerRepository, userRepository, profitRepository,
+                farmLock, 17L);
+
+        assertEquals("game", job.getScopeType());
+        assertEquals(17L, job.getScopeId());
+    }
 }

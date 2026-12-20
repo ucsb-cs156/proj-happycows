@@ -57,6 +57,14 @@ describe("AppNavbar tests", () => {
       "href",
       "/admin/listcourses",
     );
+    expect(screen.getByText("Manage Jobs")).toHaveAttribute(
+      "href",
+      "/admin/jobs",
+    );
+    expect(screen.getByText("Instructor Reports")).toHaveAttribute(
+      "href",
+      "/admin/reports",
+    );
   });
 
   test("an admin who is also an instructor has only the Admin menu", async () => {

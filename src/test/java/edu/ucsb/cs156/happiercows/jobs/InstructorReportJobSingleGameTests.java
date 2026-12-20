@@ -115,4 +115,12 @@ public class InstructorReportJobSingleGameTests extends JobTestCase {
 
         assertEquals(expected, jobStarted.getLog());
     }
+
+    @Test
+    void the_scope_of_the_job_is_its_game() {
+        SingleGameJob job = new InstructorReportJobSingleGame(17L, reportService, gameRepository);
+
+        assertEquals("game", job.getScopeType());
+        assertEquals(17L, job.getScopeId());
+    }
 }

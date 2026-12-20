@@ -248,16 +248,14 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             >
               Delete
             </Button>
-            {isAdmin && (
-              <Button
-                variant="success"
-                size="sm"
-                href={`/api/gamestats/download?gameId=${game.id}`}
-                data-testid={`AdminGameCard-StatsCSV-${game.id}`}
-              >
-                Stats CSV
-              </Button>
-            )}
+            <Button
+              variant="success"
+              size="sm"
+              href={`/api/gamestats/download?gameId=${game.id}`}
+              data-testid={`AdminGameCard-StatsCSV-${game.id}`}
+            >
+              Stats CSV
+            </Button>
             <Button
               variant="info"
               size="sm"

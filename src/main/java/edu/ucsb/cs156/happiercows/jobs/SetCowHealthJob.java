@@ -11,14 +11,13 @@ import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContext;
-import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Optional;
 
 @AllArgsConstructor
-public class SetCowHealthJob implements JobContextConsumer {
+public class SetCowHealthJob implements SingleGameJob {
 
     // The cow health of a farmer who has no cows.
     public static final double EMPTY_FARM_HEALTH = 100.0;
@@ -37,6 +36,11 @@ public class SetCowHealthJob implements JobContextConsumer {
     // Each farm is changed in a transaction of its own; see FarmLock.
     @Getter
     private FarmLock farmLock;
+
+    @Override
+    public Long getScopeId() {
+        return gameID;
+    }
 
     @Override
     public void accept(JobContext ctx) throws Exception {

@@ -46,11 +46,11 @@ describe("PagedJobsTable tests", () => {
     empty: false,
   });
 
-  const renderTable = () =>
+  const renderTable = (props) =>
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <PagedJobsTable />
+          <PagedJobsTable {...props} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -387,5 +387,39 @@ describe("PagedJobsTable tests", () => {
       await screen.findByTestId(`${testId}-cell-row-0-col-Log-link`),
     ).toHaveAttribute("href", "/admin/jobs/logs/5");
     expect(screen.getByTestId("plaintext-empty")).toBeInTheDocument();
+  });
+
+  test("with ownJobsOnly, shows the user's own jobs, and no Cancel column", async () => {
+    axiosMock
+      .onGet("/api/jobs/paginated")
+      .reply(200, pageWithOneJob({ id: 5, status: "running", log: "" }));
+    axiosMock
+      .onGet("/api/jobs/mine/paginated")
+      .reply(200, pageWithOneJob({ id: 6, status: "running", log: "mine" }));
+
+    renderTable({ ownJobsOnly: true });
+
+    expect(
+      await screen.findByTestId(`${testId}-cell-row-0-col-Log-link`),
+    ).toHaveAttribute("href", "/admin/jobs/logs/6");
+    expect(
+      screen.getAllByRole("columnheader").map((header) => header.textContent),
+    ).toEqual([
+      expect.stringContaining("id"),
+      "Created",
+      "Updated",
+      "Status",
+      "Log",
+    ]);
+    expect(
+      screen.queryByTestId(`${testId}-cell-row-0-col-Cancel-button`),
+    ).not.toBeInTheDocument();
+    expect(axiosMock.history.get.map((request) => request.url)).toEqual([
+      "/api/jobs/mine/paginated",
+    ]);
+    expect(axiosMock.history.get[0].params).toMatchObject({
+      page: 0,
+      pageSize: 10,
+    });
   });
 });

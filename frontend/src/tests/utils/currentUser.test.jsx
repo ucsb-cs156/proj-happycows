@@ -10,6 +10,7 @@ import {
   useLogout,
   hasRole,
   canManageCourses,
+  isInstructorOnly,
 } from "main/utils/currentUser";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import { vi } from "vitest";
@@ -253,6 +254,27 @@ describe("utils/currentUser tests", () => {
       expect(canManageCourses(currentUserFixtures.userOnly)).toBeFalsy();
       expect(canManageCourses(currentUserFixtures.notLoggedIn)).toBeFalsy();
       expect(canManageCourses(null)).toBeFalsy();
+    });
+  });
+
+  describe("isInstructorOnly tests", () => {
+    test("is true for an instructor who is not an admin", () => {
+      expect(isInstructorOnly(currentUserFixtures.instructorUser)).toBe(true);
+    });
+
+    test("is false for an admin who is also an instructor", () => {
+      const admin = currentUserFixtures.adminUser;
+      const rolesList = [...admin.root.rolesList, "ROLE_INSTRUCTOR"];
+
+      expect(
+        isInstructorOnly({ ...admin, root: { ...admin.root, rolesList } }),
+      ).toBe(false);
+    });
+
+    test("is false for everybody else", () => {
+      expect(isInstructorOnly(currentUserFixtures.adminUser)).toBeFalsy();
+      expect(isInstructorOnly(currentUserFixtures.userOnly)).toBeFalsy();
+      expect(isInstructorOnly(null)).toBeFalsy();
     });
   });
 });

@@ -9,13 +9,12 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.jobs.services.JobContext;
-import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import java.util.Optional;
 
 @AllArgsConstructor
-public class MilkTheCowsJobInd implements JobContextConsumer {
+public class MilkTheCowsJobInd implements SingleGameJob {
 
     @Getter
     private GameRepository gameRepository;
@@ -33,6 +32,11 @@ public class MilkTheCowsJobInd implements JobContextConsumer {
 
     public String formatDollars(double amount) {
         return  String.format("$%.2f", amount);
+    }
+
+    @Override
+    public Long getScopeId() {
+        return gameID;
     }
 
     @Override

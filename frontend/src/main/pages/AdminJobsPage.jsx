@@ -11,9 +11,16 @@ import InstructorReportSpecificGameForm from "main/components/Jobs/InstructorRep
 import { toast } from "react-toastify";
 
 import { useBackendMutation } from "main/utils/useBackend";
+import { isInstructorOnly, useCurrentUser } from "main/utils/currentUser";
 import SetCowHealthForm from "main/components/Jobs/SetCowHealthForm";
 
 const AdminJobsPage = () => {
+  const { data: currentUser } = useCurrentUser();
+
+  // An instructor can run the jobs that work on a single game, on a game that
+  // they own (#439). The other jobs work on every game, or on no game.
+  const ownGamesOnly = isInstructorOnly(currentUser);
+
   // *** Test job ***
 
   const objectToAxiosParamsTestJob = (data) => ({
@@ -190,26 +197,44 @@ const AdminJobsPage = () => {
   const jobLaunchers = [
     {
       name: "Test Job",
+      adminOnly: true,
       form: <TestJobForm submitAction={submitTestJob} />,
     },
     {
       name: "Set Cow Health for a Specific Game",
-      form: <SetCowHealthForm submitAction={submitSetCowHealthJob} />,
+      form: (
+        <SetCowHealthForm
+          submitAction={submitSetCowHealthJob}
+          ownGamesOnly={ownGamesOnly}
+        />
+      ),
     },
     {
       name: "Update Cow Health",
-      form: <UpdateCowHealthForm submitAction={submitUpdateCowHealthJob} />,
+      form: (
+        <UpdateCowHealthForm
+          submitAction={submitUpdateCowHealthJob}
+          ownGamesOnly={ownGamesOnly}
+        />
+      ),
     },
     {
       name: "Record Game Stats",
+      adminOnly: true,
       form: <RecordGameStatsForm submitAction={submitRecordGameStatsJob} />,
     },
     {
       name: "Milk The Cows",
-      form: <MilkCowsJobForm submitAction={submitMilkTheCowsJob} />,
+      form: (
+        <MilkCowsJobForm
+          submitAction={submitMilkTheCowsJob}
+          ownGamesOnly={ownGamesOnly}
+        />
+      ),
     },
     {
       name: "Instructor Report",
+      adminOnly: true,
       form: <InstructorReportForm submitAction={submitInstructorReportJob} />,
     },
     {
@@ -217,16 +242,21 @@ const AdminJobsPage = () => {
       form: (
         <InstructorReportSpecificGameForm
           submitAction={submitInstructorReportSpecificGameJob}
+          ownGamesOnly={ownGamesOnly}
         />
       ),
     },
   ];
 
+  const jobLaunchersToDisplay = jobLaunchers.filter(
+    (jobLauncher) => !(ownGamesOnly && jobLauncher.adminOnly),
+  );
+
   return (
     <BasicLayout>
       <h2 className="p-3">Launch Jobs</h2>
       <Accordion>
-        {jobLaunchers.map((jobLauncher, index) => (
+        {jobLaunchersToDisplay.map((jobLauncher, index) => (
           <Accordion.Item eventKey={index} key={index}>
             <Accordion.Header>{jobLauncher.name}</Accordion.Header>
             <Accordion.Body>{jobLauncher.form}</Accordion.Body>
@@ -235,7 +265,10 @@ const AdminJobsPage = () => {
       </Accordion>
 
       <h2 className="p-3">Job Status</h2>
-      <PagedJobsTable />
+      {ownGamesOnly && (
+        <p className="px-3">The jobs that you started on your own games.</p>
+      )}
+      <PagedJobsTable ownJobsOnly={ownGamesOnly} />
     </BasicLayout>
   );
 };

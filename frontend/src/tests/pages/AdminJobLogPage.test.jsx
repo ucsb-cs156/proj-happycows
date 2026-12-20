@@ -80,4 +80,15 @@ describe("AdminJobLogPage tests", () => {
 
     expect(await screen.findByText("Admin Jobs Page stub")).toBeInTheDocument();
   });
+
+  test("an instructor gets the log from the endpoint for their own jobs", async () => {
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock.onGet("/api/jobs/mine/logs/7").reply(200, "my own job");
+
+    renderPage(7);
+
+    expect(await screen.findByText("my own job")).toBeInTheDocument();
+  });
 });

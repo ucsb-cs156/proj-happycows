@@ -504,4 +504,36 @@ describe("ReportTable tests", () => {
 
     expect(axiosMock.history.delete.length).toBe(0);
   });
+
+  test("without canPurge, reports can be viewed and deleted but not purged", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <ReportTable reports={reportFixtures.threeReports} canPurge={false} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByTestId(`${testId}-cell-row-0-col-View Report-button`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId(`${testId}-cell-row-0-col-Delete Report-button`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Purge Older Reports")).not.toBeInTheDocument();
+  });
+
+  test("without buttons, reports cannot be viewed, deleted or purged", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <ReportTable reports={reportFixtures.threeReports} buttons={false} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByText("View Report")).not.toBeInTheDocument();
+    expect(screen.queryByText("Delete Report")).not.toBeInTheDocument();
+    expect(screen.queryByText("Purge Older Reports")).not.toBeInTheDocument();
+  });
 });

@@ -1,17 +1,16 @@
 import { Button, Form } from "react-bootstrap";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
-import { useBackend } from "main/utils/useBackend";
+import { useJobGames } from "main/utils/jobGames";
 import GameSelect from "main/components/Game/GameSelect";
 
-function InstructorReportSpecificGameForm({ submitAction }) {
+function InstructorReportSpecificGameForm({
+  submitAction,
+  ownGamesOnly = false,
+}) {
   const testid = "InstructorReportSpecificGameForm";
 
-  const { data: game } = useBackend(
-    ["/api/game/all"],
-    { url: "/api/game/all" },
-    [],
-  );
+  const game = useJobGames(ownGamesOnly);
 
   const [selectedGame, setSelectedGame] = useState(null);
   const [selectedGameName, setSelectedGameName] = useState(null);
