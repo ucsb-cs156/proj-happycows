@@ -14,12 +14,13 @@ public class GameCourseOwnerMismatchException extends RuntimeException {
      */
     public GameCourseOwnerMismatchException(String game, String gameOwner, String course, String courseOwner) {
 <span class="fc" id="L16">        super((&quot;Game %s %s, but course %s %s. A game and its course must have the same owner.&quot;</span>
-                + &quot; To link them, first make them the same on the Owners page.&quot;)
-<span class="fc" id="L18">                .formatted(game, ownedBy(gameOwner), course, ownedBy(courseOwner)));</span>
-<span class="fc" id="L19">    }</span>
+                + &quot; To link them, first change the owner of the game on the List Games page,&quot;
+                + &quot; or of the course on the Courses page.&quot;)
+<span class="fc" id="L19">                .formatted(game, ownedBy(gameOwner), course, ownedBy(courseOwner)));</span>
+<span class="fc" id="L20">    }</span>
 
     private static String ownedBy(String owner) {
-<span class="fc bfc" id="L22" title="All 2 branches covered.">        return owner == null ? &quot;has no owner&quot; : &quot;is owned by &quot; + owner;</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        return owner == null ? &quot;has no owner&quot; : &quot;is owned by &quot; + owner;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
