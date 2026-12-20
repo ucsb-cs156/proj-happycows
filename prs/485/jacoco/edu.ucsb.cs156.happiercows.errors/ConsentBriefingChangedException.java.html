@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsentBriefingChangedException.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.errors</a> &gt; <span class="el_source">ConsentBriefingChangedException.java</span></div><h1>ConsentBriefingChangedException.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.errors;
+
+/**
+ * Thrown when a player decides about a briefing that is no longer attached to
+ * the game, for example because it was replaced while they were reading it.
+ * Nobody may agree to a text that they did not see (see issue #443).
+ */
+public class ConsentBriefingChangedException extends RuntimeException {
+    /**
+     * @param gameName the name of the game
+     * @param removed true if the game has no briefing now, false if it has another one
+     */
+    public ConsentBriefingChangedException(String gameName, boolean removed) {
+<span class="fc bfc" id="L14" title="All 2 branches covered.">        super(removed</span>
+<span class="fc" id="L15">                ? &quot;The consent briefing for game \&quot;%s\&quot; was removed while you were reading it.&quot;.formatted(gameName)</span>
+<span class="fc" id="L16">                        + &quot; The game does not ask for a decision any more.&quot;</span>
+<span class="fc" id="L17">                : &quot;The consent briefing for game \&quot;%s\&quot; was replaced while you were reading it.&quot;.formatted(gameName)</span>
+<span class="fc" id="L18">                        + &quot; Please read the new one, and decide again.&quot;);</span>
+<span class="fc" id="L19">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
