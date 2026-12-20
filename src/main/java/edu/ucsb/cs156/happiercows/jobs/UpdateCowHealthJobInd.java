@@ -12,12 +12,11 @@ import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.FarmLock;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 import edu.ucsb.cs156.jobs.services.JobContext;
-import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 @AllArgsConstructor
-public class UpdateCowHealthJobInd implements JobContextConsumer {
+public class UpdateCowHealthJobInd implements SingleGameJob {
 
     @Getter
     private GameRepository gameRepository;
@@ -36,6 +35,11 @@ public class UpdateCowHealthJobInd implements JobContextConsumer {
     private DoubleSupplier random;
     @Getter
     private Long gameID;
+
+    @Override
+    public Long getScopeId() {
+        return gameID;
+    }
 
     @Override
     public void accept(JobContext ctx) throws Exception {

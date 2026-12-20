@@ -8,11 +8,13 @@ import edu.ucsb.cs156.happiercows.entities.Report;
 import edu.ucsb.cs156.happiercows.entities.ReportLine;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.ReportLineRepository;
 import edu.ucsb.cs156.happiercows.repositories.ReportRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 
 import edu.ucsb.cs156.happiercows.testconfig.TestConfig;
@@ -22,6 +24,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureDataJpa;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -38,11 +41,14 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @WebMvcTest(controllers = ReportsController.class)
 public class ReportsControllerTests extends ControllerTestCase {
+        private static final Sort REPORT_ORDER = Sort.by(Sort.Order.asc("gameId"), Sort.Order.desc("id"));
+
         @Autowired
         private ObjectMapper objectMapper;
 
@@ -60,6 +66,10 @@ public class ReportsControllerTests extends ControllerTestCase {
 
         @MockBean
         GameRepository gameRepository;
+
+        // Who may manage which game is tested in GameAccessServiceTests
+        @MockBean
+        GameAccessService gameAccessService;
 
         private User user = User
                         .builder()
@@ -131,12 +141,12 @@ public class ReportsControllerTests extends ControllerTestCase {
         @Test
         public void get_all_report_headers() throws Exception {
                 List<Report> reports = List.of(expectedReportHeader);
-                when(reportRepository.findAll(any())).thenReturn(reports);
+                when(reportRepository.findAll(REPORT_ORDER)).thenReturn(reports);
                
                 MvcResult response = mockMvc.perform(get("/api/reports")).andDo(print())
                                 .andExpect(status().isOk()).andReturn();
 
-                verify(reportRepository, times(1)).findAll(any());
+                verify(reportRepository, times(1)).findAll(REPORT_ORDER);
 
                 String responseString = response.getResponse().getContentAsString();
                 List<Report> actualReports = objectMapper.readValue(responseString, new TypeReference<List<Report>>() {
@@ -182,6 +192,7 @@ public class ReportsControllerTests extends ControllerTestCase {
         @Test
         public void get_reports_lines_commonId() throws Exception {
                 List<ReportLine> lines = List.of(expectedReportLine);
+                when(reportRepository.findById(432L)).thenReturn(Optional.of(expectedReportHeader));
                 when(reportLineRepository.findAllByReportId(432L)).thenReturn(List.of(expectedReportLine));
                
                 MvcResult response = mockMvc.perform(get("/api/reports/lines?reportId=432")).andDo(print())
@@ -198,6 +209,7 @@ public class ReportsControllerTests extends ControllerTestCase {
         @WithMockUser(roles = { "ADMIN" })
         @Test
         public void test_get_csv() throws Exception {
+                when(reportRepository.findById(432L)).thenReturn(Optional.of(expectedReportHeader));
                 when(reportLineRepository.findAllByReportId(432L)).thenReturn(List.of(expectedReportLine));
                
                 MvcResult response = mockMvc.perform(get("/api/reports/download?reportId=432")).andDo(print())
@@ -290,4 +302,93 @@ public class ReportsControllerTests extends ControllerTestCase {
                 assertEquals("Report with id 432 not found", json.get("message"));
         }
 
+        @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+        @Test
+        public void instructor_gets_the_reports_on_every_game_that_they_manage() throws Exception {
+                when(gameAccessService.getGamesUserCanManage(any()))
+                                .thenReturn(List.of(game, Game.builder().id(18L).build()));
+                when(reportRepository.findAllByGameIdIn(List.of(17L, 18L), REPORT_ORDER))
+                                .thenReturn(List.of(expectedReportHeader));
+
+                mockMvc.perform(get("/api/reports/managed"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.length()").value(1))
+                                .andExpect(jsonPath("$[0].id").value(432));
+        }
+
+        @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+        @Test
+        public void instructor_can_use_a_report_on_a_game_that_they_manage() throws Exception {
+                when(reportRepository.findById(432L)).thenReturn(Optional.of(expectedReportHeader));
+                when(reportRepository.findAllByGameId(17L)).thenReturn(List.of(expectedReportHeader));
+                when(reportLineRepository.findAllByReportId(432L)).thenReturn(List.of(expectedReportLine));
+
+                mockMvc.perform(get("/api/reports/headers?gameId=17")).andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].id").value(432));
+                mockMvc.perform(get("/api/reports/byReportId?reportId=432")).andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(432));
+                mockMvc.perform(get("/api/reports/lines?reportId=432")).andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].username").value("Chris Gaucho"));
+                mockMvc.perform(get("/api/reports/download?reportId=432")).andExpect(status().isOk());
+                mockMvc.perform(delete("/api/reports?reportId=432").with(csrf())).andExpect(status().isOk());
+
+                verify(gameAccessService, times(5)).checkCanManageGame(any(), eq(17L));
+                verify(reportRepository).delete(expectedReportHeader);
+        }
+
+        @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+        @Test
+        public void instructor_cannot_use_a_report_on_another_game() throws Exception {
+                when(reportRepository.findById(432L)).thenReturn(Optional.of(expectedReportHeader));
+                doThrow(new GameManagementDeniedException(17L)).when(gameAccessService)
+                                .checkCanManageGame(any(), eq(17L));
+
+                for (String url : List.of("headers?gameId=17", "byReportId?reportId=432", "lines?reportId=432",
+                                "download?reportId=432")) {
+                        mockMvc.perform(get("/api/reports/" + url)).andExpect(status().isForbidden())
+                                        .andExpect(jsonPath("$.message").value("You cannot manage the game with id 17"));
+                }
+                mockMvc.perform(delete("/api/reports?reportId=432").with(csrf())).andExpect(status().isForbidden());
+
+                verifyNoInteractions(reportLineRepository);
+                verify(reportRepository, never()).findAllByGameId(any());
+                verify(reportRepository, never()).delete(any());
+        }
+
+        // Without this, the lines that a deleted report left behind could be
+        // read by any instructor, because there is no game to check.
+        @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+        @Test
+        public void nobody_can_use_a_report_that_does_not_exist() throws Exception {
+                when(reportRepository.findById(432L)).thenReturn(Optional.empty());
+
+                for (String url : List.of("byReportId", "lines", "download")) {
+                        mockMvc.perform(get("/api/reports/" + url + "?reportId=432")).andExpect(status().isNotFound())
+                                        .andExpect(jsonPath("$.message").value("Report with id 432 not found"));
+                }
+
+                verifyNoInteractions(reportLineRepository);
+        }
+
+        @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+        @Test
+        public void instructor_cannot_list_or_purge_the_reports_on_every_game() throws Exception {
+                mockMvc.perform(get("/api/reports")).andExpect(status().isForbidden());
+                mockMvc.perform(delete("/api/reports/purge?reportId=432").with(csrf()))
+                                .andExpect(status().isForbidden());
+
+                verifyNoInteractions(reportRepository, reportLineRepository);
+        }
+
+        @WithMockUser(roles = { "USER" })
+        @Test
+        public void player_cannot_use_reports() throws Exception {
+                for (String url : List.of("managed", "headers?gameId=17", "byReportId?reportId=432",
+                                "lines?reportId=432", "download?reportId=432")) {
+                        mockMvc.perform(get("/api/reports/" + url)).andExpect(status().isForbidden());
+                }
+                mockMvc.perform(delete("/api/reports?reportId=432").with(csrf())).andExpect(status().isForbidden());
+
+                verifyNoInteractions(reportRepository, reportLineRepository);
+        }
 }

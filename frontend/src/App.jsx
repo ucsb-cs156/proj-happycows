@@ -52,10 +52,6 @@ function App() {
     <>
       <Route path="/admin/users" element={<AdminUsersPage />} />
       <Route path="/admin/bannedwords" element={<AdminBannedWordsPage />} />
-      <Route path="/admin/jobs" element={<AdminJobsPage />} />
-      <Route path="/admin/jobs/logs/:id" element={<AdminJobLogPage />} />
-      <Route path="/admin/reports" element={<AdminReportsPage />} />
-      <Route path="/admin/report/:reportId" element={<AdminViewReportPage />} />
       <Route path="/developer" element={<DeveloperPage />} />
       <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
     </>
@@ -63,6 +59,10 @@ function App() {
 
   const gameRoutes = canManageCourses(currentUser) ? (
     <>
+      <Route path="/admin/jobs" element={<AdminJobsPage />} />
+      <Route path="/admin/jobs/logs/:id" element={<AdminJobLogPage />} />
+      <Route path="/admin/reports" element={<AdminReportsPage />} />
+      <Route path="/admin/report/:reportId" element={<AdminViewReportPage />} />
       <Route path="/admin/creategame" element={<AdminCreateGamePage />} />
       <Route path="/admin/listgamev2" element={<AdminListGamePageV2 />} />
       <Route path="/admin/editgame/:id" element={<AdminEditGamePage />} />

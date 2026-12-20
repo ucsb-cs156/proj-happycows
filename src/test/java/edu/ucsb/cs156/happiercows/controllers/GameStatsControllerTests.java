@@ -10,12 +10,14 @@ import edu.ucsb.cs156.happiercows.entities.ReportLine;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
+import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.ReportLineRepository;
 import edu.ucsb.cs156.happiercows.repositories.ReportRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.AverageCowHealthService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.services.GameStatsService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 
@@ -37,10 +39,12 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = GameStatsController.class)
@@ -63,6 +67,10 @@ public class GameStatsControllerTests extends ControllerTestCase {
 
     @MockBean
     AverageCowHealthService averageCowHealthService;
+
+    // Who may manage which game is tested in GameAccessServiceTests
+    @MockBean
+    GameAccessService gameAccessService;
 
 
     private Game game = Game
@@ -180,4 +188,46 @@ public class GameStatsControllerTests extends ControllerTestCase {
             assertEquals(expected, responseString);
     }
 
+    @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+    @Test
+    public void instructor_can_get_the_stats_of_a_game_that_they_manage() throws Exception {
+        when(gameStatsRepository.findAllByGameId(17L)).thenReturn(List.of(expectedStats1));
+
+        mockMvc.perform(get("/api/gamestats/game?gameId=17")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].numCows").value(20));
+        mockMvc.perform(get("/api/gamestats/download?gameId=17")).andExpect(status().isOk());
+
+        verify(gameAccessService, times(2)).checkCanManageGame(any(), eq(17L));
+    }
+
+    @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_get_the_stats_of_another_game() throws Exception {
+        doThrow(new GameManagementDeniedException(42L)).when(gameAccessService).checkCanManageGame(any(), eq(42L));
+
+        for (String url : List.of("game?gameId=42", "download?gameId=42")) {
+            mockMvc.perform(get("/api/gamestats/" + url)).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.message").value("You cannot manage the game with id 42"));
+        }
+
+        verifyNoInteractions(gameStatsRepository);
+    }
+
+    @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+    @Test
+    public void instructor_cannot_get_the_stats_of_every_game() throws Exception {
+        mockMvc.perform(get("/api/gamestats")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/gamestats/downloadAll")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(gameStatsRepository);
+    }
+
+    @WithMockUser(roles = { "USER" })
+    @Test
+    public void player_cannot_get_stats() throws Exception {
+        mockMvc.perform(get("/api/gamestats/game?gameId=17")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/gamestats/download?gameId=17")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(gameStatsRepository);
+    }
 }

@@ -107,7 +107,9 @@ The code for these jobs, and for their schedule, is in the `jobs` part of the ba
 
 This is done on the Admin Manage Jobs page.
 
-That page also has **Set Cow Health for a Specific Game**. It sets the health of every herd in one game to a value from 0 to 100. A farmer with no cows stays at cow health 100. The job does not kill cows itself: herds set to health 0 lose their cows at the next cow health update, unless the strategy raises their health first.
+An instructor can run jobs too, but only on games that they own. The Manage Jobs page in the Instructor menu offers the jobs that work on a single game, and lists the jobs that the instructor started. Jobs that work on every game, such as recording game statistics, are for admins only.
+
+The Manage Jobs page also has **Set Cow Health for a Specific Game**. It sets the health of every herd in one game to a value from 0 to 100. A farmer with no cows stays at cow health 100. The job does not kill cows itself: herds set to health 0 lose their cows at the next cow health update, unless the strategy raises their health first.
 
 ## Other Features
 
@@ -120,4 +122,4 @@ There is a chat feature built into the game, which an admin can turn on or off f
 
 Cows are not stored one by one in the database. Originally each farmer had only a number of cows and one cow health, so all of a farmer's cows were equally healthy and died together. Cows are now grouped into herds (see "Herds" above), so that cows bought at different times can have different health, and so that cows can die a few at a time.
 
-Instructor reports, with each farmer's wealth, number of cows and cow health, are made by running the Instructor Report job on the Admin Manage Jobs page.
+Instructor reports, with each farmer's wealth, number of cows and cow health, are made by running the Instructor Report job on the Manage Jobs page. An admin can see the reports on every game, and an instructor the reports on games that they own.

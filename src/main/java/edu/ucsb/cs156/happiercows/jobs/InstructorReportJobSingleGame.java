@@ -7,13 +7,12 @@ import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.Report;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.jobs.services.JobContext;
-import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import edu.ucsb.cs156.happiercows.services.ReportService;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 @AllArgsConstructor
-public class InstructorReportJobSingleGame implements JobContextConsumer {
+public class InstructorReportJobSingleGame implements SingleGameJob {
 
     @Getter
     private long gameId;
@@ -23,6 +22,11 @@ public class InstructorReportJobSingleGame implements JobContextConsumer {
 
     @Getter
     private GameRepository gameRepository;
+
+    @Override
+    public Long getScopeId() {
+        return gameId;
+    }
 
     @Override
     public void accept(JobContext ctx) throws Exception {

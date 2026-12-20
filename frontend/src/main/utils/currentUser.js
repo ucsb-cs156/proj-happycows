@@ -59,3 +59,12 @@ export function canManageCourses(currentUser) {
     hasRole(currentUser, "ROLE_INSTRUCTOR")
   );
 }
+
+// An admin who is also an instructor can do everything that an admin can. An
+// instructor who is not an admin has only their own games, jobs and reports.
+export function isInstructorOnly(currentUser) {
+  return (
+    hasRole(currentUser, "ROLE_INSTRUCTOR") &&
+    !hasRole(currentUser, "ROLE_ADMIN")
+  );
+}

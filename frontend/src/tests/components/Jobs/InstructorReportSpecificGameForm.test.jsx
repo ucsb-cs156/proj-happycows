@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "react-query";
 import AxiosMockAdapter from "axios-mock-adapter";
 import axios from "axios";
 import gameFixtures from "fixtures/gameFixtures";
+import gamePlusFixtures from "fixtures/gamePlusFixtures";
 import { vi } from "vitest";
 
 // Next line uses technique from https://www.chakshunyu.com/blog/how-to-spy-on-a-named-import-in-jest/
@@ -125,5 +126,58 @@ describe("InstructorReportSpecificGameForm tests", () => {
         [],
       );
     });
+  });
+
+  test("with ownGamesOnly, offers only the games that the user manages", async () => {
+    const submitAction = vi.fn();
+    axiosMock.onGet("/api/game/all").reply(200, gameFixtures.threeGame);
+    axiosMock
+      .onGet("/api/game/managedplus")
+      .reply(200, [gamePlusFixtures.threeGamePlus[1]]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <InstructorReportSpecificGameForm
+            submitAction={submitAction}
+            ownGamesOnly={true}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId("InstructorReportSpecificGameForm-game-2"),
+    ).toBeChecked();
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+
+    fireEvent.click(
+      screen.getByTestId("InstructorReportSpecificGameForm-Submit-Button"),
+    );
+    await waitFor(() =>
+      expect(submitAction).toHaveBeenCalledWith(
+        expect.objectContaining({ selectedGame: 2, selectedGameName: "Com2" }),
+      ),
+    );
+  });
+
+  test("with ownGamesOnly, says so when the user manages no games", async () => {
+    axiosMock.onGet("/api/game/all").reply(200, gameFixtures.threeGame);
+    axiosMock.onGet("/api/game/managedplus").reply(200, []);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <InstructorReportSpecificGameForm ownGamesOnly={true} />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("There are no games on which to run this job."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("InstructorReportSpecificGameForm-Submit-Button"),
+    ).not.toBeInTheDocument();
   });
 });

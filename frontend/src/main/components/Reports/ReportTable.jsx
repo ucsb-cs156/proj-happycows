@@ -16,10 +16,12 @@ const DEFAULT_PAGE_SIZE = 20;
 const PAGE_SIZE_STORAGE_KEY = "reports-page-size";
 
 // should take in a players list from a game
+// canPurge is only for admins, because purging removes reports on every game
 export default function ReportTable({
   reports,
   storybook = false,
   buttons = true,
+  canPurge = true,
 }) {
   const testid = "ReportTable";
 
@@ -139,6 +141,9 @@ export default function ReportTable({
         </OverlayTrigger>
       ),
     });
+  }
+
+  if (buttons && canPurge) {
     columns.push({
       Header: "Purge Older Reports",
       Cell: ({ cell }) => (

@@ -133,9 +133,10 @@ describe("AdminListGamePageV2 tests", () => {
     );
     expect(await screen.findByTestId("AdminGameCard-1")).toBeInTheDocument();
     expect(screen.queryByText("Download All Stats")).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("AdminGameCard-StatsCSV-1"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("AdminGameCard-StatsCSV-1")).toHaveAttribute(
+      "href",
+      "/api/gamestats/download?gameId=1",
+    );
     expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
   });
 

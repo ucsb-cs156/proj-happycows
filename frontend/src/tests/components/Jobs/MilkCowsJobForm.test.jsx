@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "react-query";
 import AxiosMockAdapter from "axios-mock-adapter";
 import axios from "axios";
 import gameFixtures from "fixtures/gameFixtures";
+import gamePlusFixtures from "fixtures/gamePlusFixtures";
 import * as useBackendModule from "main/utils/useBackend";
 import { vi } from "vitest";
 
@@ -94,5 +95,75 @@ describe("MilkTheCowsForm tests", () => {
         [],
       );
     });
+  });
+
+  test("with ownGamesOnly, offers only the games that the user manages", async () => {
+    const submitAction = vi.fn();
+    axiosMock.onGet("/api/game/all").reply(200, gameFixtures.threeGame);
+    axiosMock
+      .onGet("/api/game/managedplus")
+      .reply(200, [gamePlusFixtures.threeGamePlus[1]]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <MilkTheCowsForm submitAction={submitAction} ownGamesOnly={true} />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId("MilkTheCowsForm-game-2")).toBeChecked();
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    expect(
+      screen.queryByTestId("MilkTheCowsForm-game-0"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("All Games")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Milk the cows in one of your games."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("MilkTheCowsForm-Submit-Button"));
+    await waitFor(() =>
+      expect(submitAction).toHaveBeenCalledWith(
+        expect.objectContaining({ selectedGame: 2, selectedGameName: "Com2" }),
+      ),
+    );
+  });
+
+  test("with ownGamesOnly, says so when the user manages no games", async () => {
+    axiosMock.onGet("/api/game/all").reply(200, gameFixtures.threeGame);
+    axiosMock.onGet("/api/game/managedplus").reply(200, []);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <MilkTheCowsForm ownGamesOnly={true} />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("There are no games on which to run this job."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("MilkTheCowsForm-Submit-Button"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("without ownGamesOnly, offers all games even when there are none yet", async () => {
+    axiosMock.onGet("/api/game/all").reply(200, []);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Router>
+          <MilkTheCowsForm />
+        </Router>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId("MilkTheCowsForm-game-0")).toBeChecked();
+    expect(
+      screen.getByText("Milk the cows in a single or all games."),
+    ).toBeInTheDocument();
   });
 });

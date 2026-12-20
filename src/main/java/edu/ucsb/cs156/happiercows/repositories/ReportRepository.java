@@ -6,11 +6,13 @@ import org.springframework.stereotype.Repository;
 
 import org.springframework.data.domain.Sort;
 
+import java.util.Collection;
 import java.util.Date;
 
 @Repository
 public interface ReportRepository extends CrudRepository<Report, Long> {
     Iterable<Report> findAllByGameId(Long gameId);
+    Iterable<Report> findAllByGameIdIn(Collection<Long> gameIds, Sort sort);
     Iterable<Report> findAll(Sort sort);
     Iterable<Report> findAllByCreateDateLessThan(Date createDate);
 }

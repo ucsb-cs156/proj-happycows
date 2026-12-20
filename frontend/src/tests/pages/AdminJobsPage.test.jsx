@@ -8,6 +8,7 @@ import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import pagedJobsFixtures from "fixtures/pagedJobsFixtures";
 import gameFixtures from "../../fixtures/gameFixtures";
+import gamePlusFixtures from "fixtures/gamePlusFixtures";
 import { vi } from "vitest";
 
 const mockToast = vi.fn();
@@ -66,6 +67,82 @@ describe("AdminJobsPage tests", () => {
     expect(await screen.findByText("Update Cow Health")).toBeInTheDocument();
     expect(await screen.findByText("Milk The Cows")).toBeInTheDocument();
     expect(await screen.findByText("Instructor Report")).toBeInTheDocument();
+    expect(screen.getByText("Record Game Stats")).toBeInTheDocument();
+    expect(
+      screen.queryByText("The jobs that you started on your own games."),
+    ).not.toBeInTheDocument();
+  });
+
+  describe("for an instructor who is not an admin", () => {
+    const launcherNames = () =>
+      [...document.querySelectorAll(".accordion-header")].map(
+        (header) => header.textContent,
+      );
+
+    const renderPageForInstructor = async () => {
+      axiosMock
+        .onGet("/api/currentUser")
+        .reply(200, apiCurrentUserFixtures.instructorUser);
+      axiosMock.onGet("/api/game/all").reply(200, gameFixtures.threeGame);
+      axiosMock
+        .onGet("/api/game/managedplus")
+        .reply(200, [gamePlusFixtures.threeGamePlus[1]]);
+      axiosMock
+        .onGet("/api/jobs/mine/paginated")
+        .reply(200, pagedJobsFixtures.emptyPage);
+
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <AdminJobsPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByText("The jobs that you started on your own games.");
+    };
+
+    test("offers only the jobs that work on a single game", async () => {
+      await renderPageForInstructor();
+
+      expect(launcherNames()).toEqual([
+        "Set Cow Health for a Specific Game",
+        "Update Cow Health",
+        "Milk The Cows",
+        "Instructor Report (for specific game)",
+      ]);
+      await waitFor(() =>
+        expect(axiosMock.history.get.map((request) => request.url)).toContain(
+          "/api/jobs/mine/paginated",
+        ),
+      );
+    });
+
+    test.each([
+      ["SetCowHealthForm", "/api/jobs/launch/setcowhealth?gameID=2&health=100"],
+      [
+        "UpdateCowHealthForm",
+        "/api/jobs/launch/updatecowhealthsinglegame?gameId=2",
+      ],
+      ["MilkTheCowsForm", "/api/jobs/launch/milkthecowjobsinglegame?gameId=2"],
+      [
+        "InstructorReportSpecificGameForm",
+        "/api/jobs/launch/instructorreportsinglegame?gameId=2",
+      ],
+    ])("%s offers and uses only their own games", async (form, url) => {
+      localStorage.clear();
+      axiosMock.onPost(url).reply(200, { id: 1, status: "queued" });
+      await renderPageForInstructor();
+
+      const radio = await screen.findByTestId(`${form}-game-2`);
+      expect(
+        screen.getByTestId(`${form}-GameSelect-div`).children,
+      ).toHaveLength(1);
+      fireEvent.click(radio);
+      fireEvent.click(screen.getByTestId(`${form}-Submit-Button`));
+
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      expect(axiosMock.history.post[0].url).toBe(url);
+    });
   });
 
   test("user can submit a test job", async () => {

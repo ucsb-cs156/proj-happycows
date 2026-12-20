@@ -297,4 +297,13 @@ public class SetCowHealthJobTests extends JobTestCase {
         assertEquals(50.0, listed.getCowHealth());
         verify(farmerRepository, never()).save(same(listed));
     }
+
+    @Test
+    void the_scope_of_the_job_is_its_game() {
+        SingleGameJob job = new SetCowHealthJob(17L, 2.0, gameRepository, farmerRepository, userRepository,
+                herdRepository, farmLock);
+
+        assertEquals("game", job.getScopeType());
+        assertEquals(17L, job.getScopeId());
+    }
 }

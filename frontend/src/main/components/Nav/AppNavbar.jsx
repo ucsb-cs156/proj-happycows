@@ -112,6 +112,12 @@ export default function AppNavbar({
                     <NavDropdown.Item href="/admin/consent-briefings">
                       Consent Briefings
                     </NavDropdown.Item>
+                    <NavDropdown.Item href="/admin/jobs">
+                      Manage Jobs
+                    </NavDropdown.Item>
+                    <NavDropdown.Item href="/admin/reports">
+                      Instructor Reports
+                    </NavDropdown.Item>
                   </NavDropdown>
                 )}
             </Nav>

@@ -6,6 +6,7 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import AdminReportsPage from "main/pages/AdminReportsPage";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
+import reportFixtures from "fixtures/reportFixtures";
 import { vi } from "vitest";
 
 const mockedNavigate = vi.fn();
@@ -42,5 +43,55 @@ describe("AdminReportsPage tests", () => {
     );
 
     expect(screen.getByText("Instructor Reports")).toBeInTheDocument();
+  });
+
+  test("an admin gets the reports on every game, and can purge them", async () => {
+    setupAdminUser();
+    axiosMock
+      .onGet("/api/reports")
+      .reply(200, [reportFixtures.threeReports[0]]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminReportsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId(
+        "ReportTable-cell-row-0-col-Purge Older Reports-button",
+      ),
+    ).toBeInTheDocument();
+    expect(axiosMock.history.get.map((request) => request.url)).not.toContain(
+      "/api/reports/managed",
+    );
+  });
+
+  test("an instructor gets the reports on their own games, and cannot purge them", async () => {
+    setupAdminUser();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.instructorUser);
+    axiosMock.onGet("/api/reports").reply(200, []);
+    axiosMock
+      .onGet("/api/reports/managed")
+      .reply(200, [reportFixtures.threeReports[0]]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminReportsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId(
+        "ReportTable-cell-row-0-col-Delete Report-button",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Purge Older Reports")).not.toBeInTheDocument();
   });
 });

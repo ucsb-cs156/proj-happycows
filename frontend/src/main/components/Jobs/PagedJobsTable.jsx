@@ -11,7 +11,9 @@ import { useBackend, useBackendMutation } from "main/utils/useBackend";
 // next ctx.log() checkpoint. Any other status is terminal.
 const CANCELLABLE_STATUSES = ["queued", "running"];
 
-const PagedJobsTable = () => {
+// With ownJobsOnly, shows the jobs that the current user started on their own
+// games, for an instructor. Only an admin can cancel a job.
+const PagedJobsTable = ({ ownJobsOnly = false }) => {
   const testId = "PagedJobsTable";
   const refreshJobsIntervalMilliseconds = 5000;
 
@@ -19,12 +21,16 @@ const PagedJobsTable = () => {
 
   const pageSize = 10;
 
+  const jobsUrl = ownJobsOnly
+    ? "/api/jobs/mine/paginated"
+    : "/api/jobs/paginated";
+
   // Stryker disable all
   const { data: page } = useBackend(
-    ["/api/jobs/all"],
+    ["/api/jobs/all", jobsUrl],
     {
       method: "GET",
-      url: "/api/jobs/paginated",
+      url: jobsUrl,
       params: {
         page: selectedPage,
         pageSize: pageSize,
@@ -120,6 +126,10 @@ const PagedJobsTable = () => {
     },
   ];
 
+  const columnsToDisplay = ownJobsOnly
+    ? columns.filter((column) => column.Header !== "Cancel")
+    : columns;
+
   const sortees = React.useMemo(
     () => [
       {
@@ -150,7 +160,7 @@ const PagedJobsTable = () => {
       </Button>
       <OurTable
         data={page.content}
-        columns={columns}
+        columns={columnsToDisplay}
         testid={testid}
         initialState={{ sortBy: sortees }}
       />

@@ -211,4 +211,13 @@ public class UpdateCowHealthJobIndTests extends JobTestCase {
         verify(farmerRepository).save(same(stored));
         verify(farmerRepository, never()).save(same(farmer));
     }
+
+    @Test
+    void the_scope_of_the_job_is_its_game() {
+        SingleGameJob job = new UpdateCowHealthJobInd(gameRepository, farmerRepository, userRepository,
+                gamePlusBuilderService, herdRepository, farmLock, () -> 0.5, 17L);
+
+        assertEquals("game", job.getScopeType());
+        assertEquals(17L, job.getScopeId());
+    }
 }
