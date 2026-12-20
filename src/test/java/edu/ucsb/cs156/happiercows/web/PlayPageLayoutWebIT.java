@@ -82,7 +82,9 @@ public class PlayPageLayoutWebIT extends WebTestCase {
                 page.getByTestId("ChatMessageCreate-Send")
             }) {
                 part.scrollIntoViewIfNeeded();
-                assertThat(part).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+                // not 1, because the browser scrolls by whole pixels: a part at a
+                // fraction of a pixel can have less than a pixel of it cut off
+                assertThat(part).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(0.95));
             }
         }
 
