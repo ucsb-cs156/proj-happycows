@@ -70,6 +70,7 @@ import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.GamePlusBuilderService;
 import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
+import edu.ucsb.cs156.happiercows.services.ConsentDecisionService;
 import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
@@ -109,6 +110,9 @@ public class GameControllerTests extends ControllerTestCase {
     @MockBean
     FarmerLookupService farmerLookupService;
 
+    @MockBean
+    ConsentDecisionService consentDecisionService;
+
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -116,6 +120,8 @@ public class GameControllerTests extends ControllerTestCase {
     public void stubGameLockLookup() {
         when(gameRepository.findForUpdate(anyLong()))
                 .thenAnswer(invocation -> gameRepository.findById(invocation.getArgument(0)));
+        // A game with no consent briefing, or a player who has decided about it
+        when(consentDecisionService.hasDecided(any(), any())).thenReturn(true);
     }
 
     @WithMockUser(roles = {"USER", "INSTRUCTOR"})
@@ -1835,6 +1841,40 @@ public class GameControllerTests extends ControllerTestCase {
                 .andExpect(status().isOk());
 
         verify(courseAccessService, times(0)).isEligibleForGame(any(), any());
+    }
+
+    // Consent decisions (#443)
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void a_player_cannot_join_a_game_before_deciding_about_its_consent_briefing() throws Exception {
+        Game game = Game.builder().id(2L).name("Chem Cows").consentBriefingId(7L).build();
+        when(gameRepository.findById(2L)).thenReturn(Optional.of(game));
+        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.empty());
+        when(consentDecisionService.hasDecided(currentUserService.getUser(), game)).thenReturn(false);
+
+        MvcResult response = mockMvc.perform(post("/api/game/join?gameId=2").with(csrf()))
+                .andExpect(status().isBadRequest()).andReturn();
+
+        Map<String, Object> json = responseToJson(response);
+        assertEquals("ConsentDecisionRequiredException", json.get("type"));
+        assertEquals("Game \"Chem Cows\" asks whether your data may be used for research."
+                + " Read its consent briefing and decide, yes or no, before you join.", json.get("message"));
+        verify(farmerRepository, never()).save(any());
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void a_player_who_is_already_in_the_game_is_not_asked_to_decide_when_joining_again() throws Exception {
+        Game game = Game.builder().id(2L).name("Chem Cows").consentBriefingId(7L).build();
+        when(gameRepository.findById(2L)).thenReturn(Optional.of(game));
+        when(farmerRepository.findByGameIdAndUserId(2L, 1L))
+                .thenReturn(Optional.of(Farmer.builder().game(game).build()));
+
+        mockMvc.perform(post("/api/game/join?gameId=2").with(csrf())).andExpect(status().isOk());
+
+        verify(consentDecisionService, never()).hasDecided(any(), any());
+        verify(farmerRepository, never()).save(any());
     }
 
     @WithMockUser(roles = {"USER"})

@@ -1,5 +1,8 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
+import edu.ucsb.cs156.happiercows.errors.ConsentBriefingChangedException;
+import edu.ucsb.cs156.happiercows.errors.ConsentDecisionRefusedException;
+import edu.ucsb.cs156.happiercows.errors.ConsentDecisionRequiredException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.errors.InvalidNumberOfCowsException;
 import edu.ucsb.cs156.happiercows.errors.NoCowsException;
@@ -43,9 +46,18 @@ public abstract class ApiController {
     );
   }
 
-  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class, GameCourseOwnerMismatchException.class, GameOwnerChangeDeniedException.class})
+  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class, GameCourseOwnerMismatchException.class, GameOwnerChangeDeniedException.class, ConsentDecisionRefusedException.class, ConsentDecisionRequiredException.class})
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public Object handleBadRequest(Throwable e) {
+    return Map.of(
+      "type", e.getClass().getSimpleName(),
+      "message", e.getMessage()
+    );
+  }
+
+  @ExceptionHandler({ ConsentBriefingChangedException.class })
+  @ResponseStatus(HttpStatus.CONFLICT)
+  public Object handleConflict(Throwable e) {
     return Map.of(
       "type", e.getClass().getSimpleName(),
       "message", e.getMessage()

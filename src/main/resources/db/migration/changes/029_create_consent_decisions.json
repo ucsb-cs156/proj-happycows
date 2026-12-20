@@ -1,0 +1,55 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "029-create-consent-decisions",
+        "author": "pconrad",
+        "comment": "Each player's decisions about the use of their data in a game for research (see issue #443). Rows are only ever added; the newest one for a player and a game counts. There is no foreign key to game on purpose: deleting a game must not delete its decisions.",
+        "changes": [
+          {
+            "createTable": {
+              "tableName": "consent_decisions",
+              "columns": [
+                { "column": { "name": "id", "type": "BIGINT", "autoIncrement": true, "constraints": { "primaryKey": true, "nullable": false } } },
+                { "column": { "name": "user_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "game_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "consent_briefing_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "agreed", "type": "BOOLEAN", "constraints": { "nullable": false } } },
+                { "column": { "name": "full_name", "type": "VARCHAR(255)", "constraints": { "nullable": false } } },
+                { "column": { "name": "decided_at", "type": "TIMESTAMP", "constraints": { "nullable": false } } }
+              ]
+            }
+          },
+          {
+            "addForeignKeyConstraint": {
+              "baseTableName": "consent_decisions",
+              "baseColumnNames": "user_id",
+              "constraintName": "FK_CONSENT_DECISION_USER",
+              "referencedTableName": "users",
+              "referencedColumnNames": "id"
+            }
+          },
+          {
+            "addForeignKeyConstraint": {
+              "baseTableName": "consent_decisions",
+              "baseColumnNames": "consent_briefing_id",
+              "constraintName": "FK_CONSENT_DECISION_BRIEFING",
+              "referencedTableName": "consent_briefings",
+              "referencedColumnNames": "id"
+            }
+          },
+          {
+            "createIndex": {
+              "tableName": "consent_decisions",
+              "indexName": "IDX_CONSENT_DECISIONS_USER_GAME",
+              "columns": [
+                { "column": { "name": "user_id" } },
+                { "column": { "name": "game_id" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

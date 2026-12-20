@@ -15,6 +15,7 @@ import edu.ucsb.cs156.happiercows.models.DashboardSettingsParams;
 import edu.ucsb.cs156.happiercows.models.HealthUpdateStrategyList;
 import edu.ucsb.cs156.happiercows.errors.CourseAccessDeniedException;
 import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
+import edu.ucsb.cs156.happiercows.errors.ConsentDecisionRequiredException;
 import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
@@ -22,6 +23,7 @@ import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
+import edu.ucsb.cs156.happiercows.services.ConsentDecisionService;
 import edu.ucsb.cs156.happiercows.services.GameAccessService;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -74,6 +76,9 @@ public class GameController extends ApiController {
 
     @Autowired
     CourseAccessService courseAccessService;
+
+    @Autowired
+    ConsentDecisionService consentDecisionService;
 
     @Autowired
     GameAccessService gameAccessService;
@@ -503,6 +508,11 @@ public class GameController extends ApiController {
             // user is already a member of this game
             String body = mapper.writeValueAsString(joinedGame);
             return ResponseEntity.ok().body(body);
+        }
+
+        // Yes or no, the player must have decided about the game's briefing (#443)
+        if (!consentDecisionService.hasDecided(u, joinedGame)) {
+            throw new ConsentDecisionRequiredException(joinedGame.getName());
         }
 
         Farmer uc = Farmer.builder()
