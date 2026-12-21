@@ -30,7 +30,8 @@ where they only have access to this after the course is concluded, and maybe the
 * As an instructor, I can attach an informed consent briefing to Game so that each player, when joining the game, is provided the informed consent briefing
   before joining the game.
 * Once an informed consent briefing is attached to a game, it can no longer be modified; only a new one may be created and attached.
-  As an admin, I can "clone" an existing an existing briefing to modify it.
+  I can duplicate an existing briefing, to change it or to use the same text again. The duplicate of an approved briefing
+  is approved too, because it has the same title and text. Any change to it takes the approval away.
 * As a player, I can see the informed consent briefing, and either opt-in or opt-out of having my data used for research purposes.
   The version of the informed consent briefing, my decision, the date, and my full name (as an electronic signature) will be recorded.
 * As a player, I can see (perhaps on the UserProfile page) the games where I have opted into an informed consent decision, and

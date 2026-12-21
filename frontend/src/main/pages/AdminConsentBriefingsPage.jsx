@@ -12,7 +12,7 @@ export default function AdminConsentBriefingsPage() {
   const PAGE_URL = "/admin/consent-briefings";
   const navigate = useNavigate();
   const [briefingToDelete, setBriefingToDelete] = useState(null);
-  const cloning = useRef(false);
+  const duplicating = useRef(false);
   const { data: briefings } = useBackend(
     [LIST_URL],
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
@@ -20,15 +20,15 @@ export default function AdminConsentBriefingsPage() {
     [],
   );
 
-  const cloneMutation = useBackendMutation(
+  const duplicateMutation = useBackendMutation(
     (briefing) => ({
       method: "POST",
       url: `${LIST_URL}/${briefing.id}/clone`,
     }),
     {
       onSuccess: (briefing) => {
-        toast("Consent briefing cloned. The copy is in beta test mode.");
-        navigate(`${PAGE_URL}/${briefing.id}/edit`);
+        toast("Consent briefing duplicated. This is the copy.");
+        navigate(`${PAGE_URL}/${briefing.id}`);
       },
     },
     [LIST_URL],
@@ -46,15 +46,15 @@ export default function AdminConsentBriefingsPage() {
     },
     [LIST_URL],
   );
-  const cloneBriefing = (briefing, button) => {
-    if (cloning.current) {
+  const duplicateBriefing = (briefing, button) => {
+    if (duplicating.current) {
       return;
     }
-    cloning.current = true;
+    duplicating.current = true;
     button.disabled = true;
-    cloneMutation.mutate(briefing, {
+    duplicateMutation.mutate(briefing, {
       onSettled: () => {
-        cloning.current = false;
+        duplicating.current = false;
       },
     });
   };
@@ -108,15 +108,17 @@ export default function AdminConsentBriefingsPage() {
         ),
     },
     {
-      Header: "Clone",
+      Header: "Duplicate",
       Cell: ({ row }) => (
         <Button
           variant="outline-primary"
-          onClick={(event) => cloneBriefing(row.original, event.currentTarget)}
-          disabled={cloneMutation.isLoading}
-          data-testid={`ConsentBriefingsTable-row-${row.index}-clone`}
+          onClick={(event) =>
+            duplicateBriefing(row.original, event.currentTarget)
+          }
+          disabled={duplicateMutation.isLoading}
+          data-testid={`ConsentBriefingsTable-row-${row.index}-duplicate`}
         >
-          Clone
+          Duplicate
         </Button>
       ),
     },

@@ -24,6 +24,10 @@ const FIELDS_WITH_SERVER_DEFAULTS = [
   "capacityPerUser",
 ];
 
+// A duplicate has the same title as the original, so the title is not enough
+const describeBriefing = ({ id, content, betaTestMode }) =>
+  `${id}: ${content?.title || "No title"} (${betaTestMode ? "beta testing" : "approved"})`;
+
 function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   let modifiedGame = initialGame ? { ...initialGame } : {}; // make a shallow copy of initialGame
 
@@ -646,7 +650,7 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
                 )}
               {briefingOptions.map((briefing) => (
                 <option key={briefing.id} value={briefing.id}>
-                  {briefing.content?.title || `Briefing ${briefing.id}`}
+                  {describeBriefing(briefing)}
                 </option>
               ))}
             </Form.Select>

@@ -661,13 +661,11 @@ describe("GameForm tests", () => {
     axiosMock
       .onGet("/api/game/all-health-update-strategies")
       .reply(200, healthUpdateStrategyListFixtures.real);
-    axiosMock
-      .onGet("/api/consent-briefings")
-      .reply(200, [
-        { id: 7, content: { title: "Current briefing" } },
-        { id: 8, content: {} },
-        { id: 9 },
-      ]);
+    axiosMock.onGet("/api/consent-briefings").reply(200, [
+      { id: 7, content: { title: "My study" }, betaTestMode: false },
+      { id: 8, content: {}, betaTestMode: true },
+      { id: 9, betaTestMode: true },
+    ]);
 
     const initialGame = {
       ...gameFixtures.threeGame[0],
@@ -685,13 +683,13 @@ describe("GameForm tests", () => {
     const select = await screen.findByTestId("GameForm-consentBriefingId");
     await waitFor(() => expect(select).toHaveValue("7"));
     expect(
-      screen.getByRole("option", { name: "Current briefing" }),
+      screen.getByRole("option", { name: "7: My study (approved)" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "Briefing 8" }),
+      screen.getByRole("option", { name: "8: No title (beta testing)" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "Briefing 9" }),
+      screen.getByRole("option", { name: "9: No title (beta testing)" }),
     ).toBeInTheDocument();
     // the game's briefing is in the list, so it is not added again
     expect(
@@ -748,7 +746,7 @@ describe("GameForm tests", () => {
     );
 
     expect(
-      await screen.findByRole("option", { name: "Briefing 9" }),
+      await screen.findByRole("option", { name: "9: No title (approved)" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("option", { name: "Current briefing 8" }),
@@ -783,7 +781,7 @@ describe("GameForm tests", () => {
 
     // once the briefings arrive, the form resets the field to the game's
     // briefing, here none
-    await screen.findByRole("option", { name: "Briefing 9" });
+    await screen.findByRole("option", { name: "9: No title (approved)" });
     fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
 
     await waitFor(() => expect(submitAction).toHaveBeenCalled());

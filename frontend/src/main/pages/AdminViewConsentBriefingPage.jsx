@@ -10,34 +10,34 @@ import { formatDateTime } from "main/utils/dateUtils";
 export default function AdminViewConsentBriefingPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const cloning = useRef(false);
+  const duplicating = useRef(false);
   const { data: briefing } = useBackend([`/api/consent-briefings/${id}`], {
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     method: "GET",
     url: `/api/consent-briefings/${id}`,
   });
-  const cloneMutation = useBackendMutation(
+  const duplicateMutation = useBackendMutation(
     () => ({
       method: "POST",
       url: `/api/consent-briefings/${id}/clone`,
     }),
     {
       onSuccess: (copy) => {
-        toast("Consent briefing cloned in beta test mode.");
-        navigate(`/admin/consent-briefings/${copy.id}/edit`);
+        toast("Consent briefing duplicated. This is the copy.");
+        navigate(`/admin/consent-briefings/${copy.id}`);
       },
     },
     ["/api/consent-briefings"],
   );
-  const cloneBriefing = (button) => {
-    if (cloning.current) {
+  const duplicateBriefing = (button) => {
+    if (duplicating.current) {
       return;
     }
-    cloning.current = true;
+    duplicating.current = true;
     button.disabled = true;
-    cloneMutation.mutate(undefined, {
+    duplicateMutation.mutate(undefined, {
       onSettled: () => {
-        cloning.current = false;
+        duplicating.current = false;
       },
     });
   };
@@ -59,10 +59,10 @@ export default function AdminViewConsentBriefingPage() {
         {briefing && (
           <Button
             variant="outline-primary"
-            onClick={(event) => cloneBriefing(event.currentTarget)}
-            disabled={cloneMutation.isLoading}
+            onClick={(event) => duplicateBriefing(event.currentTarget)}
+            disabled={duplicateMutation.isLoading}
           >
-            Clone
+            Duplicate
           </Button>
         )}
       </ButtonGroup>
@@ -77,7 +77,10 @@ export default function AdminViewConsentBriefingPage() {
             </p>
           )}
           <p>
-            Owner ID: {briefing.ownerId} · Created:{" "}
+            ID: {briefing.id}
+            {briefing.clonedFromId != null &&
+              ` (duplicated from ${briefing.clonedFromId})`}{" "}
+            · Owner ID: {briefing.ownerId} · Created:{" "}
             {formatDateTime(briefing.createdAt)} ·{" "}
             {briefing.locked ? "Locked" : "Unlocked"}
           </p>

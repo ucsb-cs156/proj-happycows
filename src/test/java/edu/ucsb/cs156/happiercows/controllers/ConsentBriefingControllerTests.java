@@ -68,23 +68,42 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
 
     @Test
     @WithMockUser(roles = "INSTRUCTOR")
-    void createAndCloneAlwaysStartInBetaAndBelongToCaller() throws Exception {
-        ConsentBriefing original = briefing(1, true);
-        original.setBetaTestMode(false);
-        original.setProtocolReference("reference");
-        original.getContent().setTitle("Original");
-        when(repository.findById(7L)).thenReturn(Optional.of(original));
+    void createStartsInBetaAndBelongsToCaller() throws Exception {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         mockMvc.perform(post("/api/consent-briefings").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Draft\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ownerId").value(1))
                 .andExpect(jsonPath("$.content.title").value("Draft"))
                 .andExpect(jsonPath("$.betaTestMode").value(true)).andExpect(jsonPath("$.locked").value(false));
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void copyOfAnApprovedBriefingIsApprovedButNotLocked() throws Exception {
+        ConsentBriefing original = briefing(1, true);
+        original.setBetaTestMode(false);
+        original.setProtocolReference("reference");
+        original.getContent().setTitle("Original");
+        when(repository.findById(7L)).thenReturn(Optional.of(original));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
         mockMvc.perform(post("/api/consent-briefings/7/clone").with(csrf()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(0))
                 .andExpect(jsonPath("$.ownerId").value(1)).andExpect(jsonPath("$.clonedFromId").value(7))
                 .andExpect(jsonPath("$.content.title").value("Original"))
-                .andExpect(jsonPath("$.betaTestMode").value(true)).andExpect(jsonPath("$.locked").value(false))
+                .andExpect(jsonPath("$.betaTestMode").value(false)).andExpect(jsonPath("$.locked").value(false))
+                .andExpect(jsonPath("$.protocolReference").value("reference"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void copyOfABriefingInBetaTestModeIsInBetaTestModeAndBelongsToCaller() throws Exception {
+        when(repository.findById(7L)).thenReturn(Optional.of(briefing(2, false)));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/consent-briefings/7/clone").with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ownerId").value(1))
+                .andExpect(jsonPath("$.betaTestMode").value(true))
                 .andExpect(jsonPath("$.protocolReference").doesNotExist());
     }
 
