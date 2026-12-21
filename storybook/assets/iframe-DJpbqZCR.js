@@ -1,0 +1,1 @@
+import{t as e}from"./iframe-Ci2oti-D.js";e();
