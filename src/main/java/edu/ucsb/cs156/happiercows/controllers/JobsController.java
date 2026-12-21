@@ -67,7 +67,7 @@ public class JobsController extends ApiController {
   @Autowired JobAccessService jobAccessService;
 
   @Operation(
-      summary = "Get a page of the jobs that the current user started on games they manage",
+      summary = "Get a page of the jobs on single games that the current user owns, whoever started them",
       description = "Newest first. The log of each job is only its most recent lines.")
   @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
   @GetMapping("/mine/paginated")
@@ -81,7 +81,7 @@ public class JobsController extends ApiController {
     return jobs;
   }
 
-  @Operation(summary = "Get the whole log of a job that the current user started on a game they manage")
+  @Operation(summary = "Get the whole log of a job on a single game that the current user owns, whoever started it")
   @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
   @GetMapping("/mine/logs/{id}")
   public String myJobLogs(@Parameter(name = "id") @PathVariable Long id) {

@@ -11,8 +11,8 @@ import { useBackend, useBackendMutation } from "main/utils/useBackend";
 // next ctx.log() checkpoint. Any other status is terminal.
 const CANCELLABLE_STATUSES = ["queued", "running"];
 
-// With ownJobsOnly, shows the jobs that the current user started on their own
-// games, for an instructor. Only an admin can cancel a job.
+// With ownJobsOnly, shows the jobs on games that the current user owns,
+// whoever started them, for an instructor. Only an admin can cancel a job.
 const PagedJobsTable = ({ ownJobsOnly = false }) => {
   const testId = "PagedJobsTable";
   const refreshJobsIntervalMilliseconds = 5000;
