@@ -39,6 +39,13 @@ public class ResearchDataController extends ApiController {
         return researchDataService.listFiles(gameId);
     }
 
+    @Operation(summary = "How many players are left out of the file of a game because they agreed only to a test briefing")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @GetMapping("/left-out")
+    public int leftOut(@Parameter(name = "gameId") @RequestParam long gameId) {
+        return researchDataService.countLeftOut(gameId);
+    }
+
     @Operation(summary = "Make a .zip file of research data for a game, after grades are final, and record who it is for")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @PostMapping("/file")

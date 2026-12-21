@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "react-query";
 import { useBackend } from "main/utils/useBackend";
 
 const FILES_URL = "/api/admin/research-data/files";
+const LEFT_OUT_URL = "/api/admin/research-data/left-out";
 
 const COULD_NOT_MAKE_FILE =
   "The file could not be made. Please try again in a moment.";
@@ -16,6 +17,17 @@ export function useResearchDataFiles(gameId) {
     // Stryker disable next-line StringLiteral : GET is the default, so "" is an equivalent mutant
     { method: "GET", url: FILES_URL, params: { gameId } },
     [],
+  );
+}
+
+// How many players are left out of the file, because they agreed only to a test
+// briefing and the game has an approved one (see issue #514).
+export function usePlayersLeftOut(gameId) {
+  return useBackend(
+    [LEFT_OUT_URL, gameId],
+    // Stryker disable next-line StringLiteral : GET is the default, so "" is an equivalent mutant
+    { method: "GET", url: LEFT_OUT_URL, params: { gameId } },
+    0,
   );
 }
 

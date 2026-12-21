@@ -264,6 +264,40 @@ public class ResearchDataIT {
                 .andExpect(jsonPath("$[1].playersWhoChangedToNo").value(1));
     }
 
+    // The game was tried out with a test briefing before the approved one (see
+    // issue #514).
+    @Test
+    public void a_yes_to_the_test_briefing_does_not_count_after_the_approval() throws Exception {
+        ConsentBriefing approved = consentBriefingRepository.findById(briefing).orElseThrow();
+        approved.setGameId(game.getId());
+        approved.setAttachedAt(Instant.now().minus(15, ChronoUnit.DAYS));
+        consentBriefingRepository.save(approved);
+        ConsentBriefing test = new ConsentBriefing();
+        test.setOwnerId(approved.getOwnerId());
+        test.setBetaTestMode(true);
+        test.setGameId(game.getId());
+        test.setAttachedAt(Instant.now().minus(30, ChronoUnit.DAYS));
+        test.getContent().setTitle("A trial");
+        long testBriefing = consentBriefingRepository.save(test).getId();
+        // Ann answered both, and Cy only the test.
+        for (User user : List.of(ann, everyone.get(2))) {
+            consentDecisionRepository.save(ConsentDecision.builder().userId(user.getId()).gameId(game.getId())
+                    .consentBriefingId(testBriefing).agreed(true).fullName(user.getFullName())
+                    .decidedAt(Instant.now().minus(20, ChronoUnit.DAYS)).build());
+        }
+
+        as(ADMIN, get("/api/admin/research-data/left-out").param("gameId", String.valueOf(game.getId())), "USER", "ADMIN")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(1));
+        Map<String, String> files = download();
+
+        assertEquals(List.of("1111.11", "4444.44"),
+                rows(files.get("participants.csv")).stream().map(row -> row.get("final_wealth")).sorted().toList());
+        assertFalse(files.get("README.txt").contains("TEST DATA"));
+        as(ADMIN, get("/api/admin/research-data/files").param("gameId", String.valueOf(game.getId())), "USER", "ADMIN")
+                .andExpect(jsonPath("$[0].testData").value(false));
+    }
+
     @Test
     public void a_game_that_has_not_ended_is_refused() throws Exception {
         game.setLastDate(LocalDateTime.now(PacificTimeUtils.ZONE).plusDays(1));

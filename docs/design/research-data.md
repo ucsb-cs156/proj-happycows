@@ -166,6 +166,7 @@ Briefings that the players agreed to: "HappyCows research, version 2"
 * If the game is not linked to a course, the app does not record visits, and does not record purchases and sales by day. Those columns are then empty.
 * If the cows were milked more than once in a day, the last time counts.
 * If the briefing is in beta test mode, the file name and the first line of the README say that this is test data, and is not to be used for research ([#447](https://github.com/ucsb-cs156/proj-happycows/issues/447)).
+* A game may be tried out with a test briefing first, and get an approved one later. **From then on, a yes to a test briefing doesn't count** ([#514](https://github.com/ucsb-cs156/proj-happycows/issues/514)), so the file has only players who agreed to an approved briefing, and is not test data. A no always counts, whichever briefing it is about. The Research Data page says how many players are left out because of this. Their answers stay in the database, as a record of what they were asked.
 
 The app does not store a player's wealth over time, when cows died, or earlier settings of a game. If a study needs one of these, the app has to store it before the study starts.
 
@@ -210,10 +211,10 @@ Issue [#447](https://github.com/ucsb-cs156/proj-happycows/issues/447) was writte
 * The app records who made each file, who it is for, and when (`research_data_files`). It does not record the participant
   numbers, or who was in the file.
 * To show which files need replacing (`GET /api/admin/research-data/files`), the app works out who was in each file from the
-  decisions: a player was in it if their newest decision was yes when it was made. Decisions are never changed or deleted, so
+  decisions that count: a player was in it if their newest decision was yes when it was made. Decisions are never changed or deleted, so
   this needs no list. It can count a player who agreed but was not in the file, such as one who had left the game. Then the
   admin replaces a file without need, which does no harm.
-* If any player in the file agreed to a briefing in beta test mode, the file name starts with `TEST-DATA-NOT-FOR-RESEARCH-`,
+* If any player in the file agreed to a briefing in beta test mode, which is possible only if the game never had an approved one, the file name starts with `TEST-DATA-NOT-FOR-RESEARCH-`,
   and so does the first line of the README.
 * The file is made while the admin waits. For a class of a few hundred students, that takes a moment, so it is not a job.
 
