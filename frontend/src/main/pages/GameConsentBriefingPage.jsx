@@ -15,6 +15,9 @@ import {
   useMyConsentDecisions,
 } from "main/utils/consentDecisions";
 
+const HOW_TO_CHANGE =
+  "You can change your decision at any time on your profile page: click your email address in the upper right corner (on a phone or a small screen, it is in the menu, ☰).";
+
 // Asks a player whether the data from a game may be used for research, before
 // they join it (see issue #444). Neither answer is chosen at the start, and
 // either one leads to the same game.
@@ -109,9 +112,8 @@ export default function GameConsentBriefingPage() {
             <>
               <p>
                 You answered <strong>{decision.agreed ? "yes" : "no"}</strong>{" "}
-                on {new Date(decision.decidedAt).toLocaleDateString()}. You can
-                change your decision at any time on your profile page: click
-                your email address in the upper right corner.
+                on {new Date(decision.decidedAt).toLocaleDateString()}.{" "}
+                {HOW_TO_CHANGE}
               </p>
               <Button className="me-2" onClick={() => join.mutate()}>
                 Go to the game
@@ -150,9 +152,8 @@ export default function GameConsentBriefingPage() {
               </fieldset>
               <SignatureField register={register} errors={errors} />
               <p>
-                Either way, you join the game, and nothing in it is different.
-                You can change your decision at any time on your profile page:
-                click your email address in the upper right corner.
+                Either way, you join the game, and nothing in it is different.{" "}
+                {HOW_TO_CHANGE}
               </p>
               {changedMessage && (
                 <Alert
