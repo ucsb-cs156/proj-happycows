@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsentBriefingFileService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.services</a> &gt; <span class="el_source">ConsentBriefingFileService.java</span></div><h1>ConsentBriefingFileService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.services;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.ucsb.cs156.happiercows.documents.DocumentBlock;
+import edu.ucsb.cs156.happiercows.documents.DocumentBlock.Kind;
+import edu.ucsb.cs156.happiercows.documents.DocumentFormat;
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
+import edu.ucsb.cs156.happiercows.entities.ConsentElement;
+import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
+import edu.ucsb.cs156.happiercows.utilities.PacificTimeUtils;
+import java.io.IOException;
+import java.io.InputStream;
+import java.text.Normalizer;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+/**
+ * Makes a file of a consent briefing, for the Human Subjects Committee and for
+ * players (see issue #511). It has the words that players see on the page where
+ * they decide. They are in consent-form-words.json, and tests check that the
+ * page has the same ones.
+ */
+@Service
+public class ConsentBriefingFileService {
+
+    private static final int MAX_TITLE_IN_FILE_NAME = 60;
+<span class="fc" id="L36">    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern(&quot;MMMM d, yyyy&quot;, Locale.US);</span>
+
+<span class="fc" id="L38">    record Words(</span>
+            List&lt;String&gt; sections,
+            String notApplicable,
+            String noInformation,
+            String betaNotice,
+            String protocolReference,
+            String question,
+            String yes,
+            String no,
+            String signature,
+            String eitherWay) {}
+
+    private final Words words;
+
+<span class="fc" id="L52">    public ConsentBriefingFileService(ObjectMapper mapper) throws IOException {</span>
+<span class="fc" id="L53">        try (InputStream json = getClass().getResourceAsStream(&quot;/consent-form-words.json&quot;)) {</span>
+<span class="fc" id="L54">            words = mapper.readValue(json, Words.class);</span>
+        }
+<span class="fc" id="L56">    }</span>
+
+    /**
+     * What instructors and admins download. It doesn't have the notice about beta
+     * test mode, because the committee needs the text that players will read once
+     * the briefing is approved. The note at the top says that it isn't yet.
+     */
+    public ResponseEntity&lt;byte[]&gt; forCommittee(ConsentBriefing briefing, DocumentFormat format) throws IOException {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        String status = briefing.isBetaTestMode()</span>
+<span class="fc" id="L65">                ? &quot;It is not approved yet.&quot;</span>
+<span class="fc" id="L66">                : &quot;It is approved: %s.&quot;.formatted(briefing.getProtocolReference());</span>
+<span class="fc" id="L67">        return file(briefing, format, status, false);</span>
+    }
+
+    /** What a player downloads: the same as on the page, also if it is only a test. */
+    public ResponseEntity&lt;byte[]&gt; forPlayer(ConsentBriefing briefing, DocumentFormat format) throws IOException {
+<span class="fc" id="L72">        return file(briefing, format, &quot;This is a copy for you to keep.&quot;, briefing.isBetaTestMode());</span>
+    }
+
+    private ResponseEntity&lt;byte[]&gt; file(
+            ConsentBriefing briefing, DocumentFormat format, String status, boolean betaNotice) throws IOException {
+<span class="fc" id="L77">        String today = LocalDate.ofInstant(Instant.now(), PacificTimeUtils.ZONE).format(DATE);</span>
+<span class="fc" id="L78">        List&lt;DocumentBlock&gt; blocks = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L79">        add(blocks, Kind.NOTE, &quot;HappyCows consent briefing %d, downloaded on %s. %s\nThis note is not part of the briefing.&quot;</span>
+<span class="fc" id="L80">                .formatted(briefing.getId(), today, status));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (betaNotice) {</span>
+<span class="fc" id="L82">            add(blocks, Kind.TEXT, words.betaNotice);</span>
+        }
+<span class="fc" id="L84">        addBriefing(blocks, briefing);</span>
+<span class="fc" id="L85">        addDecision(blocks);</span>
+<span class="fc" id="L86">        return ResponseEntity.ok()</span>
+<span class="fc" id="L87">                .header(HttpHeaders.CONTENT_DISPOSITION,</span>
+<span class="fc" id="L88">                        &quot;attachment; filename=%s.%s&quot;.formatted(fileName(briefing), format.extension))</span>
+<span class="fc" id="L89">                .contentType(MediaType.parseMediaType(format.mediaType))</span>
+<span class="fc" id="L90">                .body(format.write(blocks));</span>
+    }
+
+    private void addBriefing(List&lt;DocumentBlock&gt; blocks, ConsentBriefing briefing) {
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (!briefing.isBetaTestMode()) {</span>
+<span class="fc" id="L95">            add(blocks, Kind.TEXT, words.protocolReference + &quot; &quot; + briefing.getProtocolReference());</span>
+        }
+<span class="fc" id="L97">        ConsentBriefingContent content = content(briefing);</span>
+<span class="fc" id="L98">        add(blocks, Kind.TITLE, title(briefing));</span>
+<span class="fc" id="L99">        List&lt;ConsentElement&gt; elements = Arrays.asList(</span>
+<span class="fc" id="L100">                content.getElement1(), content.getElement2(), content.getElement3(),</span>
+<span class="fc" id="L101">                content.getElement4(), content.getElement5(), content.getElement6(),</span>
+<span class="fc" id="L102">                content.getElement7(), content.getElement8(), content.getElement9());</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        for (int i = 0; i &lt; elements.size(); i++) {</span>
+<span class="fc" id="L104">            add(blocks, Kind.HEADING, words.sections.get(i));</span>
+<span class="fc" id="L105">            add(blocks, Kind.TEXT, text(elements.get(i)));</span>
+        }
+<span class="fc" id="L107">    }</span>
+
+    private String text(ConsentElement element) {
+<span class="fc bfc" id="L110" title="All 4 branches covered.">        if (element != null &amp;&amp; element.isNotApplicable()) {</span>
+<span class="fc" id="L111">            return words.notApplicable;</span>
+        }
+<span class="fc bfc" id="L113" title="All 4 branches covered.">        return element == null || !element.isComplete() ? words.noInformation : element.getText();</span>
+    }
+
+    private void addDecision(List&lt;DocumentBlock&gt; blocks) {
+<span class="fc" id="L117">        add(blocks, Kind.HEADING, words.question);</span>
+<span class="fc" id="L118">        add(blocks, Kind.TEXT, &quot;☐ %s\n☐ %s&quot;.formatted(words.yes, words.no));</span>
+<span class="fc" id="L119">        add(blocks, Kind.TEXT, words.signature + &quot;: ______________________________&quot;);</span>
+<span class="fc" id="L120">        add(blocks, Kind.TEXT, words.eitherWay);</span>
+<span class="fc" id="L121">    }</span>
+
+    /** Leaves out the invisible control characters, which a PDF or Word document can't have. */
+    private static void add(List&lt;DocumentBlock&gt; blocks, Kind kind, String text) {
+<span class="fc" id="L125">        blocks.add(new DocumentBlock(kind, text.replaceAll(&quot;[\\p{Cc}\\p{Cs}\uFFFE\uFFFF&amp;&amp;[^\t\r\n]]&quot;, &quot;&quot;)));</span>
+<span class="fc" id="L126">    }</span>
+
+    /** A briefing without any text may have no content at all. */
+    private static ConsentBriefingContent content(ConsentBriefing briefing) {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        return briefing.getContent() == null ? new ConsentBriefingContent() : briefing.getContent();</span>
+    }
+
+    private static String title(ConsentBriefing briefing) {
+<span class="fc" id="L134">        String title = content(briefing).getTitle();</span>
+<span class="fc bfc" id="L135" title="All 4 branches covered.">        return title == null || title.isBlank() ? &quot;Consent Briefing&quot; : title;</span>
+    }
+
+    /** Such as consent-briefing-12-happycows-research-study, with only plain letters and digits. */
+    private static String fileName(ConsentBriefing briefing) {
+<span class="fc" id="L140">        String title = Normalizer.normalize(title(briefing), Normalizer.Form.NFD)</span>
+<span class="fc" id="L141">                .replaceAll(&quot;\\p{M}&quot;, &quot;&quot;)</span>
+<span class="fc" id="L142">                .toLowerCase(Locale.ROOT)</span>
+<span class="fc" id="L143">                .replaceAll(&quot;[^a-z0-9]+&quot;, &quot; &quot;)</span>
+<span class="fc" id="L144">                .strip();</span>
+<span class="fc" id="L145">        String shortTitle = title.substring(0, Math.min(title.length(), MAX_TITLE_IN_FILE_NAME)).strip();</span>
+<span class="fc" id="L146">        return &quot;consent-briefing-%d %s&quot;.formatted(briefing.getId(), shortTitle).strip().replace(' ', '-');</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
