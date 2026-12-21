@@ -94,7 +94,7 @@ public class ConsentBriefingFileService {
         if (!briefing.isBetaTestMode()) {
             add(blocks, Kind.TEXT, words.protocolReference + " " + briefing.getProtocolReference());
         }
-        ConsentBriefingContent content = briefing.getContent();
+        ConsentBriefingContent content = content(briefing);
         add(blocks, Kind.TITLE, title(briefing));
         List<ConsentElement> elements = Arrays.asList(
                 content.getElement1(), content.getElement2(), content.getElement3(),
@@ -125,8 +125,13 @@ public class ConsentBriefingFileService {
         blocks.add(new DocumentBlock(kind, text.replaceAll("[\\p{Cc}\\p{Cs}\uFFFE\uFFFF&&[^\t\r\n]]", "")));
     }
 
+    /** A briefing without any text may have no content at all. */
+    private static ConsentBriefingContent content(ConsentBriefing briefing) {
+        return briefing.getContent() == null ? new ConsentBriefingContent() : briefing.getContent();
+    }
+
     private static String title(ConsentBriefing briefing) {
-        String title = briefing.getContent().getTitle();
+        String title = content(briefing).getTitle();
         return title == null || title.isBlank() ? "Consent Briefing" : title;
     }
 

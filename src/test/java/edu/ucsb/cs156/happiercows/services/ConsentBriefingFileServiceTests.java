@@ -157,6 +157,16 @@ public class ConsentBriefingFileServiceTests {
         assertTrue(text.contains("treatment\n\nNo information provided.\n\n"), text);
     }
 
+    @Test
+    void a_briefing_without_content_has_only_empty_sections() throws Exception {
+        briefing.setContent(null);
+
+        String text = committeeText();
+
+        assertTrue(text.contains("\n\n# Consent Briefing\n\n"), text);
+        assertEquals(10, text.split("No information provided\\.", -1).length);
+    }
+
     @ParameterizedTest
     @EnumSource(DocumentFormat.class)
     void characters_that_a_file_cannot_have_are_left_out(DocumentFormat format) throws Exception {
