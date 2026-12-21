@@ -264,6 +264,19 @@ public class GameControllerTests extends ControllerTestCase {
         verify(gamePlusBuilderService).convertToGamePlus(List.of(last, first));
     }
 
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void admin_can_ask_for_only_the_games_that_they_own() throws Exception {
+        Game older = Game.builder().id(2L).ownerId(1L).build();
+        Game newer = Game.builder().id(5L).ownerId(1L).build();
+        when(gameRepository.findAll()).thenReturn(List.of(older,
+                Game.builder().id(9L).ownerId(2L).build(), Game.builder().id(8L).build(), newer));
+
+        mockMvc.perform(get("/api/game/managedplus?ownOnly=true")).andExpect(status().isOk());
+
+        verify(gamePlusBuilderService).convertToGamePlus(List.of(newer, older));
+    }
+
     @WithMockUser(roles = {"USER"})
     @Test
     public void managed_games_are_not_available_to_players() throws Exception {

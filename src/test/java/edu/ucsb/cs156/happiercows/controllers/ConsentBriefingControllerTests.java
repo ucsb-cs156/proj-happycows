@@ -67,6 +67,19 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminListsEveryBriefingOrOnlyTheirOwn() throws Exception {
+        when(repository.findAll()).thenReturn(List.of(briefing(2, false), briefing(1, false)));
+        when(repository.findByOwnerId(1L)).thenReturn(List.of(briefing(1, false)));
+
+        mockMvc.perform(get("/api/consent-briefings")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        mockMvc.perform(get("/api/consent-briefings?ownOnly=true")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].ownerId").value(1));
+    }
+
+    @Test
     @WithMockUser(roles = "INSTRUCTOR")
     void createStartsInBetaAndBelongsToCaller() throws Exception {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));

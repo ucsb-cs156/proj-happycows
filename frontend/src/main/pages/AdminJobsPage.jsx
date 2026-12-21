@@ -266,7 +266,10 @@ const AdminJobsPage = () => {
 
       <h2 className="p-3">Job Status</h2>
       {ownGamesOnly && (
-        <p className="px-3">The jobs that you started on your own games.</p>
+        <p className="px-3">
+          The jobs that ran on one of your games, whoever started them. Jobs
+          that run on every game, such as the nightly ones, are not listed.
+        </p>
       )}
       <PagedJobsTable ownJobsOnly={ownGamesOnly} />
     </BasicLayout>

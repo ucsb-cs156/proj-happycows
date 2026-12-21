@@ -118,4 +118,16 @@ class GameAccessServiceTests {
         assertEquals(List.of(mine), service.getGamesUserCanManage(currentUser(7L, "ROLE_INSTRUCTOR")));
         assertEquals(List.of(), service.getGamesUserCanManage(currentUser(7L, "ROLE_USER")));
     }
+
+    @Test
+    void owned_games_are_the_same_for_an_admin_as_for_an_instructor() {
+        Game mine = Game.builder().id(1L).ownerId(7L).build();
+        Game theirs = Game.builder().id(2L).ownerId(8L).build();
+        Game unowned = Game.builder().id(3L).build();
+        when(gameRepository.findAll()).thenReturn(List.of(mine, theirs, unowned));
+
+        assertEquals(List.of(mine), service.getGamesUserOwns(currentUser(7L, "ROLE_ADMIN")));
+        assertEquals(List.of(mine), service.getGamesUserOwns(currentUser(7L, "ROLE_INSTRUCTOR")));
+        assertEquals(List.of(), service.getGamesUserOwns(currentUser(9L, "ROLE_ADMIN")));
+    }
 }

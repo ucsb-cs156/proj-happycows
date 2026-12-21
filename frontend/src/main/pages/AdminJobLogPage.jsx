@@ -8,7 +8,7 @@ import { isInstructorOnly, useCurrentUser } from "main/utils/currentUser";
 // Full log for one job. The jobs table only shows a preview of the most
 // recent lines (lib-jobs v0.2.0+ stores logs one row per line in job_logs);
 // GET /api/jobs/logs/{id} returns the whole thing as plain text. An instructor
-// can get only the log of a job that they started on their own game.
+// can get only the log of a job on a game that they own.
 const AdminJobLogPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();

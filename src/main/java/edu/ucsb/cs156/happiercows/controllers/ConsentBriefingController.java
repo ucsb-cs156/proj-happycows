@@ -4,6 +4,7 @@ import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import io.swagger.v3.oas.annotations.Parameter;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -52,8 +53,12 @@ public class ConsentBriefingController extends ApiController {
     }
 
     @GetMapping
-    public Iterable<ConsentBriefing> list() {
-        return isAdmin() ? repository.findAll() : repository.findByOwnerId(getCurrentUser().getUser().getId());
+    public Iterable<ConsentBriefing> list(
+            @Parameter(name = "ownOnly", description = "only the briefings that the current user owns, for an admin too")
+            @RequestParam(defaultValue = "false") boolean ownOnly) {
+        return isAdmin() && !ownOnly
+                ? repository.findAll()
+                : repository.findByOwnerId(getCurrentUser().getUser().getId());
     }
 
     @GetMapping("/{id}")

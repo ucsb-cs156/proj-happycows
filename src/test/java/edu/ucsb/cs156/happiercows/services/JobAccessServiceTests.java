@@ -11,7 +11,6 @@ import java.util.List;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
-import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.JobAccessDeniedException;
 import edu.ucsb.cs156.happiercows.models.CurrentUser;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
@@ -58,6 +57,7 @@ class JobAccessServiceTests {
     private Long me;
     private Long somebodyElse;
     private CurrentUser instructor;
+    private CurrentUser admin;
 
     private Game myGame;
     private Game myOtherGame;
@@ -68,6 +68,7 @@ class JobAccessServiceTests {
         me = userRepository.save(User.builder().email("me@example.org").build()).getId();
         somebodyElse = userRepository.save(User.builder().email("other@example.org").build()).getId();
         instructor = currentUser(me, "ROLE_USER", "ROLE_INSTRUCTOR");
+        admin = currentUser(me, "ROLE_USER", "ROLE_ADMIN");
         myGame = saveGame("mine", me);
         myOtherGame = saveGame("also mine", me);
         theirGame = saveGame("theirs", somebodyElse);
@@ -94,23 +95,26 @@ class JobAccessServiceTests {
     }
 
     @Test
-    void an_instructor_sees_only_the_jobs_that_they_started_on_games_that_they_own() {
-        Long first = saveJob(me, "game", myGame.getId());
-        Long second = saveJob(me, "game", myOtherGame.getId());
+    void a_user_sees_every_job_on_a_game_that_they_own_whoever_started_it() {
+        Long startedByMe = saveJob(me, "game", myGame.getId());
+        // by an admin, or by the owner that the game had before
+        Long startedBySomebodyElse = saveJob(somebodyElse, "game", myOtherGame.getId());
+        Long startedByNobody = saveJob(null, "game", myGame.getId());
         // the owner of this game has changed since
         saveJob(me, "game", theirGame.getId());
-        // started by an admin
-        saveJob(somebodyElse, "game", myGame.getId());
+        saveJob(somebodyElse, "game", theirGame.getId());
         // on every game: started by the schedule, or by this user when they were an admin
         saveJob(null, null, null);
         saveJob(me, null, null);
         // the id is not the id of a game
         saveJob(me, "course", myGame.getId());
 
-        Page<Job> jobs = service.getJobsUserCanSee(instructor, NEWEST_FIRST);
+        for (CurrentUser user : List.of(instructor, admin)) {
+            Page<Job> jobs = service.getJobsUserCanSee(user, NEWEST_FIRST);
 
-        assertEquals(List.of(second, first), ids(jobs));
-        assertEquals(2, jobs.getTotalElements());
+            assertEquals(List.of(startedByNobody, startedBySomebodyElse, startedByMe), ids(jobs));
+            assertEquals(3, jobs.getTotalElements());
+        }
     }
 
     @Test
@@ -135,37 +139,36 @@ class JobAccessServiceTests {
     }
 
     @Test
-    void an_instructor_can_see_a_job_that_they_started_on_their_game() {
-        Long job = saveJob(me, "game", myGame.getId());
+    void a_user_can_open_every_job_on_their_game() {
+        Long startedByMe = saveJob(me, "game", myGame.getId());
+        Long startedBySomebodyElse = saveJob(somebodyElse, "game", myGame.getId());
 
-        assertDoesNotThrow(() -> service.checkCanSeeJob(instructor, job));
+        for (CurrentUser user : List.of(instructor, admin)) {
+            assertDoesNotThrow(() -> service.checkCanSeeJob(user, startedByMe));
+            assertDoesNotThrow(() -> service.checkCanSeeJob(user, startedBySomebodyElse));
+        }
     }
 
     @Test
-    void an_instructor_cannot_see_a_job_that_they_did_not_start() {
-        Long startedByAdmin = saveJob(somebodyElse, "game", myGame.getId());
-        Long startedBySchedule = saveJob(null, "game", myGame.getId());
-
-        assertEquals("You cannot see the job with id " + startedByAdmin,
-                assertThrows(JobAccessDeniedException.class,
-                        () -> service.checkCanSeeJob(instructor, startedByAdmin)).getMessage());
-        assertThrows(JobAccessDeniedException.class, () -> service.checkCanSeeJob(instructor, startedBySchedule));
-    }
-
-    @Test
-    void an_instructor_cannot_see_a_job_that_is_not_about_one_game() {
+    void a_user_cannot_open_a_job_that_is_not_about_one_game() {
         Long everyGame = saveJob(me, null, null);
         Long notAGame = saveJob(me, "course", myGame.getId());
 
-        assertThrows(JobAccessDeniedException.class, () -> service.checkCanSeeJob(instructor, everyGame));
-        assertThrows(JobAccessDeniedException.class, () -> service.checkCanSeeJob(instructor, notAGame));
+        for (CurrentUser user : List.of(instructor, admin)) {
+            assertThrows(JobAccessDeniedException.class, () -> service.checkCanSeeJob(user, everyGame));
+            assertThrows(JobAccessDeniedException.class, () -> service.checkCanSeeJob(user, notAGame));
+        }
     }
 
     @Test
-    void an_instructor_cannot_see_their_job_after_the_game_has_another_owner() {
+    void a_user_cannot_open_a_job_on_another_owners_game_even_if_they_started_it() {
         Long job = saveJob(me, "game", theirGame.getId());
 
-        assertThrows(GameManagementDeniedException.class, () -> service.checkCanSeeJob(instructor, job));
+        for (CurrentUser user : List.of(instructor, admin)) {
+            assertEquals("You cannot see the job with id " + job,
+                    assertThrows(JobAccessDeniedException.class,
+                            () -> service.checkCanSeeJob(user, job)).getMessage());
+        }
     }
 
     @Test

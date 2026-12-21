@@ -16,11 +16,13 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Which jobs a user may see without being an admin (#439): the ones that they
- * started, on a game that they can still manage. Job logs name players, so a
- * user who started a job on a game that now has another owner can't see it.
+ * Which jobs a user may see because they own a game (#497): every job on that
+ * one game, whoever started it. Job logs name players, so a user can't see the
+ * jobs on a game that now has another owner, even the ones that they started.
+ * Nor can they see a job that ran on every game.
  *
- * Admins see every job through the endpoints of the lib-jobs library.
+ * The rule is the same for an admin, who can also see every job through the
+ * endpoints of the lib-jobs library.
  */
 @Service
 public class JobAccessService {
@@ -32,28 +34,28 @@ public class JobAccessService {
     private GameAccessService gameAccessService;
 
     public Page<Job> getJobsUserCanSee(CurrentUser currentUser, Pageable pageable) {
-        Long userId = currentUser.getUser().getId();
-        List<Long> gameIds = gameAccessService.getGamesUserCanManage(currentUser).stream()
-                .map(Game::getId)
-                .toList();
+        List<Long> gameIds = getIdsOfGamesUserOwns(currentUser);
 
-        Specification<Job> startedByUserOnTheirGames = (job, query, builder) -> builder.and(
-                builder.equal(job.get("createdById"), userId),
+        Specification<Job> onGamesUserOwns = (job, query, builder) -> builder.and(
                 builder.equal(job.get("scopeType"), SingleGameJob.GAME_SCOPE),
                 job.get("scopeId").in(gameIds));
 
-        return jobsRepository.findAll(startedByUserOnTheirGames, pageable);
+        return jobsRepository.findAll(onGamesUserOwns, pageable);
     }
 
     public void checkCanSeeJob(CurrentUser currentUser, Long jobId) {
         Job job = jobsRepository.findById(jobId)
                 .orElseThrow(() -> new EntityNotFoundException(Job.class, jobId));
 
-        Long userId = currentUser.getUser().getId();
-        if (!userId.equals(job.getCreatedById())
-                || !SingleGameJob.GAME_SCOPE.equals(job.getScopeType())) {
+        if (!SingleGameJob.GAME_SCOPE.equals(job.getScopeType())
+                || !getIdsOfGamesUserOwns(currentUser).contains(job.getScopeId())) {
             throw new JobAccessDeniedException(jobId);
         }
-        gameAccessService.checkCanManageGame(currentUser, job.getScopeId());
+    }
+
+    private List<Long> getIdsOfGamesUserOwns(CurrentUser currentUser) {
+        return gameAccessService.getGamesUserOwns(currentUser).stream()
+                .map(Game::getId)
+                .toList();
     }
 }
