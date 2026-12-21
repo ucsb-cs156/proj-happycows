@@ -108,10 +108,23 @@ public class ConsentDecisionRepositoryTests {
     }
 
     @Test
-    void the_repository_can_only_add_decisions_and_find_a_players_own() {
+    void all_decisions_about_a_game_come_newest_first_for_research_data() {
+        ConsentDecision first = decide(pat, 1, briefing, true);
+        decide(pat, 2, briefing, true);
+        ConsentDecision second = decide(sam, 1, otherBriefing, false);
+        ConsentDecision third = decide(pat, 1, briefing, false);
+        entityManager.clear();
+
+        List<Long> ids = repository.findAllByGameIdOrderByIdDesc(1).stream().map(ConsentDecision::getId).toList();
+        assertEquals(List.of(third.getId(), second.getId(), first.getId()), ids);
+    }
+
+    @Test
+    void the_repository_can_only_add_decisions_and_find_a_players_own_or_a_games_for_research() {
         List<String> methods = Arrays.stream(ConsentDecisionRepository.class.getDeclaredMethods())
                 .map(Method::getName).sorted().toList();
-        assertEquals(List.of("existsByUserIdAndGameIdAndConsentBriefingId", "findAllByUserIdOrderByIdDesc", "save"),
+        assertEquals(List.of("existsByUserIdAndGameIdAndConsentBriefingId", "findAllByGameIdOrderByIdDesc",
+                        "findAllByUserIdOrderByIdDesc", "save"),
                 methods);
     }
 
