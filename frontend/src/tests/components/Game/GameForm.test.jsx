@@ -782,6 +782,9 @@ describe("GameForm tests", () => {
     // once the briefings arrive, the form resets the field to the game's
     // briefing, here none
     await screen.findByRole("option", { name: "9: No title (approved)" });
+    expect(screen.getByTestId("GameForm-consentBriefingId")).toHaveDisplayValue(
+      "No consent briefing",
+    );
     fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
 
     await waitFor(() => expect(submitAction).toHaveBeenCalled());
