@@ -817,7 +817,7 @@ describe("GameForm tests", () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByRole("option", { name: "Seven" });
+    await screen.findByRole("option", { name: "7: Seven (approved)" });
     fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
 
     await waitFor(() => expect(submitAction).toHaveBeenCalled());
