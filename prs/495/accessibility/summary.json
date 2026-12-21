@@ -1,5 +1,5 @@
 {
-  "total": 193,
+  "total": 200,
   "passes": 97,
   "notChecked": 0,
   "rules": [
@@ -10,8 +10,8 @@
       "criteria": [
         "1.4.3"
       ],
-      "elements": 90,
-      "stories": 51
+      "elements": 103,
+      "stories": 58
     },
     {
       "code": "aria-required-children",
