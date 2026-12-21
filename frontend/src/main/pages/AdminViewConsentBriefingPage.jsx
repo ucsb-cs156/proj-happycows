@@ -12,12 +12,12 @@ export default function AdminViewConsentBriefingPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const duplicating = useRef(false);
-  const describeGame = useDescribeGame();
   const { data: briefing } = useBackend([`/api/consent-briefings/${id}`], {
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     method: "GET",
     url: `/api/consent-briefings/${id}`,
   });
+  const describeGame = useDescribeGame();
   const duplicateMutation = useBackendMutation(
     () => ({
       method: "POST",

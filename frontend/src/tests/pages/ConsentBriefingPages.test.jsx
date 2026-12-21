@@ -327,7 +327,9 @@ describe("Consent briefing management pages", () => {
       await screen.findByText(/^This briefing is attached to a game, so it/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/preserving its content keeps the consent version/i),
+      screen.getByText(
+        /To change it, or to use it in another game, duplicate it/,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "View briefing" }),

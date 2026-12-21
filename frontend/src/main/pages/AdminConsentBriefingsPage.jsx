@@ -14,13 +14,13 @@ export default function AdminConsentBriefingsPage() {
   const navigate = useNavigate();
   const [briefingToDelete, setBriefingToDelete] = useState(null);
   const duplicating = useRef(false);
-  const describeGame = useDescribeGame();
   const { data: briefings } = useBackend(
     [LIST_URL],
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     { method: "GET", url: LIST_URL },
     [],
   );
+  const describeGame = useDescribeGame();
 
   const duplicateMutation = useBackendMutation(
     (briefing) => ({

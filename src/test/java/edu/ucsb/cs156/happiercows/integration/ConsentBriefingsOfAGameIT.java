@@ -150,7 +150,7 @@ public class ConsentBriefingsOfAGameIT {
                 .andExpect(jsonPath("$.message").value(containsString("A briefing can be in only one game.")));
 
         // the first decision fixes it to the game
-        join(PAT).andExpect(status().isBadRequest());
+        join(PAT).andExpect(status().isForbidden());
         decide(PAT, first).andExpect(status().isOk());
         join(PAT).andExpect(status().isOk());
         detach(first).andExpect(status().isBadRequest())
@@ -167,7 +167,7 @@ public class ConsentBriefingsOfAGameIT {
         join(PAT).andExpect(status().isOk());
 
         // while the game does not ask, everybody can join
-        join(SAM).andExpect(status().isBadRequest());
+        join(SAM).andExpect(status().isForbidden());
         as(OWNER, put("/api/game/consent-briefings/stop?gameId=" + game)).andExpect(status().isOk());
         join(SAM).andExpect(status().isOk());
         assertEquals(game, gameOf(first));

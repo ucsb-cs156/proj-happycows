@@ -40,6 +40,8 @@ const betaBriefing = {
   createdAt: "2026-11-01T10:00:00Z",
   content,
   betaTestMode: true,
+  gameId: 12,
+  attachedAt: "2026-11-02T10:00:00Z",
   locked: true,
   protocolReference: null,
   clonedFromId: null,

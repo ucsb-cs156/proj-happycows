@@ -29,7 +29,7 @@ where they only have access to this after the course is concluded, and maybe the
 * As an admin or instructor, I can create and edit informed consent briefing documents.  These will have instructor scope (i.e. "belong" to an instructor)
 * As an instructor, I can attach an informed consent briefing to Game so that each player, when joining the game, is provided the informed consent briefing
   before joining the game.
-* Once an informed consent briefing is attached to a game, it can no longer be modified; only a new one may be created and attached.
+* While an informed consent briefing is attached to a game, it can not be modified. (See "Which game a briefing belongs to", below.)
   I can duplicate an existing briefing, to change it or to use the same text again. The duplicate of an approved briefing
   is approved too, because it has the same title and text. Any change to it takes the approval away.
 * As a player, I can see the informed consent briefing, and either opt-in or opt-out of having my data used for research purposes.
@@ -42,6 +42,33 @@ where they only have access to this after the course is concluded, and maybe the
   (See the [research data design document](research-data.md) for what data we provide, in what form, and the extent to
   which it is anonymized.)
 * As an instructor, I cannot see individual consent decisions at any time; these are available only to admins.
+
+# Which game a briefing belongs to
+
+These rules are part of the epic [#507](https://github.com/ucsb-cs156/proj-happycows/issues/507). The first four came with
+[#503](https://github.com/ucsb-cs156/proj-happycows/issues/503).
+
+Two words matter here. A briefing is **attached** to a game if it belongs to it. The **active** briefing of a game is the
+one that players are asked about now.
+
+1. **One game.** A briefing is attached to no game, or to exactly one. To use the same text in a second game, duplicate it.
+2. **Several in succession.** When a game gets another briefing, the one before it stays attached, but is no longer active.
+   Players are then asked about the new one, even if they answered the earlier one.
+3. **Detaching.** A briefing can be detached until a player has decided about it. Then it can be edited, deleted or
+   attached to a game again. After the first decision it stays with its game, as a record of what the player was asked.
+   If the active briefing is detached, the one before it is active again, and players who answered that one are not asked again.
+4. **Stop asking, and ask again.** A game can stop asking at any time, for example if the committee pauses the study. Its
+   briefings stay attached, but none is active, and players join and play without deciding. A player who said yes can still
+   change it to no. **Ask again** makes the most recent briefing active again.
+
+Deleting a game detaches the briefings that nobody has decided about. The others keep the number of the deleted game.
+
+In the database, `consent_briefings.game_id` says which game a briefing is attached to, and `attached_at` since when.
+`game.consent_briefing_id` is the active one, or null.
+
+A player may decide at the moment when somebody detaches the briefing. Both lock the row of the game first, so one of them
+waits for the other: either the briefing is detached and the player is told that it changed, or the decision is saved and the
+briefing stays.
 
 # How decisions are stored
 
