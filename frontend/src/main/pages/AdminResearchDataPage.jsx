@@ -1,0 +1,151 @@
+import React from "react";
+import { Alert, Button, Form } from "react-bootstrap";
+import { useForm } from "react-hook-form";
+import { useParams } from "react-router";
+import { toast } from "react-toastify";
+import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
+import OurTable from "main/components/OurTable";
+import { formatDateTime, formatPacificDate } from "main/utils/dateUtils";
+import { useBackend } from "main/utils/useBackend";
+import {
+  useMakeResearchDataFile,
+  useResearchDataFiles,
+} from "main/utils/researchData";
+
+const players = (count) => `${count} ${count === 1 ? "player" : "players"}`;
+
+const COLUMNS = [
+  {
+    Header: "Made",
+    accessor: "madeAt",
+    Cell: ({ value }) => formatDateTime(value),
+  },
+  { Header: "Made for", accessor: "madeFor" },
+  { Header: "Made by", accessor: "madeBy" },
+  {
+    Header: "Use",
+    id: "use",
+    accessor: (file) =>
+      file.testData ? "Test only, not for research" : "Research",
+  },
+  {
+    Header: "Changed to no since",
+    accessor: "playersWhoChangedToNo",
+    Cell: ({ value }) => players(value),
+  },
+];
+
+// Lets an admin download the data of the players who agreed, to give it to
+// researchers, and shows which earlier files need replacing (see issue #447).
+// The backend decides whether a file can be made, and says why if it cannot.
+export default function AdminResearchDataPage() {
+  const { gameId } = useParams();
+  const { data: gamePlus } = useBackend([`/api/game/plus?id=${gameId}`], {
+    // Stryker disable next-line StringLiteral : GET is the default, so "" is an equivalent mutant
+    method: "GET",
+    url: "/api/game/plus",
+    params: { id: gameId },
+  });
+  const { data: files } = useResearchDataFiles(gameId);
+  const makeFile = useMakeResearchDataFile(gameId);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm();
+
+  const game = gamePlus?.game;
+  const filesToReplace = files.filter((file) => file.playersWhoChangedToNo > 0);
+
+  const onSubmit = (data) =>
+    makeFile.mutate(data, {
+      onSuccess: ({ fileName }) => {
+        toast(`Downloaded ${fileName}`);
+        reset();
+      },
+    });
+
+  return (
+    <BasicLayout>
+      <h1>Research data{game && `: ${game.name}`}</h1>
+      <p>
+        The file has the data of the players who agreed to the research, without
+        their names. It does not show who said no, or who never answered.
+      </p>
+      <p>
+        You can make a file once the last date of the game
+        {game && ` (${formatPacificDate(game.lastDate)})`} has passed and grades
+        are final, so that no one's decision can affect their grade.
+      </p>
+
+      <h2>Make a file</h2>
+      <Form onSubmit={handleSubmit(onSubmit)} noValidate className="mb-4">
+        <Form.Group className="mb-3" controlId="research-data-madeFor">
+          <Form.Label>Who is this file for?</Form.Label>
+          <Form.Control
+            placeholder="Such as the name of the researcher, or of their team"
+            isInvalid={Boolean(errors.madeFor)}
+            {...register("madeFor", {
+              validate: (value) =>
+                value.trim() !== "" || "Say who this file is for.",
+              maxLength: {
+                value: 255,
+                message: "This can have at most 255 characters.",
+              },
+            })}
+          />
+          <Form.Control.Feedback type="invalid">
+            {errors.madeFor?.message}
+          </Form.Control.Feedback>
+        </Form.Group>
+        <Form.Group className="mb-3" controlId="research-data-gradesFinal">
+          <Form.Check
+            type="checkbox"
+            label="The players in this game have been given their final grades."
+            isInvalid={Boolean(errors.gradesFinal)}
+            feedback={errors.gradesFinal?.message}
+            feedbackType="invalid"
+            {...register("gradesFinal", {
+              required: "Confirm that grades are final.",
+            })}
+          />
+        </Form.Group>
+        {makeFile.isError && (
+          <Alert variant="danger">{makeFile.error.message}</Alert>
+        )}
+        <Button type="submit" disabled={makeFile.isLoading}>
+          {makeFile.isLoading ? "Making the file…" : "Make and download"}
+        </Button>
+      </Form>
+
+      <h2>Files made so far</h2>
+      {filesToReplace.length > 0 && (
+        <Alert variant="warning" data-testid="AdminResearchDataPage-replace">
+          <p>
+            Some players changed their decision to no after these files were
+            made. For each one, if you have not already done so, make a new file
+            for the same researchers, and ask them to delete the old one.
+          </p>
+          <ul className="mb-0">
+            {filesToReplace.map((file) => (
+              <li key={file.id}>
+                {file.madeFor}, made {formatDateTime(file.madeAt)}:{" "}
+                {players(file.playersWhoChangedToNo)}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+      {files.length > 0 ? (
+        <OurTable
+          data={files}
+          columns={COLUMNS}
+          testid="AdminResearchDataPage-files"
+        />
+      ) : (
+        <p>No files have been made for this game.</p>
+      )}
+    </BasicLayout>
+  );
+}

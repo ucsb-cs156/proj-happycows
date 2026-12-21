@@ -24,6 +24,7 @@ import AdminListGamePageV2 from "main/pages/AdminListGamePageV2";
 import InstructorAdminShowPage from "main/pages/InstructorAdminShowPage";
 import AdminChatPage from "main/pages/AdminChatPage";
 import AdminReportsPage from "main/pages/AdminReportsPage";
+import AdminResearchDataPage from "main/pages/AdminResearchDataPage";
 import {
   canManageCourses,
   hasRole,
@@ -53,6 +54,10 @@ function App() {
     <>
       <Route path="/admin/users" element={<AdminUsersPage />} />
       <Route path="/admin/bannedwords" element={<AdminBannedWordsPage />} />
+      <Route
+        path="/admin/researchdata/:gameId"
+        element={<AdminResearchDataPage />}
+      />
       <Route path="/developer" element={<DeveloperPage />} />
       <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
     </>

@@ -290,6 +290,17 @@ export default function AdminGameCard({ commonItem, currentUser }) {
                 Activity
               </Button>
             )}
+            {/* Not for instructors: it could tell them who agreed (#447) */}
+            {isAdmin && (
+              <Button
+                variant="info"
+                size="sm"
+                href={`/admin/researchdata/${game.id}`}
+                data-testid={`AdminGameCard-ResearchData-${game.id}`}
+              >
+                Research Data
+              </Button>
+            )}
           </div>
         </Card.Body>
       </Card>

@@ -203,6 +203,8 @@ Issue [#447](https://github.com/ucsb-cs156/proj-happycows/issues/447) was writte
 
 ### How the app does it
 
+* An admin makes the file on the game's Research Data page, which they open with a button on **Admin → List Games**. The same
+  page lists the earlier files, and shows which ones need replacing.
 * Only admins can make a file (`POST /api/admin/research-data/file`). The app refuses until the game's last date has passed, in
   Pacific time, and until the admin confirms that grades are final. The admin also says who the file is for.
 * The app records who made each file, who it is for, and when (`research_data_files`). It does not record the participant
