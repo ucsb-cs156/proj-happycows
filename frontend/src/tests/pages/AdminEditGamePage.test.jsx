@@ -174,7 +174,9 @@ describe("AdminEditGamePage tests", () => {
       );
 
       expect(await screen.findByLabelText(/Game Name/)).toBeInTheDocument();
-      await screen.findByRole("option", { name: "Current briefing" });
+      await screen.findByRole("option", {
+        name: "7: Current briefing (approved)",
+      });
 
       const nameField = screen.getByLabelText(/Game Name/);
       const startingBalanceField = screen.getByLabelText(/Starting Balance/);
