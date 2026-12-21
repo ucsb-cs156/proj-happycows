@@ -56,7 +56,7 @@ export default function BriefingOfGame({
         <Names summary={count(decided, " decided about it")} names={decided} />
         {active && (
           <Names
-            summary={`${count(notDecided, "n't decided about it yet")}`}
+            summary={count(notDecided, "n't decided about it yet")}
             names={notDecided}
           />
         )}

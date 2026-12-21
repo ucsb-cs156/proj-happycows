@@ -70,6 +70,28 @@ A player may decide at the moment when somebody detaches the briefing. Both lock
 waits for the other: either the briefing is detached and the player is told that it changed, or the decision is saved and the
 briefing stays.
 
+# Who can see what
+
+Each game has a page with its briefings ([#506](https://github.com/ucsb-cs156/proj-happycows/issues/506)). To open it, go to
+**List Games** and click **Consent Briefings** for the game. Briefings can also be detached there, and the game can stop
+asking or ask again.
+
+| | The player | The instructor of the game | Admins |
+|---|---|---|---|
+| The text of the game's briefings, and which one is active | the ones they were asked about | yes | yes |
+| Who has decided about a briefing, and who in the game hasn't yet | no | yes | yes |
+| What a player decided | only their own | **never** | only in the [research data](research-data.md), without names |
+
+The page must not show anything that depends on what players decided, to anybody, because some of it would give a decision
+away:
+
+* It has no yes or no, and no count of either.
+* It has each player once, without a date. A date, or the number of decisions, would show that somebody changed their mind.
+* It has the player's name in the app, not the name that they typed as their signature.
+
+The queries for this page (in `ConsentDecisionRepository`) select only names, so the decisions stay in the database. A test
+checks that the answer of the server is the same after a player changes their decision.
+
 # From a draft to an approved briefing
 
 A briefing is in **beta test mode** until an admin approves it
