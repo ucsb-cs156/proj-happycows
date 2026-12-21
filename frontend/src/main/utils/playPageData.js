@@ -55,9 +55,12 @@ export function useHerds({ gameId, userId, enabled }) {
 }
 
 // The parts of the page that are the same for every farmer in the game.
+// Where the game that the play page shows is kept
+export const gamePlusKey = (gameId) => [`/api/game/plus?id=${gameId}`];
+
 export function useGameForPlayPage({ gameId }) {
   // Stryker disable all
-  const { data: gamePlus } = useBackend([`/api/game/plus?id=${gameId}`], {
+  const { data: gamePlus } = useBackend(gamePlusKey(gameId), {
     method: "GET",
     url: "/api/game/plus",
     params: {

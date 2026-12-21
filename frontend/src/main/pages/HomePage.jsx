@@ -74,6 +74,15 @@ export default function HomePage({ hour = null }) {
     navigate("/play/" + id);
   };
 
+  // A game with a consent briefing asks first (#444)
+  const joinButtonClick = (id) => {
+    if (game.find((g) => g.id === id).consentBriefingId != null) {
+      navigate(`/game/${id}/consent-briefing`);
+    } else {
+      mutation.mutate(id);
+    }
+  };
+
   //create a list of game that the user hasn't joined for use in the "Join A New Game" list.
   const gameNotJoinedList = filterGameNotJoinedAndNotHidden(
     game,
@@ -102,7 +111,7 @@ export default function HomePage({ hour = null }) {
                 commonList={gameNotJoinedList}
                 title="Join A New Game"
                 buttonText={"Join"}
-                buttonLink={mutation.mutate}
+                buttonLink={joinButtonClick}
               />
             </Col>
 

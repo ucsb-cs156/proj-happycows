@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Container } from "react-bootstrap";
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 
@@ -8,6 +8,10 @@ import BuyCowsModal from "main/components/Game/BuyCowsModal";
 import PlayPageLayout from "main/components/Game/PlayPageLayout";
 import SellHerdsModal from "main/components/Game/SellHerdsModal";
 import { useBackendMutation } from "main/utils/useBackend";
+import {
+  findDecision,
+  useMyConsentDecisions,
+} from "main/utils/consentDecisions";
 import { hasRole, useCurrentUser } from "main/utils/currentUser";
 import {
   useFarmer,
@@ -83,6 +87,18 @@ export default function PlayPage() {
 
   const herds = useHerds({ gameId, enabled: Boolean(allowed && farmer) });
 
+  // A player in a game with a consent briefing that they have not answered,
+  // such as one attached or replaced after they joined, is asked first (#444).
+  const briefingId = gamePlus?.game.consentBriefingId;
+  const { data: decisions } = useMyConsentDecisions({
+    enabled: allowed && briefingId != null,
+  });
+  const mustDecide =
+    allowed &&
+    briefingId != null &&
+    decisions !== undefined &&
+    !findDecision(decisions, gameId, briefingId);
+
   const refreshHerds = () => queryClient.invalidateQueries(herds.queryKey);
 
   // Stryker disable all
@@ -138,6 +154,10 @@ export default function PlayPage() {
   const onSell = (herdCounts) => {
     mutationsell.mutate(herdCounts);
   };
+
+  if (mustDecide) {
+    return <Navigate to={`/game/${gameId}/consent-briefing`} replace />;
+  }
 
   return (
     <PlayPageLayout

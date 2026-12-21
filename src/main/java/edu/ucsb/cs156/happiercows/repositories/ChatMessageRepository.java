@@ -22,6 +22,9 @@ public interface ChatMessageRepository extends CrudRepository<ChatMessage, Long>
     @Query(value = "SELECT cm FROM chat_message cm WHERE cm.gameId = :gameId AND cm.hidden = true")
     Page<ChatMessage> findByGameIdAndHidden(Long gameId, Pageable pageable);
 
+    /** How many messages a player wrote in a game, for research data (#447) */
+    long countByGameIdAndUserId(long gameId, long userId);
+
     @Query("SELECT cm FROM chat_message cm WHERE cm.id = :id")
     Optional<ChatMessage> findById(long id);
 }
