@@ -43,14 +43,18 @@ describe("BriefingApproval", () => {
 
   // Stands for the page, which loads the briefing
   const load = vi.fn();
+  const loadOther = vi.fn();
   const Page = ({ briefing, isAdmin }) => {
     useQuery(["/api/consent-briefings/7"], load);
+    useQuery(["/api/consent-briefings/8"], loadOther);
     return <BriefingApproval briefing={briefing} isAdmin={isAdmin} />;
   };
 
   const show = (briefing, isAdmin = true) => {
-    load.mockReset();
-    load.mockResolvedValue({});
+    for (const query of [load, loadOther]) {
+      query.mockReset();
+      query.mockResolvedValue({});
+    }
     return render(
       <QueryClientProvider client={new QueryClient()}>
         <Page briefing={briefing} isAdmin={isAdmin} />
@@ -89,8 +93,9 @@ describe("BriefingApproval", () => {
     expect(JSON.parse(axiosMock.history.post[0].data)).toEqual({
       protocolReference: "HSC-42",
     });
-    // the page loads the briefing again
+    // the page loads the briefing again, and nothing else
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(loadOther).toHaveBeenCalledTimes(1);
   });
 
   test("the reference is required, and has to fit", async () => {
@@ -105,6 +110,8 @@ describe("BriefingApproval", () => {
       ),
     ).toBeInTheDocument();
     expect(reference()).toHaveClass("is-invalid");
+    enter("HSC-42");
+    await waitFor(() => expect(reference()).not.toHaveClass("is-invalid"));
     enter("   ");
     expect(
       await screen.findByText(
@@ -158,6 +165,7 @@ describe("BriefingApproval", () => {
   test("an admin corrects the reference, also in a game", async () => {
     show({ ...approved, locked: true });
     expect(panel()).toHaveClass("alert-success");
+    expect(panel().querySelectorAll("p")).toHaveLength(1);
     expect(panel()).toHaveTextContent(
       /^Approved \(HSC-42\)\. Players see the reference above the title\. If anybody changes the text, the briefing needs a new approval\.Correct the reference$/,
     );
