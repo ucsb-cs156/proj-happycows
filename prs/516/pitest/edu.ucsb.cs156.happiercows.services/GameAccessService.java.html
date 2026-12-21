@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+    <link rel="stylesheet" type="text/css" href="../style.css">
+</head>
+<body>
+
+
+<h1>GameAccessService.java</h1>
+
+<table class="src">
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_1'/>
+1
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_1'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>package edu.ucsb.cs156.happiercows.services;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_2'/>
+2
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_2'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_3'/>
+3
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_3'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import edu.ucsb.cs156.happiercows.entities.Game;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_4'/>
+4
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_4'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_5'/>
+5
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_5'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_6'/>
+6
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_6'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import edu.ucsb.cs156.happiercows.models.CurrentUser;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_7'/>
+7
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_7'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import edu.ucsb.cs156.happiercows.repositories.GameRepository;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_8'/>
+8
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_8'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import org.springframework.beans.factory.annotation.Autowired;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_9'/>
+9
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_9'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import org.springframework.stereotype.Service;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_10'/>
+10
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_10'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_11'/>
+11
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_11'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.List;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_12'/>
+12
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_12'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.Objects;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_13'/>
+13
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_13'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.function.Predicate;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_14'/>
+14
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_14'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.stream.Collectors;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_15'/>
+15
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_15'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.stream.StreamSupport;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_16'/>
+16
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_16'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_17'/>
+17
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_17'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>/** Management access is independent of permission to join or play a game. */</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_18'/>
+18
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_18'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>@Service</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_19'/>
+19
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_19'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>public class GameAccessService {</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_20'/>
+20
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_20'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    @Autowired</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_21'/>
+21
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_21'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private GameRepository gameRepository;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_22'/>
+22
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_22'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_23'/>
+23
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_23'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    /** Admins manage every game; instructors manage only games with their owner id. */</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_24'/>
+24
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_24'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public boolean canManageGame(CurrentUser currentUser, Game game) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_25'/>
+25
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_25'>1</a>
+<span>
+1. canManageGame : negated conditional &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        if (hasRole(currentUser, &#34;ROLE_ADMIN&#34;)) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_26'/>
+26
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_26'>1</a>
+<span>
+1. canManageGame : replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::canManageGame &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>            return true;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_27'/>
+27
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_27'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>        }</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_28'/>
+28
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_28'>3</a>
+<span>
+1. canManageGame : negated conditional &rarr; KILLED<br/>
+2. canManageGame : replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::canManageGame &rarr; KILLED<br/>
+3. canManageGame : negated conditional &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return hasRole(currentUser, &#34;ROLE_INSTRUCTOR&#34;) &#38;&#38; isOwner(currentUser, game);</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_29'/>
+29
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_29'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_30'/>
+30
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_30'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_31'/>
+31
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_31'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private static boolean isOwner(CurrentUser currentUser, Game game) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_32'/>
+32
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_32'>2</a>
+<span>
+1. isOwner : replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::isOwner &rarr; KILLED<br/>
+2. isOwner : replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::isOwner &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return Objects.equals(game.getOwnerId(), currentUser.getUser().getId());</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_33'/>
+33
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_33'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_34'/>
+34
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_34'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_35'/>
+35
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_35'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public Game findGameToManage(CurrentUser currentUser, Long gameId) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_36'/>
+36
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_36'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        Game game = gameRepository.findById(gameId)</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_37'/>
+37
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_37'>1</a>
+<span>
+1. lambda$findGameToManage$0 : replaced return value with null for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$findGameToManage$0 &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>                .orElseThrow(() -&#62; new EntityNotFoundException(Game.class, gameId));</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_38'/>
+38
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_38'>1</a>
+<span>
+1. findGameToManage : negated conditional &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        if (!canManageGame(currentUser, game)) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_39'/>
+39
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_39'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>            throw new GameManagementDeniedException(gameId);</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_40'/>
+40
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_40'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>        }</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_41'/>
+41
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_41'>1</a>
+<span>
+1. findGameToManage : replaced return value with null for edu/ucsb/cs156/happiercows/services/GameAccessService::findGameToManage &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return game;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_42'/>
+42
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_42'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_43'/>
+43
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_43'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_44'/>
+44
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_44'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    /**</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_45'/>
+45
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_45'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>     * Admins pass without a lookup, preserving legacy operations such as upserting</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_46'/>
+46
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_46'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>     * a game and removing farmers whose game no longer exists.</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_47'/>
+47
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_47'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>     */</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_48'/>
+48
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_48'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public void checkCanManageGame(CurrentUser currentUser, Long gameId) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_49'/>
+49
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_49'>1</a>
+<span>
+1. checkCanManageGame : negated conditional &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        if (hasRole(currentUser, &#34;ROLE_ADMIN&#34;)) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_50'/>
+50
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_50'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>            return;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_51'/>
+51
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_51'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>        }</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_52'/>
+52
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_52'>1</a>
+<span>
+1. checkCanManageGame : negated conditional &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        if (gameId == null) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_53'/>
+53
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_53'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>            throw new GameManagementDeniedException(null);</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_54'/>
+54
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_54'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>        }</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_55'/>
+55
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_55'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        findGameToManage(currentUser, gameId);</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_56'/>
+56
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_56'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_57'/>
+57
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_57'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_58'/>
+58
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_58'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public List&#60;Game&#62; getGamesUserCanManage(CurrentUser currentUser) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_59'/>
+59
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_59'>3</a>
+<span>
+1. getGamesUserCanManage : replaced return value with Collections.emptyList for edu/ucsb/cs156/happiercows/services/GameAccessService::getGamesUserCanManage &rarr; KILLED<br/>
+2. lambda$getGamesUserCanManage$0 : replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserCanManage$0 &rarr; KILLED<br/>
+3. lambda$getGamesUserCanManage$0 : replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserCanManage$0 &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return getGames(game -&#62; canManageGame(currentUser, game));</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_60'/>
+60
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_60'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_61'/>
+61
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_61'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_62'/>
+62
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_62'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    /**</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_63'/>
+63
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_63'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>     * The games with this user&#39;s owner id. Unlike {@link #getGamesUserCanManage},</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_64'/>
+64
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_64'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>     * for an admin this is not every game (#496).</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_65'/>
+65
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_65'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>     */</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_66'/>
+66
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_66'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public List&#60;Game&#62; getGamesUserOwns(CurrentUser currentUser) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_67'/>
+67
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_67'>3</a>
+<span>
+1. lambda$getGamesUserOwns$0 : replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserOwns$0 &rarr; KILLED<br/>
+2. lambda$getGamesUserOwns$0 : replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserOwns$0 &rarr; KILLED<br/>
+3. getGamesUserOwns : replaced return value with Collections.emptyList for edu/ucsb/cs156/happiercows/services/GameAccessService::getGamesUserOwns &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return getGames(game -&#62; isOwner(currentUser, game));</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_68'/>
+68
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_68'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_69'/>
+69
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_69'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_70'/>
+70
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_70'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private List&#60;Game&#62; getGames(Predicate&#60;Game&#62; condition) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_71'/>
+71
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_71'>1</a>
+<span>
+1. getGames : replaced return value with Collections.emptyList for edu/ucsb/cs156/happiercows/services/GameAccessService::getGames &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return StreamSupport.stream(gameRepository.findAll().spliterator(), false)</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_72'/>
+72
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_72'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                .filter(condition)</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_73'/>
+73
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_73'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                .collect(Collectors.toList());</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_74'/>
+74
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_74'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_75'/>
+75
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_75'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_76'/>
+76
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_76'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private static boolean hasRole(CurrentUser currentUser, String role) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_77'/>
+77
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_77'>2</a>
+<span>
+1. hasRole : replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::hasRole &rarr; KILLED<br/>
+2. hasRole : replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::hasRole &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return currentUser.getRoles().stream()</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_78'/>
+78
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_78'>2</a>
+<span>
+1. lambda$hasRole$0 : replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$hasRole$0 &rarr; KILLED<br/>
+2. lambda$hasRole$0 : replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$hasRole$0 &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>                .anyMatch(authority -&#62; role.equals(authority.getAuthority()));</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_79'/>
+79
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_79'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@632c0206_80'/>
+80
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_80'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>}</span></pre></td></tr>
+
+
+
+<tr><td></td><td></td><td><h2>Mutations</h2></td></tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_25'>25</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_25'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>canManageGame<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:management_requires_admin_or_current_instructor_ownership()]</span></span> negated conditional &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_26'>26</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_26'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>canManageGame<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:management_requires_admin_or_current_instructor_ownership()]</span></span> replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::canManageGame &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_28'>28</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_28'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>canManageGame<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:management_requires_admin_or_current_instructor_ownership()]</span></span> negated conditional &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>canManageGame<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:management_requires_admin_or_current_instructor_ownership()]</span></span> replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::canManageGame &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>3.<span><b>3</b><br/><b>Location : </b>canManageGame<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:management_requires_admin_or_current_instructor_ownership()]</span></span> negated conditional &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_32'>32</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_32'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>isOwner<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:owned_games_are_the_same_for_an_admin_as_for_an_instructor()]</span></span> replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::isOwner &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>isOwner<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:owned_games_are_the_same_for_an_admin_as_for_an_instructor()]</span></span> replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::isOwner &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_37'>37</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_37'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>lambda$findGameToManage$0<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:non_admin_check_enforces_ownership_and_existence()]</span></span> replaced return value with null for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$findGameToManage$0 &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_38'>38</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_38'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>findGameToManage<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:non_admin_check_enforces_ownership_and_existence()]</span></span> negated conditional &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_41'>41</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_41'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>findGameToManage<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:findGameToManage_returns_authorized_game_and_reports_denial_or_missing()]</span></span> replaced return value with null for edu/ucsb/cs156/happiercows/services/GameAccessService::findGameToManage &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_49'>49</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_49'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>checkCanManageGame<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:admin_check_needs_no_repository_lookup_even_for_null_or_missing_game()]</span></span> negated conditional &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_52'>52</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_52'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>checkCanManageGame<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:non_admin_check_rejects_null_without_lookup()]</span></span> negated conditional &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_59'>59</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_59'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getGamesUserCanManage<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:managed_games_include_all_for_admin_and_only_owned_games_for_instructor()]</span></span> replaced return value with Collections.emptyList for edu/ucsb/cs156/happiercows/services/GameAccessService::getGamesUserCanManage &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>lambda$getGamesUserCanManage$0<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:managed_games_include_all_for_admin_and_only_owned_games_for_instructor()]</span></span> replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserCanManage$0 &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>3.<span><b>3</b><br/><b>Location : </b>lambda$getGamesUserCanManage$0<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:managed_games_include_all_for_admin_and_only_owned_games_for_instructor()]</span></span> replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserCanManage$0 &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_67'>67</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_67'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>lambda$getGamesUserOwns$0<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:owned_games_are_the_same_for_an_admin_as_for_an_instructor()]</span></span> replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserOwns$0 &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>lambda$getGamesUserOwns$0<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:owned_games_are_the_same_for_an_admin_as_for_an_instructor()]</span></span> replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$getGamesUserOwns$0 &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>3.<span><b>3</b><br/><b>Location : </b>getGamesUserOwns<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:owned_games_are_the_same_for_an_admin_as_for_an_instructor()]</span></span> replaced return value with Collections.emptyList for edu/ucsb/cs156/happiercows/services/GameAccessService::getGamesUserOwns &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_71'>71</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_71'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getGames<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:owned_games_are_the_same_for_an_admin_as_for_an_instructor()]</span></span> replaced return value with Collections.emptyList for edu/ucsb/cs156/happiercows/services/GameAccessService::getGames &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_77'>77</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_77'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>hasRole<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:admin_check_needs_no_repository_lookup_even_for_null_or_missing_game()]</span></span> replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::hasRole &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>hasRole<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:non_admin_check_rejects_null_without_lookup()]</span></span> replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::hasRole &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@632c0206_78'>78</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@632c0206_78'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>lambda$hasRole$0<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:admin_check_needs_no_repository_lookup_even_for_null_or_missing_game()]</span></span> replaced boolean return with false for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$hasRole$0 &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>lambda$hasRole$0<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:non_admin_check_rejects_null_without_lookup()]</span></span> replaced boolean return with true for edu/ucsb/cs156/happiercows/services/GameAccessService::lambda$hasRole$0 &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+</table>
+
+
+<h2>Active mutators</h2>
+<ul>
+<li class='mutator'>CONDITIONALS_BOUNDARY</li>
+<li class='mutator'>EMPTY_RETURNS</li>
+<li class='mutator'>FALSE_RETURNS</li>
+<li class='mutator'>INCREMENTS</li>
+<li class='mutator'>INVERT_NEGS</li>
+<li class='mutator'>MATH</li>
+<li class='mutator'>NEGATE_CONDITIONALS</li>
+<li class='mutator'>NULL_RETURNS</li>
+<li class='mutator'>PRIMITIVE_RETURNS</li>
+<li class='mutator'>TRUE_RETURNS</li>
+<li class='mutator'>VOID_METHOD_CALLS</li>
+
+</ul>
+
+<h2>Tests examined</h2>
+<ul>
+<li>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:management_requires_admin_or_current_instructor_ownership()] (0 ms)</li><li>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:managed_games_include_all_for_admin_and_only_owned_games_for_instructor()] (0 ms)</li><li>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:findGameToManage_returns_authorized_game_and_reports_denial_or_missing()] (1 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:managed_games_include_every_game_for_admin()] (2 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:deletingGameReleasesTheConsentBriefingsThatNobodyDecidedAbout()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:deleteGame_test_admin_exists()] (7 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateDashboardSettings_admin_ok()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.integration.OwnOnlyIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.OwnOnlyIT]/[test-template:own_only_makes_a_difference_only_for_admins(java.lang.String)]/[test-template-invocation:#1] (1264 ms)</li><li>edu.ucsb.cs156.happiercows.integration.OwnOnlyIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.OwnOnlyIT]/[test-template:own_only_makes_a_difference_only_for_admins(java.lang.String)]/[test-template-invocation:#3] (1290 ms)</li><li>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:non_admin_check_enforces_ownership_and_existence()] (1 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#2] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#6] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#7] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#8] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#3] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#4] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_can_manage_own_game(java.lang.String)]/[test-template-invocation:#3] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_can_manage_own_game(java.lang.String)]/[test-template-invocation:#4] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:instructorCannotUpdateAnotherOwnersGame()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_can_manage_own_game(java.lang.String)]/[test-template-invocation:#5] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#1] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_manage_others_or_unowned_games(java.lang.String, java.lang.Long)]/[test-template-invocation:#5] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_cannot_assign_game_to_unmanageable_course(java.lang.String)]/[test-template-invocation:#2] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:instructorAttachesConsentBriefingToTheirGameAsANonAdmin()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:instructorCanUpdateOwnedGame()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:instructorCannotMoveTheirGameIntoCourseTheyCannotManage()] (11 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:instructorCanEditTheirGameThatIsInSomeoneElsesCourse()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_can_assign_owned_course(java.lang.String)]/[test-template-invocation:#2] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:instructorMovingTheirGameToAnotherCourseChecksTheNewCourse()] (6 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_can_manage_own_game(java.lang.String)]/[test-template-invocation:#2] (6 ms)</li><li>edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT]/[method:an_instructor_cannot_run_a_job_on_another_game_or_every_game()] (1266 ms)</li><li>edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT]/[method:only_the_owner_of_a_game_can_use_its_reports()] (1363 ms)</li><li>edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT]/[method:only_the_new_owner_of_a_game_can_see_its_jobs()] (1441 ms)</li><li>edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT]/[method:an_instructor_sees_the_job_that_they_ran_and_another_instructor_does_not()] (1448 ms)</li><li>edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.InstructorJobsAndReportsIT]/[method:an_instructor_cannot_use_the_job_list_for_admins()] (1505 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT]/[method:a_yes_must_be_for_the_briefing_now_but_a_no_is_always_possible_and_decisions_stay()] (1526 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT]/[method:nobody_else_sees_a_decision()] (1566 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT]/[method:a_briefing_follows_the_rules_from_its_first_game_to_its_last()] (1634 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT]/[method:a_briefing_cannot_be_detached_while_a_player_is_deciding()] (1973 ms)</li><li>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:owned_games_are_the_same_for_an_admin_as_for_an_instructor()] (0 ms)</li><li>edu.ucsb.cs156.happiercows.services.JobAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.JobAccessServiceTests]/[method:the_jobs_come_in_pages()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.services.JobAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.JobAccessServiceTests]/[method:a_user_cannot_open_a_job_on_another_owners_game_even_if_they_started_it()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.services.JobAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.JobAccessServiceTests]/[method:a_user_can_open_every_job_on_their_game()] (6 ms)</li><li>edu.ucsb.cs156.happiercows.services.JobAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.JobAccessServiceTests]/[method:a_user_sees_every_job_on_a_game_that_they_own_whoever_started_it()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:admin_can_ask_for_only_the_games_that_they_own()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.services.JobAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.JobAccessServiceTests]/[method:an_instructor_without_games_sees_no_jobs()] (8 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:managed_games_are_owned_and_newest_first()] (10 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:instructor_cannot_bypass_histogram_access_for_another_game()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:owner_can_see_histogram_without_joining_or_player_visibility()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:admin_check_needs_no_repository_lookup_even_for_null_or_missing_game()] (0 ms)</li><li>edu.ucsb.cs156.happiercows.services.GameAccessServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.GameAccessServiceTests]/[method:non_admin_check_rejects_null_without_lookup()] (1 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:deleteUserFromGame_when_not_joined()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_missing_game_is_not_created_or_modified(java.lang.String)]/[test-template-invocation:#3] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_missing_game_is_not_created_or_modified(java.lang.String)]/[test-template-invocation:#1] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:deleteUserFromGameTest()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:creatingGameThroughUpdateEndpointChecksItsCourse()] (6 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:editing_a_game_does_not_change_its_owner_whatever_the_request_says()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_lastDateNotAfterStartingDate_badRequest()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_lastDateMissing_badRequest()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_startingDateMissing_badRequest()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:adminCanCreateGameWithConsentBriefingThroughUpdateEndpoint()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:UpdateGameTest_withBoundaryParameters()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGamePassesOnTheChosenConsentBriefingOrNone()] (6 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_setsCourseId()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_withNoCowHealthUpdateStrategy()] (6 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_rejectsNegativeTransactionFees()] (12 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:UpdateGameTest_withIllegalParameters()] (10 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_withIllegalDegradationRate()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_hiddenCanBeToggled()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest()] (7 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateGameTest_withDegradationRate_Zero()] (19 ms)</li><li>edu.ucsb.cs156.happiercows.integration.OwnNumbersOnlyIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.OwnNumbersOnlyIT]/[method:an_admin_gets_everyones_numbers()] (1235 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ReportsDeleteIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ReportsDeleteIT]/[method:admin_can_delete_a_report_and_its_lines_are_removed()] (1267 ms)</li><li>edu.ucsb.cs156.happiercows.integration.OwnNumbersOnlyIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.OwnNumbersOnlyIT]/[method:the_histogram_is_for_players_in_the_game_while_it_is_shown()] (1354 ms)</li><li>edu.ucsb.cs156.happiercows.integration.OwnNumbersOnlyIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.OwnNumbersOnlyIT]/[method:a_player_never_gets_the_numbers_of_another_player()] (1364 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_missing_game_is_not_created_or_modified(java.lang.String)]/[test-template-invocation:#2] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[test-template:instructor_missing_game_is_not_created_or_modified(java.lang.String)]/[test-template-invocation:#4] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:deleteGame_test_admin_nonexists()] (7 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:updateDashboardSettings_not_found()] (9 ms)</li>
+</ul>
+
+<br/>
+
+Report generated by <a href='https://pitest.org'>PIT</a> 1.22.1
+
+</body>
+</html>
