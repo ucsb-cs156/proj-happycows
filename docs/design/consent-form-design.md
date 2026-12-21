@@ -126,7 +126,7 @@ If this is "beta tested" without such an approval in place, it should be made cl
   In the sample: **Your participation is voluntary**. While participation in the game may be required as a course activity,
   the instructor and the course staff never see the player's decision, so it *cannot and will not* affect their grade.
   A player can change their decision at any time on their profile page, which they reach by clicking their email address
-  in the upper right corner.
+  in the upper right corner (on a phone or a small screen, it is in the menu, ☰).
 
 * 46.116(b)(9): One of the following statements about any research that involves the collection of identifiable private information or identifiable biospecimens:
 

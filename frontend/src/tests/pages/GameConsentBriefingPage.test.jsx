@@ -108,7 +108,7 @@ describe("GameConsentBriefingPage", () => {
     expect(fullName()).toHaveValue("");
     expect(
       screen.getByText(
-        "Either way, you join the game, and nothing in it is different. You can change your decision at any time on your profile page: click your email address in the upper right corner.",
+        "Either way, you join the game, and nothing in it is different. You can change your decision at any time on your profile page: click your email address in the upper right corner (on a phone or a small screen, it is in the menu, ☰).",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
@@ -343,7 +343,7 @@ describe("GameConsentBriefingPage", () => {
       "GameConsentBriefingPage-decision",
     );
     expect(decision).toHaveTextContent(
-      `You answered no on ${new Date("2026-12-05T18:00:00Z").toLocaleDateString()}. You can change your decision at any time on your profile page: click your email address in the upper right corner.`,
+      `You answered no on ${new Date("2026-12-05T18:00:00Z").toLocaleDateString()}. You can change your decision at any time on your profile page: click your email address in the upper right corner (on a phone or a small screen, it is in the menu, ☰).`,
     );
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
 
