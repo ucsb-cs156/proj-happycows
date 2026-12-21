@@ -1,6 +1,12 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -18,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -29,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -257,5 +266,139 @@ public class UsersControllerTests extends ControllerTestCase {
 
     mockMvc.perform(post("/api/admin/users/chatCooldown").param("userId", "1").param("seconds", "60").with(csrf()))
         .andExpect(status().isNotFound());
+  }
+
+  // Paging, sorting and searching (see issue #490)
+
+  private static final String PAGED = "/api/admin/users?page=0&pageSize=20&sortField=email&sortDirection=ASC";
+  private static final String SEARCH = "/api/admin/users/q?searchString=gau&page=0&pageSize=20&sortField=email&sortDirection=ASC";
+
+  private static Pageable sortedBy(int page, int pageSize, Sort.Direction direction, String field) {
+    return PageRequest.of(page, pageSize, Sort.by(direction, field).and(Sort.by("id")));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { PAGED, SEARCH })
+  public void paging_and_search__logged_out(String url) throws Exception {
+    mockMvc.perform(get(url)).andExpect(status().is(403));
+    verifyNoInteractions(userRepository);
+  }
+
+  @WithMockUser(roles = { "USER", "INSTRUCTOR" })
+  @ParameterizedTest
+  @ValueSource(strings = { PAGED, SEARCH })
+  public void paging_and_search__instructor_and_player_are_refused(String url) throws Exception {
+    mockMvc.perform(get(url)).andExpect(status().is(403));
+    verifyNoInteractions(userRepository);
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void admin_gets_one_page_of_users_sorted_then_by_id() throws Exception {
+    Pageable pageable = sortedBy(1, 2, Sort.Direction.DESC, "email");
+    User u3 = User.builder().id(3L).email("c@ucsb.edu").build();
+    User u4 = User.builder().id(4L).email("b@ucsb.edu").build();
+    when(userRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(u3, u4), pageable, 5));
+
+    mockMvc.perform(get("/api/admin/users?page=1&pageSize=2&sortField=email&sortDirection=DESC"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].id").value(3))
+        .andExpect(jsonPath("$.content[0].email").value("c@ucsb.edu"))
+        .andExpect(jsonPath("$.content[1].id").value(4))
+        .andExpect(jsonPath("$.totalElements").value(5))
+        .andExpect(jsonPath("$.totalPages").value(3));
+
+    verify(userRepository, never()).findAll();
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void admin_searches_email_and_all_three_names_for_the_same_text() throws Exception {
+    Pageable pageable = sortedBy(0, 1, Sort.Direction.ASC, "familyName");
+    User u = User.builder().id(7L).email("cgaucho@ucsb.edu").build();
+    when(userRepository
+        .findByEmailContainingIgnoreCaseOrGivenNameContainingIgnoreCaseOrFamilyNameContainingIgnoreCaseOrFullNameContainingIgnoreCase(
+            "GauCHO", "GauCHO", "GauCHO", "GauCHO", pageable))
+        .thenReturn(new PageImpl<>(List.of(u), pageable, 1));
+
+    mockMvc.perform(get("/api/admin/users/q?searchString=GauCHO&page=0&pageSize=1&sortField=familyName&sortDirection=ASC"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].email").value("cgaucho@ucsb.edu"))
+        .andExpect(jsonPath("$.totalPages").value(1));
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @ParameterizedTest
+  @ValueSource(strings = { "id", "email", "givenName", "familyName", "lastOnline", "admin", "instructor", "suspended" })
+  public void admin_can_sort_by_each_column_of_the_users_table(String field) throws Exception {
+    Pageable pageable = sortedBy(0, 10, Sort.Direction.ASC, field);
+    when(userRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+    mockMvc.perform(get("/api/admin/users?page=0&pageSize=10&sortField=" + field + "&sortDirection=ASC"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(0));
+
+    verify(userRepository).findAll(pageable);
+  }
+
+  private void expectRefusal(String query, String message) throws Exception {
+    for (String url : List.of("/api/admin/users?", "/api/admin/users/q?searchString=gau&")) {
+      MvcResult response = mockMvc.perform(get(url + query))
+          .andExpect(status().isBadRequest()).andReturn();
+      Map<String, Object> json = responseToJson(response);
+      assertEquals("InvalidPageRequestException", json.get("type"), url);
+      assertEquals(message, json.get("message"), url);
+    }
+    verifyNoInteractions(userRepository);
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void an_unknown_sort_field_is_refused_with_the_valid_ones() throws Exception {
+    expectRefusal("page=0&pageSize=20&sortField=googleSub&sortDirection=ASC",
+        "googleSub is not a valid sort field. Valid values are "
+            + "[id, email, givenName, familyName, lastOnline, admin, instructor, suspended]");
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void an_unknown_sort_direction_is_refused_with_the_valid_ones() throws Exception {
+    expectRefusal("page=0&pageSize=20&sortField=email&sortDirection=asc",
+        "asc is not a valid sort direction. Valid values are [ASC, DESC]");
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void a_page_before_the_first_is_refused() throws Exception {
+    expectRefusal("page=-1&pageSize=20&sortField=email&sortDirection=ASC", "page must be 0 or more, not -1");
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void a_page_with_no_room_for_users_is_refused() throws Exception {
+    expectRefusal("page=0&pageSize=0&sortField=email&sortDirection=ASC", "pageSize must be 1 or more, not 0");
+  }
+
+  // The paging parameters are checked in this order, so the first problem is the one reported.
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void the_first_problem_is_the_one_reported() throws Exception {
+    expectRefusal("page=-1&pageSize=0&sortField=x&sortDirection=x", "page must be 0 or more, not -1");
+    expectRefusal("page=0&pageSize=0&sortField=x&sortDirection=x", "pageSize must be 1 or more, not 0");
+    expectRefusal("page=0&pageSize=1&sortField=x&sortDirection=x",
+        "x is not a valid sort field. Valid values are "
+            + "[id, email, givenName, familyName, lastOnline, admin, instructor, suspended]");
+  }
+
+  @WithMockUser(roles = { "ADMIN" })
+  @Test
+  public void without_all_four_paging_parameters_the_whole_list_is_returned_as_before() throws Exception {
+    when(userRepository.findAll()).thenReturn(List.of(User.builder().id(1L).build()));
+
+    mockMvc.perform(get("/api/admin/users?page=0&pageSize=20"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].id").value(1));
+
+    verify(userRepository, never()).findAll(any(Pageable.class));
   }
 }

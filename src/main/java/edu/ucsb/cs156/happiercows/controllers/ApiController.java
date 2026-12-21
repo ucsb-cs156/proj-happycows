@@ -8,6 +8,7 @@ import edu.ucsb.cs156.happiercows.errors.InvalidNumberOfCowsException;
 import edu.ucsb.cs156.happiercows.errors.NoCowsException;
 import edu.ucsb.cs156.happiercows.errors.NotEnoughMoneyException;
 import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
+import edu.ucsb.cs156.happiercows.errors.InvalidPageRequestException;
 import edu.ucsb.cs156.happiercows.errors.ResearchDataRefusedException;
 import edu.ucsb.cs156.happiercows.errors.CourseAccessDeniedException;
 import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
@@ -47,7 +48,7 @@ public abstract class ApiController {
     );
   }
 
-  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class, GameCourseOwnerMismatchException.class, GameOwnerChangeDeniedException.class, ConsentDecisionRefusedException.class, ConsentDecisionRequiredException.class, ResearchDataRefusedException.class})
+  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class, GameCourseOwnerMismatchException.class, GameOwnerChangeDeniedException.class, ConsentDecisionRefusedException.class, ConsentDecisionRequiredException.class, InvalidPageRequestException.class, ResearchDataRefusedException.class})
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public Object handleBadRequest(Throwable e) {
     return Map.of(

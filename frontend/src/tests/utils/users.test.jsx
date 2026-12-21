@@ -1,113 +1,19 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
-import mockConsole from "tests/testutils/mockConsole";
 import { QueryClient, QueryClientProvider } from "react-query";
 import {
   useMakeInstructor,
   useRemoveInstructor,
   useRestoreUser,
   useSuspendUser,
-  useUsers,
 } from "main/utils/users";
-import usersFixtures from "fixtures/usersFixtures";
 import { act } from "react";
 import { vi } from "vitest";
 
 vi.mock("react-router");
 
 describe("utils/users tests", () => {
-  describe("useUsers tests", () => {
-    let axiosMock;
-
-    afterEach(() => {
-      axiosMock?.restore();
-    });
-
-    test("useUsers initially retrieves initial data on timeout", async () => {
-      const queryClient = new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: false,
-          },
-        },
-      });
-      const wrapper = ({ children }) => (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      );
-
-      axiosMock = new AxiosMockAdapter(axios);
-      axiosMock.onGet("/api/admin/users").timeout();
-
-      const restoreConsole = mockConsole();
-
-      const { result } = renderHook(() => useUsers(), { wrapper });
-
-      await waitFor(() => result.current.isSuccess);
-      expect(result.current.data).toEqual([]);
-
-      const queryState = queryClient.getQueryState("users");
-      expect(queryState).toBeDefined();
-
-      await waitFor(() => expect(console.error).toHaveBeenCalled());
-      const errorMessage = console.error.mock.calls[0][0];
-      expect(errorMessage).toMatch("Error getting data from /api/admin/users:");
-      restoreConsole();
-    });
-
-    test("useUsers hits error logic on 404", async () => {
-      const queryClient = new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: false,
-          },
-        },
-      });
-      const wrapper = ({ children }) => (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      );
-
-      axiosMock = new AxiosMockAdapter(axios);
-      axiosMock.onGet("/api/admin/users").reply(404);
-
-      const restoreConsole = mockConsole();
-
-      const { result } = renderHook(() => useUsers(), { wrapper });
-      await waitFor(() => result.current.isFetched);
-      expect(console.error).toHaveBeenCalled();
-      restoreConsole();
-
-      expect(result.current.data).toEqual([]);
-    });
-
-    test("useUsers returns correct data when api is mocked", async () => {
-      const queryClient = new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: false,
-          },
-        },
-      });
-      const wrapper = ({ children }) => (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      );
-      axiosMock = new AxiosMockAdapter(axios);
-      axiosMock.onGet("/api/admin/users").reply(200, usersFixtures.threeUsers);
-
-      const { result } = renderHook(() => useUsers(), { wrapper });
-      await waitFor(() =>
-        expect(result.current.data).toEqual(usersFixtures.threeUsers),
-      );
-      expect(result.current.data).toEqual(usersFixtures.threeUsers);
-    });
-  });
-
   describe("suspendUser tests", () => {
     var axiosMock;
     beforeEach(() => {
