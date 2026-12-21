@@ -1,8 +1,18 @@
 {
-  "total": 182,
+  "total": 186,
   "passes": 91,
   "notChecked": 0,
   "rules": [
+    {
+      "code": "color-contrast",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+      "criteria": [
+        "1.4.3"
+      ],
+      "elements": 89,
+      "stories": 50
+    },
     {
       "code": "aria-required-children",
       "help": "Certain ARIA roles must contain particular children",
@@ -12,16 +22,6 @@
       ],
       "elements": 55,
       "stories": 49
-    },
-    {
-      "code": "color-contrast",
-      "help": "Elements must meet minimum color contrast ratio thresholds",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
-      "criteria": [
-        "1.4.3"
-      ],
-      "elements": 85,
-      "stories": 46
     },
     {
       "code": "scrollable-region-focusable",
