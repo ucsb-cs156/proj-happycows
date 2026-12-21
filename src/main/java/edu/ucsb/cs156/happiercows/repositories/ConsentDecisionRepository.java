@@ -8,9 +8,9 @@ import edu.ucsb.cs156.happiercows.entities.ConsentDecision;
 
 /**
  * Consent decisions (see issue #443). This is not a CrudRepository on purpose:
- * decisions are only ever added, never changed or deleted. Every query is for
- * one player's own decisions; see {@link ConsentDecision} before adding one
- * that is not.
+ * decisions are only ever added, never changed or deleted. Every query but one
+ * is for one player's own decisions; see {@link ConsentDecision} before adding
+ * one that is not.
  */
 public interface ConsentDecisionRepository extends Repository<ConsentDecision, Long> {
     ConsentDecision save(ConsentDecision decision);
@@ -19,4 +19,10 @@ public interface ConsentDecisionRepository extends Repository<ConsentDecision, L
     List<ConsentDecision> findAllByUserIdOrderByIdDesc(long userId);
 
     boolean existsByUserIdAndGameIdAndConsentBriefingId(long userId, long gameId, long consentBriefingId);
+
+    /**
+     * Every player's decisions about one game, newest first. Only for the
+     * research data that admins download (see issue #447).
+     */
+    List<ConsentDecision> findAllByGameIdOrderByIdDesc(long gameId);
 }
