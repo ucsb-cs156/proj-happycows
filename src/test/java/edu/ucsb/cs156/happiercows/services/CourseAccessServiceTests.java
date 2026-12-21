@@ -620,4 +620,14 @@ public class CourseAccessServiceTests {
         assertEquals(List.of(myCourse),
                 courseAccessService.getCoursesUserCanManage(currentUser("ROLE_INSTRUCTOR")));
     }
+
+    @Test
+    public void getCoursesUserOwns_is_the_same_for_an_admin_as_for_an_instructor() {
+        when(courseRepository.findAll()).thenReturn(List.of(myCourse, theirCourse, nobodysCourse));
+
+        assertEquals(List.of(myCourse),
+                courseAccessService.getCoursesUserOwns(currentUser("ROLE_ADMIN")));
+        assertEquals(List.of(myCourse),
+                courseAccessService.getCoursesUserOwns(currentUser("ROLE_INSTRUCTOR")));
+    }
 }

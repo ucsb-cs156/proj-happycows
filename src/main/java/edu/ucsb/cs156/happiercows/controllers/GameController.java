@@ -170,8 +170,12 @@ public class GameController extends ApiController {
     @Operation(summary = "Get manageable games and number of cows/users, newest first")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/managedplus")
-    public ResponseEntity<String> getManagedGames() throws JsonProcessingException {
-        List<Game> games = gameAccessService.getGamesUserCanManage(getCurrentUser());
+    public ResponseEntity<String> getManagedGames(
+            @Parameter(name = "ownOnly", description = "only the games that the current user owns, for an admin too")
+            @RequestParam(defaultValue = "false") boolean ownOnly) throws JsonProcessingException {
+        List<Game> games = ownOnly
+                ? gameAccessService.getGamesUserOwns(getCurrentUser())
+                : gameAccessService.getGamesUserCanManage(getCurrentUser());
         games.sort(Comparator.comparingLong(Game::getId).reversed());
         return ResponseEntity.ok().body(mapper.writeValueAsString(gamePlusBuilderService.convertToGamePlus(games)));
     }

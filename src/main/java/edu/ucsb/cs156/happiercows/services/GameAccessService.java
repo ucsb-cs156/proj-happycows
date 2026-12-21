@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -23,9 +25,11 @@ public class GameAccessService {
         if (hasRole(currentUser, "ROLE_ADMIN")) {
             return true;
         }
-        return hasRole(currentUser, "ROLE_INSTRUCTOR")
-                && game.getOwnerId() != null
-                && game.getOwnerId().equals(currentUser.getUser().getId());
+        return hasRole(currentUser, "ROLE_INSTRUCTOR") && isOwner(currentUser, game);
+    }
+
+    private static boolean isOwner(CurrentUser currentUser, Game game) {
+        return Objects.equals(game.getOwnerId(), currentUser.getUser().getId());
     }
 
     public Game findGameToManage(CurrentUser currentUser, Long gameId) {
@@ -52,8 +56,20 @@ public class GameAccessService {
     }
 
     public List<Game> getGamesUserCanManage(CurrentUser currentUser) {
+        return getGames(game -> canManageGame(currentUser, game));
+    }
+
+    /**
+     * The games with this user's owner id. Unlike {@link #getGamesUserCanManage},
+     * for an admin this is not every game (#496).
+     */
+    public List<Game> getGamesUserOwns(CurrentUser currentUser) {
+        return getGames(game -> isOwner(currentUser, game));
+    }
+
+    private List<Game> getGames(Predicate<Game> condition) {
         return StreamSupport.stream(gameRepository.findAll().spliterator(), false)
-                .filter(game -> canManageGame(currentUser, game))
+                .filter(condition)
                 .collect(Collectors.toList());
     }
 

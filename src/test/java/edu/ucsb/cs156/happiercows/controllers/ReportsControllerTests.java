@@ -316,6 +316,19 @@ public class ReportsControllerTests extends ControllerTestCase {
                                 .andExpect(jsonPath("$[0].id").value(432));
         }
 
+        @WithMockUser(roles = { "ADMIN" })
+        @Test
+        public void admin_can_ask_for_only_the_reports_on_games_that_they_own() throws Exception {
+                when(gameAccessService.getGamesUserOwns(any())).thenReturn(List.of(game));
+                when(reportRepository.findAllByGameIdIn(List.of(17L), REPORT_ORDER))
+                                .thenReturn(List.of(expectedReportHeader));
+
+                mockMvc.perform(get("/api/reports/managed?ownOnly=true"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.length()").value(1))
+                                .andExpect(jsonPath("$[0].id").value(432));
+        }
+
         @WithMockUser(roles = { "USER", "INSTRUCTOR" })
         @Test
         public void instructor_can_use_a_report_on_a_game_that_they_manage() throws Exception {

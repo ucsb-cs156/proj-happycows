@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -68,8 +69,11 @@ public class CourseAccessService {
         if (hasRole(currentUser, "ROLE_ADMIN")) {
             return true;
         }
-        return hasRole(currentUser, "ROLE_INSTRUCTOR")
-                && Objects.equals(course.getOwnerId(), currentUser.getUser().getId());
+        return hasRole(currentUser, "ROLE_INSTRUCTOR") && isOwner(currentUser, course);
+    }
+
+    private static boolean isOwner(CurrentUser currentUser, Course course) {
+        return Objects.equals(course.getOwnerId(), currentUser.getUser().getId());
     }
 
     /**
@@ -177,8 +181,20 @@ public class CourseAccessService {
      * own courses for an instructor.
      */
     public List<Course> getCoursesUserCanManage(CurrentUser currentUser) {
+        return getCourses(course -> canManageCourse(currentUser, course));
+    }
+
+    /**
+     * The courses that this user owns. Unlike {@link #getCoursesUserCanManage},
+     * for an admin this is not every course (#496).
+     */
+    public List<Course> getCoursesUserOwns(CurrentUser currentUser) {
+        return getCourses(course -> isOwner(currentUser, course));
+    }
+
+    private List<Course> getCourses(Predicate<Course> condition) {
         return StreamSupport.stream(courseRepository.findAll().spliterator(), false)
-                .filter(course -> canManageCourse(currentUser, course))
+                .filter(condition)
                 .collect(Collectors.toList());
     }
 
