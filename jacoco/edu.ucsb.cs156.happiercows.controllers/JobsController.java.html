@@ -67,7 +67,7 @@ import org.springframework.web.bind.annotation.RestController;
   @Autowired JobAccessService jobAccessService;
 
   @Operation(
-      summary = &quot;Get a page of the jobs that the current user started on games they manage&quot;,
+      summary = &quot;Get a page of the jobs on single games that the current user owns, whoever started them&quot;,
       description = &quot;Newest first. The log of each job is only its most recent lines.&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
   @GetMapping(&quot;/mine/paginated&quot;)
@@ -81,7 +81,7 @@ import org.springframework.web.bind.annotation.RestController;
 <span class="fc" id="L81">    return jobs;</span>
   }
 
-  @Operation(summary = &quot;Get the whole log of a job that the current user started on a game they manage&quot;)
+  @Operation(summary = &quot;Get the whole log of a job on a single game that the current user owns, whoever started it&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
   @GetMapping(&quot;/mine/logs/{id}&quot;)
   public String myJobLogs(@Parameter(name = &quot;id&quot;) @PathVariable Long id) {

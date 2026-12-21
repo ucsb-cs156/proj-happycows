@@ -16,14 +16,16 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Which jobs a user may see without being an admin (#439): the ones that they
- * started, on a game that they can still manage. Job logs name players, so a
- * user who started a job on a game that now has another owner can't see it.
+ * Which jobs a user may see because they own a game (#497): every job on that
+ * one game, whoever started it. Job logs name players, so a user can't see the
+ * jobs on a game that now has another owner, even the ones that they started.
+ * Nor can they see a job that ran on every game.
  *
- * Admins see every job through the endpoints of the lib-jobs library.
+ * The rule is the same for an admin, who can also see every job through the
+ * endpoints of the lib-jobs library.
  */
 @Service
-<span class="fc" id="L26">public class JobAccessService {</span>
+<span class="fc" id="L28">public class JobAccessService {</span>
 
     @Autowired
     private JobsRepository jobsRepository;
@@ -32,29 +34,29 @@ import java.util.List;
     private GameAccessService gameAccessService;
 
     public Page&lt;Job&gt; getJobsUserCanSee(CurrentUser currentUser, Pageable pageable) {
-<span class="fc" id="L35">        Long userId = currentUser.getUser().getId();</span>
-<span class="fc" id="L36">        List&lt;Long&gt; gameIds = gameAccessService.getGamesUserCanManage(currentUser).stream()</span>
-<span class="fc" id="L37">                .map(Game::getId)</span>
-<span class="fc" id="L38">                .toList();</span>
+<span class="fc" id="L37">        List&lt;Long&gt; gameIds = getIdsOfGamesUserOwns(currentUser);</span>
 
-<span class="fc" id="L40">        Specification&lt;Job&gt; startedByUserOnTheirGames = (job, query, builder) -&gt; builder.and(</span>
-<span class="fc" id="L41">                builder.equal(job.get(&quot;createdById&quot;), userId),</span>
-<span class="fc" id="L42">                builder.equal(job.get(&quot;scopeType&quot;), SingleGameJob.GAME_SCOPE),</span>
-<span class="fc" id="L43">                job.get(&quot;scopeId&quot;).in(gameIds));</span>
+<span class="fc" id="L39">        Specification&lt;Job&gt; onGamesUserOwns = (job, query, builder) -&gt; builder.and(</span>
+<span class="fc" id="L40">                builder.equal(job.get(&quot;scopeType&quot;), SingleGameJob.GAME_SCOPE),</span>
+<span class="fc" id="L41">                job.get(&quot;scopeId&quot;).in(gameIds));</span>
 
-<span class="fc" id="L45">        return jobsRepository.findAll(startedByUserOnTheirGames, pageable);</span>
+<span class="fc" id="L43">        return jobsRepository.findAll(onGamesUserOwns, pageable);</span>
     }
 
     public void checkCanSeeJob(CurrentUser currentUser, Long jobId) {
-<span class="fc" id="L49">        Job job = jobsRepository.findById(jobId)</span>
-<span class="fc" id="L50">                .orElseThrow(() -&gt; new EntityNotFoundException(Job.class, jobId));</span>
+<span class="fc" id="L47">        Job job = jobsRepository.findById(jobId)</span>
+<span class="fc" id="L48">                .orElseThrow(() -&gt; new EntityNotFoundException(Job.class, jobId));</span>
 
-<span class="fc" id="L52">        Long userId = currentUser.getUser().getId();</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (!userId.equals(job.getCreatedById())</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">                || !SingleGameJob.GAME_SCOPE.equals(job.getScopeType())) {</span>
-<span class="fc" id="L55">            throw new JobAccessDeniedException(jobId);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (!SingleGameJob.GAME_SCOPE.equals(job.getScopeType())</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                || !getIdsOfGamesUserOwns(currentUser).contains(job.getScopeId())) {</span>
+<span class="fc" id="L52">            throw new JobAccessDeniedException(jobId);</span>
         }
-<span class="fc" id="L57">        gameAccessService.checkCanManageGame(currentUser, job.getScopeId());</span>
-<span class="fc" id="L58">    }</span>
+<span class="fc" id="L54">    }</span>
+
+    private List&lt;Long&gt; getIdsOfGamesUserOwns(CurrentUser currentUser) {
+<span class="fc" id="L57">        return gameAccessService.getGamesUserOwns(currentUser).stream()</span>
+<span class="fc" id="L58">                .map(Game::getId)</span>
+<span class="fc" id="L59">                .toList();</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
