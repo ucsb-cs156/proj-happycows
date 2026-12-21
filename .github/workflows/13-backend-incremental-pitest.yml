@@ -24,6 +24,7 @@ jobs:
     uses: ucsb-cs156/workflows/.github/workflows/13-backend-incremental-pitest.yml@main
     with:
       JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      TIMEOUT: 20 # minutes. It takes 5 to 10, more when many classes have changed.
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -33,5 +34,6 @@ jobs:
     uses: ucsb-cs156/workflows/.github/workflows/14-backend-pitest.yml@main
     with:
       JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      TIMEOUT: 40 # minutes. It takes 15 to 20, and more as the project gets more tests.
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

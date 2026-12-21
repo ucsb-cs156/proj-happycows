@@ -194,7 +194,8 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
                 .andExpect(jsonPath("$.content.complete").value(true));
         mockMvc.perform(put("/api/consent-briefings/7").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Changed\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.betaTestMode").value(true))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.title").value("Changed"))
+                .andExpect(jsonPath("$.betaTestMode").value(true))
                 .andExpect(jsonPath("$.protocolReference").doesNotExist());
     }
 
