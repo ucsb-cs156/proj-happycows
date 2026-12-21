@@ -115,6 +115,16 @@ describe("GameConsentBriefingPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  test("keeps the briefing and the game where they can be loaded again", async () => {
+    renderPage();
+    await openForm();
+
+    expect(
+      queryClient.getQueryData(["/api/game/consent-briefing?gameId=12"]),
+    ).toEqual(betaBriefing);
+    expect(queryClient.getQueryData(["/api/game?id=12"])).toEqual(game);
+  });
+
   test("asks for nothing until the briefing and the player's decisions have loaded", async () => {
     axiosMock
       .onGet("/api/consent-decisions/mine")

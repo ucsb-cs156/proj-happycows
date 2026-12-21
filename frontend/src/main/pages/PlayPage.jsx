@@ -89,7 +89,7 @@ export default function PlayPage() {
 
   // A player in a game with a consent briefing that they have not answered,
   // such as one attached or replaced after they joined, is asked first (#444).
-  const briefingId = gamePlus?.game?.consentBriefingId;
+  const briefingId = gamePlus?.game.consentBriefingId;
   const { data: decisions } = useMyConsentDecisions({
     enabled: allowed && briefingId != null,
   });

@@ -217,6 +217,36 @@ describe("PlayPage tests", () => {
       expect(screen.queryByText("The consent page")).not.toBeInTheDocument();
     });
 
+    test("does not ask about a hidden game, even if the decisions are known", async () => {
+      setupDefaultMocks({
+        gamePlus: { ...gamePlus, game: { ...gamePlus.game, hidden: true } },
+      });
+      queryClient.setQueryData(["/api/consent-decisions/mine"], []);
+
+      renderWithRoutes();
+
+      expect(
+        await screen.findByText(
+          "This game has been hidden by the site administrator.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("The consent page")).not.toBeInTheDocument();
+    });
+
+    test("does not ask about a game without a briefing, even if the decisions are known", async () => {
+      setupDefaultMocks({
+        herds: [{ id: 8, herdNumber: 8, numCows: 4, health: 72 }],
+      });
+      queryClient.setQueryData(["/api/consent-decisions/mine"], []);
+
+      renderWithRoutes();
+
+      expect(
+        await screen.findByText("Total cows in herds: 4"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("The consent page")).not.toBeInTheDocument();
+    });
+
     test("does not ask somebody who is not in the game", async () => {
       setupDefaultMocks({
         gamePlus,

@@ -15,12 +15,15 @@ describe("utils/consentDecisions", () => {
   beforeEach(() => {
     axiosMock.reset();
     axiosMock.onGet("/api/consent-decisions/mine").reply(200, decisions);
+    queryClient = new QueryClient();
   });
+
+  let queryClient;
 
   const renderDecisions = (options) =>
     renderHook(() => useMyConsentDecisions(options), {
       wrapper: ({ children }) => (
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           {children}
         </QueryClientProvider>
       ),
@@ -31,6 +34,10 @@ describe("utils/consentDecisions", () => {
 
     await waitFor(() => expect(result.current.data).toEqual(decisions));
     expect(axiosMock.history.get[0].url).toBe("/api/consent-decisions/mine");
+    // the page that records a decision adds it here
+    expect(queryClient.getQueryData(["/api/consent-decisions/mine"])).toEqual(
+      decisions,
+    );
   });
 
   test("can wait before loading them", async () => {

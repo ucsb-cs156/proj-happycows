@@ -33,17 +33,20 @@ export default function GameConsentBriefingPage() {
 
   const briefingKey = [`/api/game/consent-briefing?gameId=${gameId}`];
   const { data: briefing } = useBackend(briefingKey, {
+    // Stryker disable next-line StringLiteral: Axios treats an empty method as GET too.
     method: "GET",
     url: "/api/game/consent-briefing",
     params: { gameId },
   });
   const { data: game } = useBackend([`/api/game?id=${gameId}`], {
+    // Stryker disable next-line StringLiteral: Axios treats an empty method as GET too.
     method: "GET",
     url: "/api/game",
     params: { id: gameId },
   });
   const { data: decisions } = useMyConsentDecisions();
   const decision = findDecision(decisions, gameId, briefing?.id);
+  const agreedField = register("agreed", { required: "Choose yes or no." });
 
   // Joining a game that the player is in already changes nothing.
   const join = useBackendMutation(
@@ -66,10 +69,7 @@ export default function GameConsentBriefingPage() {
     {
       onSuccess: (saved) => {
         // so that the play page knows at once that the player has answered
-        queryClient.setQueryData([MY_DECISIONS_URL], (old) => [
-          saved,
-          ...(old ?? []),
-        ]);
+        queryClient.setQueryData([MY_DECISIONS_URL], (old) => [saved, ...old]);
         join.mutate();
       },
       onError: (error) => {
@@ -110,7 +110,9 @@ export default function GameConsentBriefingPage() {
                 change your decision at any time on your profile page: click
                 your email address in the upper right corner.
               </p>
-              <Button onClick={() => join.mutate()}>Go to the game</Button>{" "}
+              <Button className="me-2" onClick={() => join.mutate()}>
+                Go to the game
+              </Button>
               <Button variant="secondary" onClick={() => navigate("/")}>
                 Back to games
               </Button>
@@ -127,7 +129,7 @@ export default function GameConsentBriefingPage() {
                   value="yes"
                   label="Yes, my data may be used for research."
                   isInvalid={Boolean(errors.agreed)}
-                  {...register("agreed", { required: "Choose yes or no." })}
+                  {...agreedField}
                 />
                 <Form.Check
                   type="radio"
@@ -135,7 +137,7 @@ export default function GameConsentBriefingPage() {
                   value="no"
                   label="No, my data may not be used for research."
                   isInvalid={Boolean(errors.agreed)}
-                  {...register("agreed", { required: "Choose yes or no." })}
+                  {...agreedField}
                 />
                 {errors.agreed && (
                   <div className="invalid-feedback d-block">
@@ -174,7 +176,9 @@ export default function GameConsentBriefingPage() {
                   {changedMessage}
                 </Alert>
               )}
-              <Button type="submit">Submit</Button>{" "}
+              <Button className="me-2" type="submit">
+                Submit
+              </Button>
               <Button variant="secondary" onClick={() => navigate("/")}>
                 Cancel
               </Button>
