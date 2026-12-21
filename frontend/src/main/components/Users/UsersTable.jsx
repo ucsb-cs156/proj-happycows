@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import OurTable, { ButtonColumn } from "main/components/OurTable";
-import PageSizeSelector from "main/components/Utils/PageSizeSelector";
 import { formatTime } from "main/utils/dateUtils";
 import {
   useMakeInstructor,
@@ -8,13 +7,9 @@ import {
   useRestoreUser,
   useSuspendUser,
 } from "main/utils/users";
-import usePageSize from "main/utils/usePageSize";
 import { Button, Modal } from "react-bootstrap";
 
-const PAGE_SIZE_OPTIONS = [20, 50, 100, 200, 500];
-const DEFAULT_PAGE_SIZE = 20;
-const PAGE_SIZE_STORAGE_KEY = "users-page-size";
-
+// Shows one page of users, as the server sorted them (see AdminUsersPage).
 export default function UsersTable({ users }) {
   const { mutate: suspendUser } = useSuspendUser();
   const { mutate: restoreUser } = useRestoreUser();
@@ -24,12 +19,6 @@ export default function UsersTable({ users }) {
   const [showRestoreModal, setShowRestoreModal] = useState(false);
   const [showInstructorModal, setShowInstructorModal] = useState(false);
   const [selectedCell, setSelectedCell] = useState(null);
-
-  const [pageSize, handlePageSizeChange] = usePageSize({
-    storageKey: PAGE_SIZE_STORAGE_KEY,
-    options: PAGE_SIZE_OPTIONS,
-    defaultPageSize: DEFAULT_PAGE_SIZE,
-  });
 
   const suspendCallback = async (cell) => {
     setSelectedCell(cell);
@@ -66,7 +55,7 @@ export default function UsersTable({ users }) {
     setShowInstructorModal(false);
   };
 
-  const columns = [
+  const allColumns = [
     {
       Header: "id",
       accessor: "id", // accessor is the "key" in the data
@@ -121,6 +110,13 @@ export default function UsersTable({ users }) {
       ),
     },
   ];
+
+  // Clicking a header would sort only the users on this page, so the Sort By
+  // dropdown above the table sorts them instead.
+  const columns = allColumns.map((column) => ({
+    ...column,
+    disableSortBy: true,
+  }));
 
   const suspendModal = (
     <Modal show={showSuspendModal} onHide={() => setShowSuspendModal(false)}>
@@ -194,17 +190,13 @@ export default function UsersTable({ users }) {
 
   return (
     <>
-      <PageSizeSelector
-        value={pageSize}
-        onChange={handlePageSizeChange}
-        options={PAGE_SIZE_OPTIONS}
-        testid={"UsersTable-page-size-selector"}
-      />
       <OurTable
         data={users}
         columns={columns}
         testid={"UsersTable"}
-        pageSize={pageSize}
+        // The page already has the right number of users, so the table
+        // shows them all, without page links of its own.
+        pageSize={users.length}
       />
       {suspendModal}
       {restoreModal}

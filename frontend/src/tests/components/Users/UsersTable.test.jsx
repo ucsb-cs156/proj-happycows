@@ -22,10 +22,6 @@ vi.mock("main/utils/users", async () => ({
 }));
 
 describe("UserTable tests", () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
   test("renders without crashing for empty table", () => {
     render(<UsersTable users={[]} />);
   });
@@ -100,115 +96,59 @@ describe("UserTable tests", () => {
     ).toHaveTextContent("true");
   });
 
-  test("sorts Last Online column by underlying timestamp, not rendered text", async () => {
-    const now = new Date();
-    const minutesAgo = (minutes) =>
-      new Date(now.getTime() - minutes * 60 * 1000).toISOString();
-
-    // Rendered text for these would sort as "15 minutes ago", "2 minutes ago",
-    // "42 minutes ago" lexicographically, which is not chronological order.
-    const users = [
-      { ...usersFixtures.threeUsers[0], id: 1, lastOnline: minutesAgo(15) },
-      { ...usersFixtures.threeUsers[1], id: 2, lastOnline: minutesAgo(2) },
-      { ...usersFixtures.threeUsers[2], id: 3, lastOnline: minutesAgo(42) },
-    ];
-
-    render(<UsersTable users={users} />);
-
-    const testId = "UsersTable";
-    const header = screen.getByTestId(`${testId}-header-lastOnline`);
-
-    const getVisibleIdOrder = () =>
-      screen
-        .getAllByRole("row")
-        .slice(1) // skip header row
-        .map((row) => row.querySelector("td").textContent);
-
-    // Click once to sort ascending (oldest lastOnline first, i.e. most minutes ago).
-    fireEvent.click(header);
-
-    await waitFor(() => {
-      expect(getVisibleIdOrder()).toEqual(["3", "1", "2"]);
-    });
-
-    // Click again to sort descending (most recent lastOnline first).
-    fireEvent.click(header);
-
-    await waitFor(() => {
-      expect(getVisibleIdOrder()).toEqual(["2", "1", "3"]);
-    });
-  });
-
   const manyUsers = Array.from({ length: 25 }, (_, i) => ({
     ...usersFixtures.threeUsers[0],
     id: i + 1,
     email: `user${i + 1}@ucsb.edu`,
   }));
 
-  test("renders a Page Size selector defaulting to 20", () => {
-    render(<UsersTable users={manyUsers} />);
-
-    const selector = screen.getByTestId("UsersTable-page-size-selector");
-    expect(selector).toBeInTheDocument();
-    expect(selector).toHaveValue("20");
-  });
-
-  test("with more users than the page size, pagination is shown and only a page's worth of rows render", () => {
+  // The server sends one page of users, so the table shows them all, without
+  // page links or a page size of its own (see AdminUsersPage).
+  test("shows every user it is given, without page links of its own", () => {
     render(<UsersTable users={manyUsers} />);
 
     expect(
-      screen.getByTestId("UsersTable-current-page-button"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId("UsersTable-cell-row-0-col-id"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("UsersTable-cell-row-20-col-id"),
-    ).not.toBeInTheDocument();
-  });
-
-  test("selecting a page size larger than the number of users shows all rows and hides pagination", () => {
-    render(<UsersTable users={manyUsers} />);
-
-    const selector = screen.getByTestId("UsersTable-page-size-selector");
-    fireEvent.change(selector, { target: { value: "50" } });
-
+      screen.getByTestId("UsersTable-cell-row-24-col-id"),
+    ).toHaveTextContent("25");
     expect(
       screen.queryByTestId("UsersTable-current-page-button"),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByTestId("UsersTable-cell-row-24-col-id"),
-    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Page Size")).not.toBeInTheDocument();
   });
 
-  test("selecting a page size stores it in localStorage under 'users-page-size'", async () => {
-    render(<UsersTable users={manyUsers} />);
+  // The server sorts the users, so clicking a header would sort only this page.
+  test("clicking a header does not sort the users", () => {
+    const users = [
+      { ...usersFixtures.threeUsers[0], id: 2, email: "b@ucsb.edu" },
+      { ...usersFixtures.threeUsers[1], id: 3, email: "a@ucsb.edu" },
+      { ...usersFixtures.threeUsers[2], id: 1, email: "c@ucsb.edu" },
+    ];
+    render(<UsersTable users={users} />);
 
-    const selector = screen.getByTestId("UsersTable-page-size-selector");
-    fireEvent.change(selector, { target: { value: "50" } });
+    const idsInOrder = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1) // skip header row
+        .map((row) => row.querySelector("td").textContent);
 
-    await waitFor(() => {
-      expect(localStorage.getItem("users-page-size")).toBe("50");
-    });
-  });
-
-  test("uses the page size stored in localStorage when it is a valid option", () => {
-    localStorage.setItem("users-page-size", "50");
-
-    render(<UsersTable users={manyUsers} />);
-
-    const selector = screen.getByTestId("UsersTable-page-size-selector");
-    expect(selector).toHaveValue("50");
-  });
-
-  test("falls back to 20 and updates localStorage when the stored value is not a valid option", () => {
-    localStorage.setItem("users-page-size", "37");
-
-    render(<UsersTable users={manyUsers} />);
-
-    const selector = screen.getByTestId("UsersTable-page-size-selector");
-    expect(selector).toHaveValue("20");
-    expect(localStorage.getItem("users-page-size")).toBe("20");
+    for (const column of [
+      "id",
+      "givenName",
+      "familyName",
+      "email",
+      "lastOnline",
+      "admin",
+      "instructor",
+      "suspended",
+    ]) {
+      const header = screen.getByTestId(`UsersTable-header-${column}`);
+      fireEvent.click(header);
+      fireEvent.click(header);
+      expect(idsInOrder()).toEqual(["2", "3", "1"]);
+      expect(
+        screen.getByTestId(`UsersTable-header-${column}-sort-carets`),
+      ).toHaveTextContent("");
+    }
   });
 });
 
