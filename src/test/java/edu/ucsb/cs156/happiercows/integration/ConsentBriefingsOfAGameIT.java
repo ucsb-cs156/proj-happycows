@@ -36,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.ActiveProfiles;
@@ -101,10 +102,13 @@ public class ConsentBriefingsOfAGameIT {
     }
 
     private ResultActions as(String email, MockHttpServletRequestBuilder request) throws Exception {
-        return mockMvc.perform(request.with(csrf()).with(oauth2Login().attributes(attributes -> {
-            attributes.put("email", email);
-            attributes.put("email_verified", true);
-        })));
+        // Whether the user is an instructor comes from the database
+        return mockMvc.perform(request.with(csrf()).with(oauth2Login()
+                .authorities(new SimpleGrantedAuthority("ROLE_USER"))
+                .attributes(attributes -> {
+                    attributes.put("email", email);
+                    attributes.put("email_verified", true);
+                })));
     }
 
     // What the page for editing a game sends
@@ -124,6 +128,10 @@ public class ConsentBriefingsOfAGameIT {
 
     private ResultActions join(String email) throws Exception {
         return as(email, post("/api/game/join?gameId=" + game));
+    }
+
+    private void joinIsRefusedUntilADecision(String email) throws Exception {
+        join(email).andExpect(jsonPath("$.type").value("ConsentDecisionRequiredException"));
     }
 
     private ResultActions detach(long briefing) throws Exception {
@@ -150,7 +158,7 @@ public class ConsentBriefingsOfAGameIT {
                 .andExpect(jsonPath("$.message").value(containsString("A briefing can be in only one game.")));
 
         // the first decision fixes it to the game
-        join(PAT).andExpect(status().isForbidden());
+        joinIsRefusedUntilADecision(PAT);
         decide(PAT, first).andExpect(status().isOk());
         join(PAT).andExpect(status().isOk());
         detach(first).andExpect(status().isBadRequest())
@@ -167,7 +175,7 @@ public class ConsentBriefingsOfAGameIT {
         join(PAT).andExpect(status().isOk());
 
         // while the game does not ask, everybody can join
-        join(SAM).andExpect(status().isForbidden());
+        joinIsRefusedUntilADecision(SAM);
         as(OWNER, put("/api/game/consent-briefings/stop?gameId=" + game)).andExpect(status().isOk());
         join(SAM).andExpect(status().isOk());
         assertEquals(game, gameOf(first));
