@@ -44,6 +44,7 @@ import AdminCreateConsentBriefingPage from "main/pages/AdminCreateConsentBriefin
 import AdminEditConsentBriefingPage from "main/pages/AdminEditConsentBriefingPage";
 import AdminViewConsentBriefingPage from "main/pages/AdminViewConsentBriefingPage";
 import GameConsentBriefingPage from "main/pages/GameConsentBriefingPage";
+import MyConsentDecisionPage from "main/pages/MyConsentDecisionPage";
 
 function App() {
   const { data: currentUser } = useCurrentUser();
@@ -109,6 +110,10 @@ function App() {
   const userRoutes = hasRole(currentUser, "ROLE_USER") ? (
     <>
       <Route path="/profile" element={<ProfilePage />} />
+      <Route
+        path="/profile/consent/:gameId"
+        element={<MyConsentDecisionPage />}
+      />
       <Route path="/dashboard/:gameId" element={<DashboardPage />} />
       <Route path="/play/:gameId" element={<PlayPage />} />
       <Route

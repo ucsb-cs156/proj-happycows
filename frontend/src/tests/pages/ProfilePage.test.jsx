@@ -7,6 +7,7 @@ import AxiosMockAdapter from "axios-mock-adapter";
 import ProfilePage from "main/pages/ProfilePage";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
+import { consentFixtures } from "fixtures/consentFixtures";
 
 describe("ProfilePage tests", () => {
   const queryClient = new QueryClient();
@@ -21,6 +22,26 @@ describe("ProfilePage tests", () => {
     axiosMock
       .onGet("/api/currentUser")
       .reply(200, apiCurrentUserFixtures.userOnly);
+    axiosMock.onGet("/api/consent-decisions/mine").reply(200, []);
+  });
+
+  test("shows the player's research consent decisions", async () => {
+    axiosMock
+      .onGet("/api/consent-decisions/mine")
+      .reply(200, consentFixtures.decisions);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ProfilePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Research consent" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Chem Cows" })).toBeInTheDocument();
   });
 
   test("renders correctly for regular logged in user", async () => {

@@ -53,30 +53,57 @@ const approvedBriefing = {
   protocolReference: "Protocol 2026-123",
 };
 
+// Newest first: a no to briefing 8, after a yes to it
+const decisions = [
+  {
+    id: 21,
+    gameId: 12,
+    gameName: "Chem Cows",
+    consentBriefing: betaBriefing,
+    agreed: false,
+    fullName: "Pat Player",
+    decidedAt: "2026-12-05T18:00:00Z",
+  },
+  {
+    id: 20,
+    gameId: 12,
+    gameName: "Chem Cows",
+    consentBriefing: betaBriefing,
+    agreed: true,
+    fullName: "Pat Player",
+    decidedAt: "2026-12-01T18:00:00Z",
+  },
+];
+
 export const consentFixtures = {
   betaBriefing,
   approvedBriefing,
   // The game is "Chem Cows", with id 12.
   game: { id: 12, name: "Chem Cows", consentBriefingId: 8 },
-  // Newest first: a no to briefing 8, after a yes to it
-  decisions: [
+  decisions,
+  // Newest first: the two decisions above about Chem Cows (12), a yes about
+  // Bio Cows (13) between them, and an older no about a game that was
+  // deleted (14)
+  decisionsAboutThreeGames: [
+    decisions[0],
     {
-      id: 21,
-      gameId: 12,
-      gameName: "Chem Cows",
-      consentBriefing: betaBriefing,
-      agreed: false,
-      fullName: "Pat Player",
-      decidedAt: "2026-12-05T18:00:00Z",
-    },
-    {
-      id: 20,
-      gameId: 12,
-      gameName: "Chem Cows",
-      consentBriefing: betaBriefing,
+      id: 19,
+      gameId: 13,
+      gameName: "Bio Cows",
+      consentBriefing: approvedBriefing,
       agreed: true,
       fullName: "Pat Player",
-      decidedAt: "2026-12-01T18:00:00Z",
+      decidedAt: "2026-12-03T18:00:00Z",
+    },
+    decisions[1],
+    {
+      id: 18,
+      gameId: 14,
+      gameName: null,
+      consentBriefing: betaBriefing,
+      agreed: false,
+      fullName: "Pat Q. Player",
+      decidedAt: "2026-11-20T18:00:00Z",
     },
   ],
 };
