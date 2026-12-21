@@ -200,3 +200,18 @@ Issue [#447](https://github.com/ucsb-cs156/proj-happycows/issues/447) was writte
 * The app also records **who each file is for**, and not only who downloaded it. Otherwise nobody knows who needs a new file when a player changes their decision.
 * For each game, the app shows admins which files were made before a player changed from yes to no, so that they can be replaced.
 * Tests check that the participant numbers are exactly 1 to *n*, that the rows are in that order, and that they are shuffled.
+
+### How the app does it
+
+* Only admins can make a file (`POST /api/admin/research-data/file`). The app refuses until the game's last date has passed, in
+  Pacific time, and until the admin confirms that grades are final. The admin also says who the file is for.
+* The app records who made each file, who it is for, and when (`research_data_files`). It does not record the participant
+  numbers, or who was in the file.
+* To show which files need replacing (`GET /api/admin/research-data/files`), the app works out who was in each file from the
+  decisions: a player was in it if their newest decision was yes when it was made. Decisions are never changed or deleted, so
+  this needs no list. It can count a player who agreed but was not in the file, such as one who had left the game. Then the
+  admin replaces a file without need, which does no harm.
+* If any player in the file agreed to a briefing in beta test mode, the file name starts with `TEST-DATA-NOT-FOR-RESEARCH-`,
+  and so does the first line of the README.
+* The file is made while the admin waits. For a class of a few hundred students, that takes a moment, so it is not a job.
+

@@ -1,0 +1,44 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "030-create-research-data-files",
+        "author": "pconrad",
+        "comment": "A record of each file of research data that an admin made for a game, and who it is for (see issue #447). The participant numbers in the file are not saved. There is no foreign key to game on purpose: deleting a game must not delete the record of who has its data.",
+        "changes": [
+          {
+            "createTable": {
+              "tableName": "research_data_files",
+              "columns": [
+                { "column": { "name": "id", "type": "BIGINT", "autoIncrement": true, "constraints": { "primaryKey": true, "nullable": false } } },
+                { "column": { "name": "game_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "made_by_user_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "made_for", "type": "VARCHAR(255)", "constraints": { "nullable": false } } },
+                { "column": { "name": "made_at", "type": "TIMESTAMP", "constraints": { "nullable": false } } },
+                { "column": { "name": "test_data", "type": "BOOLEAN", "constraints": { "nullable": false } } }
+              ]
+            }
+          },
+          {
+            "addForeignKeyConstraint": {
+              "baseTableName": "research_data_files",
+              "baseColumnNames": "made_by_user_id",
+              "constraintName": "FK_RESEARCH_DATA_FILE_USER",
+              "referencedTableName": "users",
+              "referencedColumnNames": "id"
+            }
+          },
+          {
+            "createIndex": {
+              "tableName": "research_data_files",
+              "indexName": "IDX_RESEARCH_DATA_FILES_GAME",
+              "columns": [
+                { "column": { "name": "game_id" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
