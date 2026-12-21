@@ -1,0 +1,9 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{c as n,s as r}from"./cookieStore-ByZikWOO.js";import{n as i,t as a}from"./http-D_zhcvLr.js";import{t as o}from"./jsx-runtime-ATHzeHXA.js";import{n as s,t as c}from"./ChatDisplay-Bfuq6c65.js";import{n as l,t as u}from"./chatMessageFixtures-tkE5WKGN.js";var d,f,p,m,h,g,_,v;function y(){return(y=e((()=>{t(),i(),n(),s(),l(),d=o(),f={title:`components/Chat/ChatDisplay`,component:c},p=e=>(0,d.jsx)(c,{...e}),m=p.bind({}),m.args={gameId:1},m.parameters={msw:[a.get(`/api/chat/get?page=0&size=10&gameId=1`,()=>r.json({content:[]},{status:200}))]},h=p.bind({}),h.args={gameId:1},h.parameters={msw:[a.get(`/api/chat/get?page=0&size=10&gameId=1`,()=>r.json({content:u.oneChatMessage,totalPages:1},{status:200}))]},g=p.bind({}),g.args={gameId:1},g.parameters={msw:[a.get(`/api/chat/get?page=0&size=10&gameId=1`,()=>r.json({content:u.threeChatMessages,totalPages:1},{status:200}))]},_=p.bind({}),_.args={gameId:1},_.parameters={msw:[a.get(`/api/chat/get?page=0&size=10&gameId=1`,()=>r.json({content:u.twelveChatMessages,totalPages:2},{status:200}))]},v=[`Empty`,`OneMessage`,`ThreeMessages`,`TwelveMessages`],m.parameters={...m.parameters,docs:{...m.parameters?.docs,source:{originalSource:`args => {
+  return <ChatDisplay {...args} />;
+}`,...m.parameters?.docs?.source}}},h.parameters={...h.parameters,docs:{...h.parameters?.docs,source:{originalSource:`args => {
+  return <ChatDisplay {...args} />;
+}`,...h.parameters?.docs?.source}}},g.parameters={...g.parameters,docs:{...g.parameters?.docs,source:{originalSource:`args => {
+  return <ChatDisplay {...args} />;
+}`,...g.parameters?.docs?.source}}},_.parameters={..._.parameters,docs:{..._.parameters?.docs,source:{originalSource:`args => {
+  return <ChatDisplay {...args} />;
+}`,..._.parameters?.docs?.source}}}})))()}y();export{m as Empty,h as OneMessage,g as ThreeMessages,_ as TwelveMessages,v as __namedExportsOrder,f as default};

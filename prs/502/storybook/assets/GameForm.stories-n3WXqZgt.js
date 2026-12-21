@@ -1,0 +1,3 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./GameForm-Vbt5FdGu.js";var a,o,s,c,l,u;function d(){return(d=e((()=>{t(),r(),a=n(),{action:o}=__STORYBOOK_MODULE_ACTIONS__,s={title:`components/Game/GameForm`,component:i},c=e=>(0,a.jsx)(i,{...e}),l=c.bind({}),l.args={submitAction:o(`submit`)},u=[`Uncontrolled`],l.parameters={...l.parameters,docs:{...l.parameters?.docs,source:{originalSource:`args => {
+  return <GameForm {...args} />;
+}`,...l.parameters?.docs?.source}}}})))()}d();export{l as Uncontrolled,u as __namedExportsOrder,s as default};
