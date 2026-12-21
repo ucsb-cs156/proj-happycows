@@ -143,6 +143,28 @@
             <version>1.10.0</version>
         </dependency>
 
+        <!-- Consent briefings as Word documents. https://central.sonatype.com/artifact/org.apache.poi/poi-ooxml -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>6.0.1</version>
+        </dependency>
+
+        <!-- Consent briefings as PDF. https://central.sonatype.com/artifact/io.github.openhtmltopdf/openhtmltopdf-pdfbox -->
+        <dependency>
+            <groupId>io.github.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>1.3.0</version>
+        </dependency>
+
+        <!-- Only for tests: reads Markdown the way that other programs do. https://central.sonatype.com/artifact/org.commonmark/commonmark -->
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark</artifactId>
+            <version>0.33.0</version>
+            <scope>test</scope>
+        </dependency>
+
       <dependency>
         <groupId>org.apache.httpcomponents.client5</groupId>
         <artifactId>httpclient5</artifactId>

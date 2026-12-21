@@ -484,6 +484,12 @@ describe("Consent briefing management pages", () => {
       "/admin/consent-briefings/7/edit",
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(screen.getByText("Word (.docx)")).toHaveAttribute(
+      "href",
+      "/api/consent-briefings/7/file?format=DOCX",
+    );
+
     const duplicateButton = screen.getByText("Duplicate");
     fireEvent.click(duplicateButton);
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));

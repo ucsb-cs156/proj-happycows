@@ -45,3 +45,8 @@ export function newestDecisionPerGame(decisions) {
 export function gameLabel(decision) {
   return decision.gameName ?? `A deleted game (id ${decision.gameId})`;
 }
+
+// Where a player downloads a briefing that they were asked about in a game
+export function briefingFileUrl(gameId, briefingId) {
+  return `/api/consent-decisions/briefing-file?gameId=${gameId}&consentBriefingId=${briefingId}`;
+}

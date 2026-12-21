@@ -1,9 +1,11 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
+import edu.ucsb.cs156.happiercows.documents.DocumentFormat;
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.ConsentBriefingFileService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class ConsentBriefingControllerTests extends ControllerTestCase {
     @MockBean
     ConsentBriefingRepository repository;
+    @MockBean
+    ConsentBriefingFileService fileService;
     @MockBean
     UserRepository userRepository;
 
@@ -197,8 +202,30 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
     }
 
     @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void instructorsDownloadOnlyTheirOwnBriefings() throws Exception {
+        ConsentBriefing own = briefing(1, true);
+        when(repository.findById(7L)).thenReturn(Optional.of(own));
+        when(repository.findById(8L)).thenReturn(Optional.of(briefing(2, false)));
+        when(fileService.forCommittee(own, DocumentFormat.PDF)).thenReturn(ResponseEntity.ok("a pdf".getBytes()));
+
+        mockMvc.perform(get("/api/consent-briefings/7/file?format=PDF"))
+                .andExpect(status().isOk()).andExpect(content().string("a pdf"));
+        mockMvc.perform(get("/api/consent-briefings/8/file?format=PDF")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/consent-briefings/7/file?format=EXE")).andExpect(status().isBadRequest());
+        verify(fileService, times(1)).forCommittee(any(), any());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void playersCannotDownloadHere() throws Exception {
+        mockMvc.perform(get("/api/consent-briefings/7/file?format=PDF")).andExpect(status().isForbidden());
+        verifyNoInteractions(fileService);
+    }
+
+    @Test
     void nullContentIsRejected() {
-        ConsentBriefingController controller = new ConsentBriefingController(repository);
+        ConsentBriefingController controller = new ConsentBriefingController(repository, fileService);
         assertThrows(ResponseStatusException.class, () -> controller.create(null));
         assertThrows(ResponseStatusException.class, () -> controller.update(7, null));
     }

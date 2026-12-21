@@ -111,6 +111,36 @@ public class ConsentDecisionServiceTests {
         verify(consentDecisionRepository, never()).save(any());
     }
 
+    // which briefings a player may read
+
+    @Test
+    void a_player_can_read_the_briefing_that_a_game_asks_about() {
+        assertSame(briefing, service.findBriefing(player, GAME, BRIEFING));
+    }
+
+    @Test
+    void a_player_cannot_read_a_briefing_that_they_were_not_asked_about() {
+        assertThrows(ConsentBriefingChangedException.class, () -> service.findBriefing(player, GAME, NEW_BRIEFING));
+        when(courseAccessService.isEligibleForGame(player, game)).thenReturn(false);
+        assertThrows(CourseAccessDeniedException.class, () -> service.findBriefing(player, GAME, BRIEFING));
+        verify(consentBriefingRepository, never()).findById(any());
+    }
+
+    @Test
+    void a_player_can_always_read_a_briefing_that_they_decided_about() {
+        decidedBefore(BRIEFING);
+        when(gameRepository.findForUpdate(GAME)).thenReturn(Optional.empty());
+
+        assertSame(briefing, service.findBriefing(player, GAME, BRIEFING));
+    }
+
+    @Test
+    void a_briefing_that_is_missing_is_not_found() {
+        when(consentBriefingRepository.findById(BRIEFING)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> service.findBriefing(player, GAME, BRIEFING));
+    }
+
     // what a decision needs
 
     @Test

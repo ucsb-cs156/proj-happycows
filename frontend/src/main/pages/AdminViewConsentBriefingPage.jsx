@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
+import DownloadBriefing from "main/components/ConsentBriefings/DownloadBriefing";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
 import { WHY_LOCKED, useDescribeGame } from "main/utils/consentBriefings";
@@ -66,6 +67,11 @@ export default function AdminViewConsentBriefingPage() {
           >
             Duplicate
           </Button>
+        )}
+        {briefing && (
+          <DownloadBriefing
+            url={`/api/consent-briefings/${briefing.id}/file`}
+          />
         )}
       </ButtonGroup>
       {briefing && (

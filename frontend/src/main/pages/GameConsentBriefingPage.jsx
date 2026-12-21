@@ -6,11 +6,13 @@ import { useNavigate, useParams } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
+import DownloadBriefing from "main/components/ConsentBriefings/DownloadBriefing";
 import SignatureField from "main/components/ConsentDecisions/SignatureField";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { gamePlusKey } from "main/utils/playPageData";
 import {
   MY_DECISIONS_URL,
+  briefingFileUrl,
   findDecision,
   useMyConsentDecisions,
 } from "main/utils/consentDecisions";
@@ -106,6 +108,11 @@ export default function GameConsentBriefingPage() {
     <BasicLayout>
       <h1>Research consent{game && `: ${game.name}`}</h1>
       <ConsentBriefingView briefing={briefing} />
+      {briefing && (
+        <div className="mt-3">
+          <DownloadBriefing url={briefingFileUrl(gameId, briefing.id)} />
+        </div>
+      )}
       {briefing && decisions && (
         <div className="my-4" data-testid="GameConsentBriefingPage-decision">
           {decision ? (

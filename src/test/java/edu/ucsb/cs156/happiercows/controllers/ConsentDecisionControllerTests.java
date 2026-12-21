@@ -2,6 +2,7 @@ package edu.ucsb.cs156.happiercows.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -19,9 +20,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
 
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
+import edu.ucsb.cs156.happiercows.documents.DocumentFormat;
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.ConsentBriefingChangedException;
@@ -29,12 +32,16 @@ import edu.ucsb.cs156.happiercows.errors.ConsentDecisionRefusedException;
 import edu.ucsb.cs156.happiercows.models.ConsentDecisionParams;
 import edu.ucsb.cs156.happiercows.models.MyConsentDecision;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
+import edu.ucsb.cs156.happiercows.services.ConsentBriefingFileService;
 import edu.ucsb.cs156.happiercows.services.ConsentDecisionService;
 
 @WebMvcTest(controllers = ConsentDecisionController.class)
 public class ConsentDecisionControllerTests extends ControllerTestCase {
     @MockBean
     ConsentDecisionService consentDecisionService;
+
+    @MockBean
+    ConsentBriefingFileService consentBriefingFileService;
 
     @MockBean
     UserRepository userRepository;
@@ -56,14 +63,39 @@ public class ConsentDecisionControllerTests extends ControllerTestCase {
              "decidedAt": "2026-12-01T10:00:00Z", "consentBriefing": {"id": 7, "ownerId": 3}}
             """;
 
+    private static final String BRIEFING_FILE =
+            "/api/consent-decisions/briefing-file?gameId=2&consentBriefingId=7&format=DOCX";
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void a_player_downloads_a_briefing_that_they_may_read() throws Exception {
+        ConsentBriefing briefing = new ConsentBriefing();
+        when(consentDecisionService.findBriefing(currentUserService.getUser(), 2L, 7L)).thenReturn(briefing);
+        when(consentBriefingFileService.forPlayer(briefing, DocumentFormat.DOCX))
+                .thenReturn(ResponseEntity.ok("a copy".getBytes()));
+
+        mockMvc.perform(get(BRIEFING_FILE)).andExpect(status().isOk()).andExpect(content().string("a copy"));
+    }
+
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void a_player_cannot_download_another_briefing() throws Exception {
+        when(consentDecisionService.findBriefing(any(), anyLong(), anyLong()))
+                .thenThrow(new ConsentBriefingChangedException("Chem Cows", false));
+
+        mockMvc.perform(get(BRIEFING_FILE)).andExpect(status().isConflict());
+        verifyNoInteractions(consentBriefingFileService);
+    }
+
     @Test
     public void nobody_can_record_or_see_decisions_without_logging_in() throws Exception {
         mockMvc.perform(post("/api/consent-decisions").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(params)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/consent-decisions/mine")).andExpect(status().isForbidden());
+        mockMvc.perform(get(BRIEFING_FILE)).andExpect(status().isForbidden());
 
-        verifyNoInteractions(consentDecisionService);
+        verifyNoInteractions(consentDecisionService, consentBriefingFileService);
     }
 
     @WithMockUser(roles = {"USER"})

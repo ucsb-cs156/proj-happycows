@@ -1,0 +1,22 @@
+{
+  "sections": [
+    "46.116(b)(1): Research purpose, expected duration, procedures, and experimental procedures",
+    "46.116(b)(2): Reasonably foreseeable risks or discomforts",
+    "46.116(b)(3): Expected benefits",
+    "46.116(b)(4): Alternative procedures or courses of treatment",
+    "46.116(b)(5): Confidentiality of records",
+    "46.116(b)(6): Treatment, compensation, and further information for research-related injury",
+    "46.116(b)(7): Research and participant-rights contacts",
+    "46.116(b)(8): Voluntary participation and the right to withdraw",
+    "46.116(b)(9): Use or sharing of information in future research"
+  ],
+  "notApplicable": "Not applicable.",
+  "noInformation": "No information provided.",
+  "betaNotice": "Beta test mode: this briefing is for testing the software only. It is not legally binding and will not be used as a basis for actual research.",
+  "protocolReference": "Approved protocol or exemption reference:",
+  "question": "May the data from your play in this game be used for research?",
+  "yes": "Yes, my data may be used for research.",
+  "no": "No, my data may not be used for research.",
+  "signature": "Your full name, as your signature",
+  "eitherWay": "Either way, you join the game, and nothing in it is different. You can change your decision at any time on your profile page: click your email address in the upper right corner (on a phone or a small screen, it is in the menu, ☰)."
+}

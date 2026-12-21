@@ -128,6 +128,24 @@ public class ConsentDecisionService {
                         player.getId(), game.getId(), game.getConsentBriefingId());
     }
 
+    /**
+     * A briefing that this player may read: one that they decided about in this
+     * game, or the one that the game asks them about now.
+     *
+     * @throws ConsentBriefingChangedException if it is neither
+     * @throws EntityNotFoundException if there is no such game
+     * @throws GameHiddenException if the game is hidden
+     * @throws CourseAccessDeniedException if the player may not join the game
+     */
+    @Transactional
+    public ConsentBriefing findBriefing(User player, long gameId, long briefingId) {
+        if (!consentDecisionRepository.existsByUserIdAndGameIdAndConsentBriefingId(player.getId(), gameId, briefingId)) {
+            checkGameAsksAbout(player, gameId, briefingId);
+        }
+        return consentBriefingRepository.findById(briefingId)
+                .orElseThrow(() -> new EntityNotFoundException(ConsentBriefing.class, briefingId));
+    }
+
     /** This player's own decisions, newest first, each with its briefing. */
     public List<MyConsentDecision> findMine(User player) {
         List<ConsentDecision> decisions = consentDecisionRepository.findAllByUserIdOrderByIdDesc(player.getId());
