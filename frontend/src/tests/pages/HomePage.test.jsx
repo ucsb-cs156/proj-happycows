@@ -172,6 +172,34 @@ describe("HomePage tests", () => {
     expect(axiosMock.history.post[0].params).toEqual({ gameId: 4 });
   });
 
+  test("Join shows the consent briefing first, for a game that has one", async () => {
+    apiCurrentUserFixtures.userOnly.user.game = gameFixtures.oneGame;
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.userOnly);
+    axiosMock
+      .onGet("/api/game/all")
+      .reply(200, [
+        gameFixtures.threeGame[0],
+        { ...gameFixtures.threeGame[1], consentBriefingId: 8 },
+        gameFixtures.threeGame[2],
+      ]);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const id = gameFixtures.threeGame[1].id;
+    fireEvent.click(await screen.findByTestId(`gameCard-button-Join-${id}`));
+
+    expect(mockNavigate).toHaveBeenCalledWith(`/game/${id}/consent-briefing`);
+    expect(axiosMock.history.post).toHaveLength(0);
+  });
+
   test("Check hour null is working, and that the background image is set correctly", async () => {
     apiCurrentUserFixtures.userOnly.user.game = gameFixtures.oneGame;
     axiosMock

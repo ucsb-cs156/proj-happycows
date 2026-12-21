@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
 import PlayPage from "main/pages/PlayPage";
@@ -135,6 +135,126 @@ describe("PlayPage tests", () => {
     currentAnnouncements = [];
     mockParams = { gameId: 1 };
     setupDefaultMocks();
+  });
+
+  describe("a game with a consent briefing (#444)", () => {
+    const gamePlus = {
+      ...defaultGamePlus,
+      game: { ...defaultGamePlus.game, consentBriefingId: 8 },
+    };
+
+    const renderWithRoutes = () =>
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={["/play/1"]}>
+            <Routes>
+              <Route path="/play/:gameId" element={<PlayPage />} />
+              <Route
+                path="/game/:gameId/consent-briefing"
+                element={<p>The consent page</p>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+    const decisionAbout = (briefingId) => ({
+      id: 20,
+      gameId: 1,
+      consentBriefing: { id: briefingId },
+      agreed: false,
+    });
+
+    test("asks a player in the game who has not answered its briefing", async () => {
+      setupDefaultMocks({ gamePlus });
+      axiosMock
+        .onGet("/api/consent-decisions/mine")
+        .reply(200, [decisionAbout(7)]);
+
+      renderWithRoutes();
+
+      expect(await screen.findByText("The consent page")).toBeInTheDocument();
+    });
+
+    test("lets a player who has answered its briefing play", async () => {
+      setupDefaultMocks({
+        gamePlus,
+        herds: [{ id: 8, herdNumber: 8, numCows: 4, health: 72 }],
+      });
+      axiosMock
+        .onGet("/api/consent-decisions/mine")
+        .reply(200, [decisionAbout(8)]);
+
+      renderWithRoutes();
+
+      expect(
+        await screen.findByText("Total cows in herds: 4"),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          axiosMock.history.get.some(
+            (request) => request.url === "/api/consent-decisions/mine",
+          ),
+        ).toBe(true),
+      );
+      expect(screen.queryByText("The consent page")).not.toBeInTheDocument();
+    });
+
+    test("does not ask before the player's decisions have loaded", async () => {
+      setupDefaultMocks({
+        gamePlus,
+        herds: [{ id: 8, herdNumber: 8, numCows: 4, health: 72 }],
+      });
+      axiosMock
+        .onGet("/api/consent-decisions/mine")
+        .reply(() => new Promise(() => {}));
+
+      renderWithRoutes();
+
+      expect(
+        await screen.findByText("Total cows in herds: 4"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("The consent page")).not.toBeInTheDocument();
+    });
+
+    test("does not ask somebody who is not in the game", async () => {
+      setupDefaultMocks({
+        gamePlus,
+        currentUser: {
+          ...apiCurrentUserFixtures.userOnly,
+          user: { ...apiCurrentUserFixtures.userOnly.user, game: [] },
+        },
+      });
+
+      renderWithRoutes();
+
+      expect(
+        await screen.findByText("You have yet to join this game!"),
+      ).toBeInTheDocument();
+      expect(
+        axiosMock.history.get.some(
+          (request) => request.url === "/api/consent-decisions/mine",
+        ),
+      ).toBe(false);
+    });
+  });
+
+  test("does not load consent decisions for a game without a briefing", async () => {
+    renderPage();
+
+    // the herds are loaded only once the player is known to be in the game
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.some(
+          (request) => request.url === "/api/herds/forcurrentuser",
+        ),
+      ).toBe(true),
+    );
+    expect(
+      axiosMock.history.get.some(
+        (request) => request.url === "/api/consent-decisions/mine",
+      ),
+    ).toBe(false);
   });
 
   test("loads herds for the current game", async () => {
