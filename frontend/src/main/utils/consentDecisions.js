@@ -25,3 +25,23 @@ export function findDecision(decisions, gameId, briefingId) {
       decision.consentBriefing?.id === briefingId,
   );
 }
+
+// The player's decisions about one game, newest first. The first one counts.
+export function decisionsForGame(decisions, gameId) {
+  return decisions.filter((decision) => decision.gameId === Number(gameId));
+}
+
+// The newest decision about each game, newest first
+export function newestDecisionPerGame(decisions) {
+  const games = new Set();
+  return decisions.filter((decision) => {
+    const isNewest = !games.has(decision.gameId);
+    games.add(decision.gameId);
+    return isNewest;
+  });
+}
+
+// The name of the game that a decision is about, also after it was deleted
+export function gameLabel(decision) {
+  return decision.gameName ?? `A deleted game (id ${decision.gameId})`;
+}

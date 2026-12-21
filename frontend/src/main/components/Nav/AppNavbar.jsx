@@ -21,6 +21,8 @@ export default function AppNavbar({
         variant="dark"
         bg="dark"
         sticky="top"
+        // so that a printed page, such as a consent record, shows only the page
+        className="d-print-none"
         data-testid="AppNavbar"
       >
         <Container>
