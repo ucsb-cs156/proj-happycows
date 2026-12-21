@@ -9,12 +9,15 @@ import edu.ucsb.cs156.happiercows.services.ConsentBriefingFileService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -136,9 +139,6 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
         mockMvc.perform(put("/api/consent-briefings/7").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"New\"}"))
                 .andExpect(status().isConflict());
-        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"123\"}"))
-                .andExpect(status().isConflict());
         mockMvc.perform(delete("/api/consent-briefings/7").with(csrf())).andExpect(status().isConflict());
         verify(repository, never()).save(any());
         verify(repository, never()).delete(any());
@@ -150,44 +150,114 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
         mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"123\"}"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/consent-briefings/7/approve").with(csrf())).andExpect(status().isForbidden());
+        verifyNoInteractions(repository);
     }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void approvalRequiresReferenceAndEditingResetsIt() throws Exception {
-        ConsentBriefing briefing = briefing(2, false);
-        when(repository.findForUpdate(7L)).thenReturn(Optional.of(briefing));
-        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"  \"}"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"protocol\"}"))
-                .andExpect(status().isBadRequest());
+    private ConsentBriefing complete(ConsentBriefing briefing) {
         var content = briefing.getContent();
-        briefing.setContent(null);
-        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"protocol\"}"))
-                .andExpect(status().isBadRequest());
-        briefing.setContent(content);
         content.setTitle("Study");
         List.of(content.getElement1(), content.getElement2(), content.getElement3(), content.getElement4(),
                 content.getElement5(), content.getElement6(), content.getElement7(), content.getElement8(),
                 content.getElement9()).forEach(element -> element.setText("text"));
-        mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"protocolReference\":\"  protocol  \"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.betaTestMode").value(false))
-                .andExpect(jsonPath("$.protocolReference").value("protocol"));
+        when(repository.findForUpdate(7L)).thenReturn(Optional.of(briefing));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        return briefing;
+    }
+
+    private ConsentBriefing approved(ConsentBriefing briefing) {
+        briefing.setBetaTestMode(false);
+        briefing.setProtocolReference("old");
+        return briefing;
+    }
+
+    private ResultActions approve(String json) throws Exception {
+        return mockMvc.perform(post("/api/consent-briefings/7/approve").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private void assertRefused(ResultActions response, String message) throws Exception {
+        response.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(message));
+        verify(repository, never()).save(any());
+    }
+
+    private static final String APPROVE = "{\"protocolReference\":\" protocol \"}";
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminApprovesABriefingAndEditingResetsIt() throws Exception {
+        complete(briefing(2, false));
+
+        approve(APPROVE).andExpect(status().isOk()).andExpect(jsonPath("$.betaTestMode").value(false))
+                .andExpect(jsonPath("$.protocolReference").value("protocol"))
+                // the page uses this to say what is missing
+                .andExpect(jsonPath("$.content.complete").value(true));
         mockMvc.perform(put("/api/consent-briefings/7").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Changed\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.betaTestMode").value(true))
                 .andExpect(jsonPath("$.protocolReference").doesNotExist());
-        ArgumentCaptor<ConsentBriefing> captor = ArgumentCaptor.forClass(ConsentBriefing.class);
-        verify(repository, times(2)).save(captor.capture());
-        assertEquals("Changed", captor.getValue().getContent().getTitle());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"protocolReference\":\"  \"}"})
+    @WithMockUser(roles = "ADMIN")
+    void approvalNeedsAReference(String json) throws Exception {
+        complete(briefing(2, false));
+
+        assertRefused(approve(json), "Enter the protocol number or exemption reference.");
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void aReferenceMustFitInItsColumn() throws Exception {
+        complete(briefing(2, false));
+
+        assertRefused(approve("{\"protocolReference\":\"%s\"}".formatted("x".repeat(256))),
+                "The reference can have at most 255 characters.");
+        approve("{\"protocolReference\":\" %s \"}".formatted("x".repeat(255))).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void anIncompleteBriefingCannotBeApproved() throws Exception {
+        String message = "Consent briefing 7 is not complete, so it cannot be approved.";
+        ConsentBriefing briefing = complete(briefing(2, false));
+        briefing.getContent().getElement5().setText("");
+        assertRefused(approve(APPROVE), message);
+        briefing.setContent(null);
+        assertRefused(approve(APPROVE), message);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void aTestInAGameCannotBeApproved() throws Exception {
+        complete(briefing(2, true));
+
+        assertRefused(approve(APPROVE), "Consent briefing 7 is in a game as a test, so it cannot be approved now."
+                + " Take it off the game first, or duplicate it, and approve the copy.");
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void theReferenceOfAnApprovedBriefingCanBeCorrectedInAGameToo() throws Exception {
+        complete(approved(briefing(2, true)));
+
+        approve(APPROVE).andExpect(status().isOk()).andExpect(jsonPath("$.betaTestMode").value(false))
+                .andExpect(jsonPath("$.protocolReference").value("protocol"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void theApprovalOfABriefingCanBeTakenAwayUnlessItIsInAGame() throws Exception {
+        complete(approved(briefing(2, true)));
+        assertRefused(mockMvc.perform(delete("/api/consent-briefings/7/approve").with(csrf())),
+                "Consent briefing 7 is in a game, so its approval cannot be taken away."
+                        + " The game can stop asking players instead.");
+
+        complete(approved(briefing(2, false)));
+        mockMvc.perform(delete("/api/consent-briefings/7/approve").with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.betaTestMode").value(true))
+                .andExpect(jsonPath("$.protocolReference").doesNotExist());
     }
 
     @Test

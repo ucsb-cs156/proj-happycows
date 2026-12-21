@@ -1,4 +1,4 @@
-import { useBackend } from "main/utils/useBackend";
+import { useBackend, useBackendMutation } from "main/utils/useBackend";
 
 // A consent briefing is attached to no game, or to one (see issue #503). While
 // it is attached, it cannot be edited or deleted, and `locked` is true.
@@ -45,3 +45,26 @@ export const findNewestOfGame = (briefings, gameId) =>
   briefings
     .filter((briefing) => briefing.gameId != null && briefing.gameId === gameId)
     .sort((a, b) => new Date(b.attachedAt) - new Date(a.attachedAt))[0];
+
+const approvalUrl = (id) => `/api/consent-briefings/${id}/approve`;
+const briefingKey = (id) => [`/api/consent-briefings/${id}`];
+
+/** For mutate({ protocolReference }). It also corrects the reference of an approved briefing. */
+export const useApproveBriefing = (id) =>
+  useBackendMutation(
+    ({ protocolReference }) => ({
+      method: "POST",
+      url: approvalUrl(id),
+      data: { protocolReference },
+    }),
+    {},
+    briefingKey(id),
+  );
+
+/** For mutate(). The briefing is in beta test mode again. */
+export const useWithdrawApproval = (id) =>
+  useBackendMutation(
+    () => ({ method: "DELETE", url: approvalUrl(id) }),
+    {},
+    briefingKey(id),
+  );

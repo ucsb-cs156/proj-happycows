@@ -2,6 +2,7 @@ package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.documents.DocumentFormat;
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
+import edu.ucsb.cs156.happiercows.errors.ConsentBriefingRefusedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
@@ -22,6 +23,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/consent-briefings")
 @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
 public class ConsentBriefingController extends ApiController {
+    private static final int MAX_REFERENCE_LENGTH = 255;
+
     private final ConsentBriefingRepository repository;
     private final ConsentBriefingFileService fileService;
 
@@ -118,21 +121,53 @@ public class ConsentBriefingController extends ApiController {
         return repository.save(copy);
     }
 
+    @Operation(summary = "Approve a briefing, or correct the reference of an approved one",
+            description = "Do this only after the Human Subjects Committee approved exactly this text")
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ConsentBriefing approve(@PathVariable long id, @RequestBody Map<String, String> request) {
         ConsentBriefing briefing = forUpdate(id);
-        requireUnlocked(briefing);
-        String reference = request.get("protocolReference");
-        if (reference == null || reference.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Protocol or exemption reference is required");
+        // Players who answered a test were told that their data won't be used
+        // for research. Correcting the reference doesn't change what they read.
+        if (briefing.isLocked() && briefing.isBetaTestMode()) {
+            throw new ConsentBriefingRefusedException(
+                    "Consent briefing %d is in a game as a test, so it cannot be approved now.".formatted(id)
+                            + " Take it off the game first, or duplicate it, and approve the copy.");
         }
         if (briefing.getContent() == null || !briefing.getContent().isComplete()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Briefing is incomplete");
+            throw new ConsentBriefingRefusedException(
+                    "Consent briefing %d is not complete, so it cannot be approved.".formatted(id));
         }
-        briefing.setProtocolReference(reference.trim());
+        briefing.setProtocolReference(checkReference(request.get("protocolReference")));
         briefing.setBetaTestMode(false);
+        return repository.save(briefing);
+    }
+
+    private static String checkReference(String reference) {
+        if (reference == null || reference.isBlank()) {
+            throw new ConsentBriefingRefusedException("Enter the protocol number or exemption reference.");
+        }
+        if (reference.strip().length() > MAX_REFERENCE_LENGTH) {
+            throw new ConsentBriefingRefusedException(
+                    "The reference can have at most %d characters.".formatted(MAX_REFERENCE_LENGTH));
+        }
+        return reference.strip();
+    }
+
+    @Operation(summary = "Take the approval away from a briefing that is not in a game")
+    @DeleteMapping("/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public ConsentBriefing withdrawApproval(@PathVariable long id) {
+        ConsentBriefing briefing = forUpdate(id);
+        if (briefing.isLocked()) {
+            throw new ConsentBriefingRefusedException(
+                    "Consent briefing %d is in a game, so its approval cannot be taken away.".formatted(id)
+                            + " The game can stop asking players instead.");
+        }
+        briefing.setProtocolReference(null);
+        briefing.setBetaTestMode(true);
         return repository.save(briefing);
     }
 

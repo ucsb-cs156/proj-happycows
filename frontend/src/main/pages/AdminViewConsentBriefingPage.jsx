@@ -3,10 +3,12 @@ import { Button, ButtonGroup } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
+import BriefingApproval from "main/components/ConsentBriefings/BriefingApproval";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import DownloadBriefing from "main/components/ConsentBriefings/DownloadBriefing";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
+import { hasRole, useCurrentUser } from "main/utils/currentUser";
 import { WHY_LOCKED, useDescribeGame } from "main/utils/consentBriefings";
 
 export default function AdminViewConsentBriefingPage() {
@@ -19,6 +21,7 @@ export default function AdminViewConsentBriefingPage() {
     url: `/api/consent-briefings/${id}`,
   });
   const describeGame = useDescribeGame();
+  const { data: currentUser } = useCurrentUser();
   const duplicateMutation = useBackendMutation(
     () => ({
       method: "POST",
@@ -90,6 +93,10 @@ export default function AdminViewConsentBriefingPage() {
             {formatDateTime(briefing.createdAt)} · Game:{" "}
             {describeGame(briefing)}
           </p>
+          <BriefingApproval
+            briefing={briefing}
+            isAdmin={hasRole(currentUser, "ROLE_ADMIN")}
+          />
           <ConsentBriefingView briefing={briefing} />
         </>
       )}

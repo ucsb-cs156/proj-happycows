@@ -86,7 +86,9 @@ function ConsentBriefingForm({
         Sample language and examples are illustrative only and have NOT been
         reviewed or approved by the Human Subjects Committee (HSC). Customize
         this briefing and obtain HSC approval or an exemption determination
-        before using it for research.
+        before using it for research. Leave the protocol number out of the text:
+        an admin enters it when they approve the briefing, and players see it
+        above the title.
       </div>
       <Form.Group className="mb-3">
         <Form.Label htmlFor="consentBriefing-title">Briefing title</Form.Label>

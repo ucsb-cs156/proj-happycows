@@ -53,6 +53,8 @@ describe("Consent briefing management pages", () => {
     gameId: 12,
   };
 
+  const draft = { ...unlocked, betaTestMode: true, protocolReference: null };
+
   const setup = () => {
     axiosMock.reset();
     mockedNavigate.mockClear();
@@ -378,9 +380,38 @@ describe("Consent briefing management pages", () => {
     ).toBeInTheDocument();
   });
 
-  test("saves updated briefing content through the PUT endpoint", async () => {
+  test("warns that changing an approved briefing takes the approval away", async () => {
+    const warning =
+      "If you save changes, this briefing is no longer approved. An admin can approve it again once the Human Subjects Committee has approved the new text.";
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     setup();
     axiosMock.onGet("/api/consent-briefings/7").reply(200, unlocked);
+    axiosMock.onPut("/api/consent-briefings/7").reply(200, draft);
+
+    renderPage(
+      <AdminEditConsentBriefingPage />,
+      "/admin/consent-briefings/7/edit",
+    );
+    const save = await screen.findByTestId("ConsentBriefingForm-submit");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      `${warning} To keep the approved text, duplicate the briefing, and edit the copy.`,
+    );
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(`${warning} Continue?`),
+    );
+    expect(axiosMock.history.put).toHaveLength(0);
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(save);
+    await waitFor(() => expect(axiosMock.history.put).toHaveLength(1));
+    confirm.mockRestore();
+  });
+
+  test("saves updated briefing content through the PUT endpoint", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    setup();
+    axiosMock.onGet("/api/consent-briefings/7").reply(200, draft);
     axiosMock
       .onPut("/api/consent-briefings/7")
       .reply(200, { ...unlocked, betaTestMode: true });
@@ -390,9 +421,12 @@ describe("Consent briefing management pages", () => {
       "/admin/consent-briefings/7/edit",
     );
 
+    // it does not warn about a draft
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.change(await screen.findByTestId("ConsentBriefingForm-title"), {
       target: { value: "Updated consent text" },
     });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("ConsentBriefingForm-submit"));
     await waitFor(() => expect(axiosMock.history.put).toHaveLength(1));
     expect(JSON.parse(axiosMock.history.put[0].data).title).toBe(
@@ -405,6 +439,8 @@ describe("Consent briefing management pages", () => {
     expect(mockToast).toHaveBeenCalledWith(
       "Consent briefing updated. It is now in beta test mode.",
     );
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
     expect(
       screen.queryByTestId("ConsentBriefingForm-title"),
     ).not.toBeInTheDocument();
@@ -412,7 +448,7 @@ describe("Consent briefing management pages", () => {
 
   test("keeps the edit form available after the API rejects an update", async () => {
     setup();
-    axiosMock.onGet("/api/consent-briefings/7").reply(200, unlocked);
+    axiosMock.onGet("/api/consent-briefings/7").reply(200, draft);
     axiosMock
       .onPut("/api/consent-briefings/7")
       .reply(400, { message: "Invalid consent briefing" });
@@ -457,6 +493,27 @@ describe("Consent briefing management pages", () => {
         `ID: 8 · Owner ID: 42 · Created: ${expectedCreatedAt} · Game: Chem Cows (active)`,
       ),
     );
+  });
+
+  test("only an admin has the buttons for the approval", async () => {
+    setup();
+    axiosMock.onGet("/api/consent-briefings/7").reply(200, unlocked);
+    const { unmount } = renderPage(
+      <AdminViewConsentBriefingPage />,
+      "/admin/consent-briefings/7",
+    );
+    expect(await screen.findByTestId("BriefingApproval")).toHaveTextContent(
+      /^Approved \(HSC-42\)\. .* needs a new approval\.$/,
+    );
+    unmount();
+
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.adminUser);
+    renderPage(<AdminViewConsentBriefingPage />, "/admin/consent-briefings/7");
+    expect(
+      await screen.findByRole("button", { name: "Take the approval away" }),
+    ).toBeInTheDocument();
   });
 
   test("approved read-only view omits beta notice, and can be duplicated", async () => {

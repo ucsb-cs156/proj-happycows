@@ -70,6 +70,27 @@ A player may decide at the moment when somebody detaches the briefing. Both lock
 waits for the other: either the briefing is detached and the player is told that it changed, or the decision is saved and the
 briefing stays.
 
+# From a draft to an approved briefing
+
+A briefing is in **beta test mode** until an admin approves it
+([#512](https://github.com/ucsb-cs156/proj-happycows/issues/512)). Until then, players are told that it is only a test, and
+their data can't be used for research.
+
+1. An instructor or admin writes the briefing. The protocol number is not part of the text.
+2. They download it, and submit it to the Human Subjects Committee.
+3. Once the committee has approved exactly this text, or decided that it is exempt, an admin opens the page of the briefing,
+   chooses **Approve**, and enters the protocol number or exemption reference. Players see it above the title.
+4. The instructor chooses the briefing for a game.
+
+Some rules keep the approval honest:
+
+* **Changing the title or the text takes the approval away.** The page warns before it saves.
+* **A test that is in a game can't be approved**, because its players were told that their data won't be used for research.
+  If no player has decided yet, take it off the game, approve it, and choose it again. Otherwise, duplicate it, approve the
+  copy, and choose the copy. Players are then asked again.
+* **The reference can be corrected at any time**, also in a game, because that doesn't change what was approved.
+* **An admin can take the approval away** while the briefing isn't in a game. A game can stop asking instead.
+
 # Downloading a briefing
 
 A briefing can be downloaded as a Word, PDF or Markdown file ([#511](https://github.com/ucsb-cs156/proj-happycows/issues/511)):
