@@ -6,11 +6,13 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
+import { WHY_LOCKED, useDescribeGame } from "main/utils/consentBriefings";
 
 export default function AdminViewConsentBriefingPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const duplicating = useRef(false);
+  const describeGame = useDescribeGame();
   const { data: briefing } = useBackend([`/api/consent-briefings/${id}`], {
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     method: "GET",
@@ -71,9 +73,7 @@ export default function AdminViewConsentBriefingPage() {
           <h1>{briefing.content?.title || "Consent Briefing"}</h1>
           {briefing.locked && (
             <p className="alert alert-info" role="note">
-              This briefing is locked because it is attached to a game. It
-              cannot be edited or deleted; preserving its content keeps the
-              consent version associated with that game unchanged.
+              {WHY_LOCKED}
             </p>
           )}
           <p>
@@ -81,8 +81,8 @@ export default function AdminViewConsentBriefingPage() {
             {briefing.clonedFromId != null &&
               ` (duplicated from ${briefing.clonedFromId})`}{" "}
             · Owner ID: {briefing.ownerId} · Created:{" "}
-            {formatDateTime(briefing.createdAt)} ·{" "}
-            {briefing.locked ? "Locked" : "Unlocked"}
+            {formatDateTime(briefing.createdAt)} · Game:{" "}
+            {describeGame(briefing)}
           </p>
           <ConsentBriefingView briefing={briefing} />
         </>

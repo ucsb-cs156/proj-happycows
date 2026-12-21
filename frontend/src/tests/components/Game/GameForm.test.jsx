@@ -828,6 +828,171 @@ describe("GameForm tests", () => {
     confirmSpy.mockRestore();
   });
 
+  describe("when the consent briefing changes", () => {
+    const EDITING_RULE =
+      " It cannot be edited while it is in this game, and once a player has decided about it, it stays with this game.";
+    const BETA_WARNING =
+      " It is in beta test mode: players are told that it is only a test, and their answers cannot be used for research.";
+
+    // Two free briefings, three that this game had one after the other (6 was
+    // the last), and one in another game
+    const briefings = [
+      { id: 3, gameId: null, betaTestMode: false, content: { title: "A" } },
+      { id: 4, gameId: null, betaTestMode: true, content: { title: "B" } },
+      { id: 5, gameId: 1, attachedAt: "2026-12-01T10:00:00Z" },
+      { id: 6, gameId: 1, attachedAt: "2026-12-10T10:00:00Z" },
+      { id: 7, gameId: 1, attachedAt: "2026-12-05T10:00:00Z" },
+      { id: 8, gameId: 2, attachedAt: "2026-12-20T10:00:00Z" },
+    ];
+    const submitAction = vi.fn();
+    let confirmSpy;
+
+    beforeEach(() => {
+      submitAction.mockClear();
+      confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+      axiosMock
+        .onGet("/api/game/all-health-update-strategies")
+        .reply(200, healthUpdateStrategyListFixtures.real);
+      axiosMock.onGet("/api/consent-briefings").reply(200, briefings);
+    });
+
+    afterEach(() => {
+      confirmSpy.mockRestore();
+    });
+
+    const renderForm = async (consentBriefingId) => {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <Router>
+            <GameForm
+              initialGame={{
+                ...gameFixtures.threeGame[0],
+                id: 1,
+                lastDate: "2022-06-05T15:50:10",
+                consentBriefingId,
+              }}
+              submitAction={submitAction}
+            />
+          </Router>
+        </QueryClientProvider>,
+      );
+      await screen.findByRole("option", { name: "3: A (approved)" });
+    };
+
+    const chooseAndSubmit = async (value) => {
+      fireEvent.change(screen.getByTestId("GameForm-consentBriefingId"), {
+        target: { value },
+      });
+      fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+      await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1));
+    };
+
+    test("offers the free briefings, and the last one of this game", async () => {
+      await renderForm(6);
+
+      const select = screen.getByTestId("GameForm-consentBriefingId");
+      expect([...select.options].map((option) => option.value)).toEqual([
+        "",
+        "3",
+        "4",
+        "6",
+      ]);
+      expect(select).toHaveValue("6");
+      const help = screen.getByTestId("GameForm-consentBriefingHelp");
+      expect(help).toHaveTextContent(
+        /^A briefing can be in only one game\. To use the text of one that is in another game, duplicate it first\.$/,
+      );
+      expect(screen.getByText("duplicate it")).toHaveAttribute(
+        "href",
+        "/admin/consent-briefings",
+      );
+    });
+
+    test("offers only the free briefings for a new game", async () => {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <Router>
+            <GameForm />
+          </Router>
+        </QueryClientProvider>,
+      );
+      await screen.findByRole("option", { name: "3: A (approved)" });
+
+      const select = screen.getByTestId("GameForm-consentBriefingId");
+      expect([...select.options].map((option) => option.value)).toEqual([
+        "",
+        "3",
+        "4",
+      ]);
+      expect(
+        screen.getByTestId("GameForm-consentBriefingHelp"),
+      ).toHaveTextContent(/^A briefing can be in only one game/);
+    });
+
+    test("a game that has stopped asking can ask again", async () => {
+      await renderForm(null);
+      expect(
+        screen.getByTestId("GameForm-consentBriefingHelp"),
+      ).toHaveTextContent(
+        /^This game has stopped asking\. To ask again, choose briefing 6\. A briefing can be/,
+      );
+
+      await chooseAndSubmit("6");
+
+      expect(confirmSpy).toHaveBeenCalledWith(
+        "Players will be asked about this briefing again, except those who have already decided about it. Continue?",
+      );
+      await waitFor(() =>
+        expect(submitAction).toHaveBeenCalledWith(
+          expect.objectContaining({ consentBriefingId: 6 }),
+        ),
+      );
+    });
+
+    test.each([
+      [
+        "a first briefing",
+        null,
+        "3",
+        `Players will be asked about this briefing.${EDITING_RULE} Continue?`,
+      ],
+      [
+        "another briefing",
+        6,
+        "4",
+        `Players will be asked about this briefing instead of the current one, even if they have already answered.${EDITING_RULE}${BETA_WARNING} Continue?`,
+      ],
+      [
+        "no briefing",
+        6,
+        "",
+        "Players will no longer be asked for a decision. If a player has already decided about the current briefing, it stays with this game, and you can choose it again later. Continue?",
+      ],
+    ])("says what %s means", async (_name, current, value, message) => {
+      await renderForm(current);
+
+      await chooseAndSubmit(value);
+
+      expect(confirmSpy).toHaveBeenCalledWith(message);
+      await waitFor(() =>
+        expect(submitAction).toHaveBeenCalledWith(
+          expect.objectContaining({
+            consentBriefingId: value === "" ? null : Number(value),
+          }),
+        ),
+      );
+    });
+
+    test("does nothing if the change is not confirmed", async () => {
+      confirmSpy.mockReturnValue(false);
+      await renderForm(6);
+
+      await chooseAndSubmit("3");
+
+      expect(submitAction).not.toHaveBeenCalled();
+    });
+  });
+
   test("submits no briefing, without asking, for a game that has none when no briefings are listed", async () => {
     axiosMock
       .onGet("/api/game/all-health-update-strategies")

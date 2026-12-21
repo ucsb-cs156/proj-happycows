@@ -323,7 +323,7 @@ describe("AdminEditGamePage tests", () => {
         }),
       ); // posted object
       expect(window.confirm).toHaveBeenCalledWith(
-        "Players who were asked about the current briefing will need to review and answer the replacement. Their current answer will not apply to the replacement. Continue?",
+        "Players will be asked about this briefing instead of the current one, even if they have already answered. It cannot be edited while it is in this game, and once a player has decided about it, it stays with this game. Continue?",
       );
       window.confirm.mockRestore();
     });

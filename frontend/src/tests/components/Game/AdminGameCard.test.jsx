@@ -107,7 +107,7 @@ describe("AdminGameCard tests", () => {
 
     expect(
       screen.getByTestId("AdminGameCard-ConsentBriefing-1"),
-    ).toHaveTextContent("Attached");
+    ).toHaveTextContent(/^Active$/);
     expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
     expect(screen.getByTestId("AdminGameCard-Delete-1")).toBeInTheDocument();
     // It could tell an instructor who agreed to the research (see issue #447).
@@ -147,7 +147,7 @@ describe("AdminGameCard tests", () => {
 
     expect(
       screen.getByTestId("AdminGameCard-ConsentBriefing-1"),
-    ).toHaveTextContent("None");
+    ).toHaveTextContent(/^None active$/);
   });
 
   test("displays all game fields correctly", () => {

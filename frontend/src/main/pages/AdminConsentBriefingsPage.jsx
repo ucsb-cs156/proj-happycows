@@ -6,6 +6,7 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import OurTable from "main/components/OurTable";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
+import { describeStatus, useDescribeGame } from "main/utils/consentBriefings";
 
 export default function AdminConsentBriefingsPage() {
   const LIST_URL = "/api/consent-briefings";
@@ -13,6 +14,7 @@ export default function AdminConsentBriefingsPage() {
   const navigate = useNavigate();
   const [briefingToDelete, setBriefingToDelete] = useState(null);
   const duplicating = useRef(false);
+  const describeGame = useDescribeGame();
   const { data: briefings } = useBackend(
     [LIST_URL],
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
@@ -68,16 +70,8 @@ export default function AdminConsentBriefingsPage() {
       accessor: "createdAt",
       Cell: ({ value }) => formatDateTime(value),
     },
-    {
-      Header: "Beta state",
-      accessor: "betaTestMode",
-      Cell: ({ value }) => (value ? "Beta testing" : "Approved"),
-    },
-    {
-      Header: "Locked",
-      accessor: "locked",
-      Cell: ({ value }) => (value ? "Locked" : "Unlocked"),
-    },
+    { Header: "Status", accessor: describeStatus },
+    { Header: "Game", accessor: describeGame },
     {
       Header: "View",
       Cell: ({ row }) => (
@@ -95,7 +89,7 @@ export default function AdminConsentBriefingsPage() {
       Cell: ({ row }) =>
         row.original.locked ? (
           <span data-testid={`ConsentBriefingsTable-row-${row.index}-edit`}>
-            Locked
+            In a game
           </span>
         ) : (
           <Button
@@ -127,7 +121,7 @@ export default function AdminConsentBriefingsPage() {
       Cell: ({ row }) =>
         row.original.locked ? (
           <span data-testid={`ConsentBriefingsTable-row-${row.index}-delete`}>
-            Locked
+            In a game
           </span>
         ) : (
           <Button
@@ -166,9 +160,7 @@ export default function AdminConsentBriefingsPage() {
         <Modal.Header closeButton>
           <Modal.Title>Delete consent briefing?</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
-          This cannot be undone. Locked briefings cannot be deleted.
-        </Modal.Body>
+        <Modal.Body>This cannot be undone.</Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setBriefingToDelete(null)}>
             Cancel

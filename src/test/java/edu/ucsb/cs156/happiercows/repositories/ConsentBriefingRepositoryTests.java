@@ -2,6 +2,7 @@ package edu.ucsb.cs156.happiercows.repositories;
 
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -28,6 +29,8 @@ public class ConsentBriefingRepositoryTests {
         briefing.getContent().getElement1().setText("Research details");
         briefing.getContent().getElement4().setNotApplicable(true);
         briefing.setClonedFromId(42L);
+        briefing.setGameId(12L);
+        briefing.setAttachedAt(Instant.parse("2026-12-01T10:00:00Z"));
         long id = repository.save(briefing).getId();
         entityManager.flush();
         entityManager.clear();
@@ -38,7 +41,9 @@ public class ConsentBriefingRepositoryTests {
         assertEquals("Research details", saved.getContent().getElement1().getText());
         assertTrue(saved.getContent().getElement4().isNotApplicable());
         assertTrue(saved.isBetaTestMode());
-        assertFalse(saved.isLocked());
+        assertEquals(12L, saved.getGameId());
+        assertEquals(Instant.parse("2026-12-01T10:00:00Z"), saved.getAttachedAt());
+        assertTrue(saved.isLocked());
         assertNotNull(saved.getCreatedAt());
         assertEquals(42L, saved.getClonedFromId());
         assertEquals(1, repository.findByOwnerId(ownerId).size());

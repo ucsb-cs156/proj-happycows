@@ -32,7 +32,7 @@ public class ConsentBriefingControllerTests extends ControllerTestCase {
         ConsentBriefing briefing = new ConsentBriefing();
         briefing.setId(7);
         briefing.setOwnerId(owner);
-        briefing.setLocked(locked);
+        briefing.setGameId(locked ? 12L : null);
         return briefing;
     }
 

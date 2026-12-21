@@ -42,6 +42,7 @@ describe("Consent briefing management pages", () => {
     betaTestMode: false,
     protocolReference: "HSC-42",
     locked: false,
+    gameId: null,
   };
   const locked = {
     ...unlocked,
@@ -49,6 +50,7 @@ describe("Consent briefing management pages", () => {
     content: { title: "Attached briefing" },
     betaTestMode: true,
     locked: true,
+    gameId: 12,
   };
 
   const setup = () => {
@@ -62,6 +64,10 @@ describe("Consent briefing management pages", () => {
     axiosMock
       .onGet("/api/systemInfo")
       .reply(200, systemInfoFixtures.showingNeither);
+    axiosMock.onGet("/api/game/all").reply(200, [
+      { id: 11, name: "Bio Cows", consentBriefingId: null },
+      { id: 12, name: "Chem Cows", consentBriefingId: 8 },
+    ]);
   };
 
   const renderPage = (page, path = "/admin/consent-briefings") =>
@@ -84,7 +90,7 @@ describe("Consent briefing management pages", () => {
       </QueryClientProvider>,
     );
 
-  test("lists owners and status and keeps locked briefing viewable, and can duplicate it", async () => {
+  test("lists owners and status and the games, and can show and duplicate a briefing that is in a game", async () => {
     setup();
     axiosMock
       .onGet("/api/consent-briefings")
@@ -92,6 +98,8 @@ describe("Consent briefing management pages", () => {
         locked,
         unlocked,
         { ...unlocked, id: 10, ownerId: 99, content: null },
+        { ...locked, id: 6, ownerId: 99 },
+        { ...locked, id: 5, ownerId: 99, gameId: 13 },
       ]);
     axiosMock
       .onPost("/api/consent-briefings/8/clone")
@@ -99,15 +107,15 @@ describe("Consent briefing management pages", () => {
 
     renderPage(<AdminConsentBriefingsPage />);
 
-    expect(await screen.findByText("Attached briefing")).toBeInTheDocument();
+    expect(await screen.findAllByText("Attached briefing")).toHaveLength(3);
     expect(screen.getAllByText("42")).toHaveLength(2);
     for (const header of [
       "ID",
       "Title",
       "Owner ID",
       "Created",
-      "Beta state",
-      "Locked",
+      "Status",
+      "Game",
       "View",
       "Edit",
       "Duplicate",
@@ -123,18 +131,20 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByTestId("ConsentBriefingsTable-cell-row-2-col-Title"),
     ).toBeEmptyDOMElement();
-    expect(
-      screen.getByTestId("ConsentBriefingsTable-cell-row-1-col-betaTestMode"),
-    ).toHaveTextContent("Approved");
-    expect(
-      screen.getByTestId("ConsentBriefingsTable-cell-row-0-col-locked"),
-    ).toHaveTextContent("Locked");
-    expect(
-      screen.getByTestId("ConsentBriefingsTable-cell-row-1-col-locked"),
-    ).toHaveTextContent("Unlocked");
+    const cell = (row, column) =>
+      screen.getByTestId(`ConsentBriefingsTable-cell-row-${row}-col-${column}`);
+    expect(cell(0, "Status")).toHaveTextContent(/^Beta testing$/);
+    expect(cell(1, "Status")).toHaveTextContent(/^Approved \(HSC-42\)$/);
+    await waitFor(() =>
+      expect(cell(0, "Game")).toHaveTextContent(/^Chem Cows \(active\)$/),
+    );
+    expect(cell(1, "Game")).toHaveTextContent(/^None$/);
+    // an earlier briefing of the same game, and one of a deleted game
+    expect(cell(3, "Game")).toHaveTextContent(/^Chem Cows \(not active\)$/);
+    expect(cell(4, "Game")).toHaveTextContent(/^Game 13 \(deleted\)$/);
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-0-delete"),
-    ).toHaveTextContent("Locked");
+    ).toHaveTextContent("In a game");
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-1-edit"),
     ).toHaveAttribute("href", "/admin/consent-briefings/7/edit");
@@ -149,14 +159,12 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByTestId("ConsentBriefingsTable-cell-row-0-col-createdAt"),
     ).not.toBeEmptyDOMElement();
-    expect(screen.getByText("Beta testing")).toBeInTheDocument();
-    expect(screen.getAllByText("Locked").length).toBeGreaterThan(0);
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-0-view"),
     ).toHaveAttribute("href", "/admin/consent-briefings/8");
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-0-edit").textContent,
-    ).toBe("Locked");
+    ).toBe("In a game");
 
     const duplicateButton = screen.getByTestId(
       "ConsentBriefingsTable-row-0-duplicate",
@@ -306,7 +314,7 @@ describe("Consent briefing management pages", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("shows the locked-version explanation when editing a locked briefing", async () => {
+  test("explains why a briefing that is in a game cannot be edited", async () => {
     setup();
     axiosMock.onGet("/api/consent-briefings/8").reply(200, locked);
 
@@ -316,7 +324,7 @@ describe("Consent briefing management pages", () => {
     );
 
     expect(
-      await screen.findByText(/locked because it is attached to a game/i),
+      await screen.findByText(/^This briefing is attached to a game, so it/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/preserving its content keeps the consent version/i),
@@ -421,7 +429,7 @@ describe("Consent briefing management pages", () => {
     );
   });
 
-  test("read-only view uses the saved beta state and shows the locked explanation", async () => {
+  test("read-only view uses the saved beta state, and explains why the briefing is locked", async () => {
     setup();
     axiosMock.onGet("/api/consent-briefings/8").reply(200, locked);
 
@@ -431,12 +439,9 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByTestId("ConsentBriefingView-beta-notice"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/locked because it is attached to a game/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/consent version associated with that game/i),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "This briefing is attached to a game, so it cannot be edited or deleted. That way, it stays the same as what the players of the game read. To change it, or to use it in another game, duplicate it.",
+    );
     const expectedCreatedAt = new Intl.DateTimeFormat("en-US", {
       year: "numeric",
       month: "2-digit",
@@ -445,8 +450,10 @@ describe("Consent briefing management pages", () => {
       minute: "2-digit",
       hour12: true,
     }).format(new Date(locked.createdAt));
-    expect(screen.getByText(/Owner ID:/)).toHaveTextContent(
-      `ID: 8 · Owner ID: 42 · Created: ${expectedCreatedAt} · Locked`,
+    await waitFor(() =>
+      expect(screen.getByText(/Owner ID:/)).toHaveTextContent(
+        `ID: 8 · Owner ID: 42 · Created: ${expectedCreatedAt} · Game: Chem Cows (active)`,
+      ),
     );
   });
 
@@ -467,8 +474,8 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.queryByTestId("ConsentBriefingView-beta-notice"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/Unlocked/)).toHaveTextContent(
-      /^ID: 7 \(duplicated from 3\) · Owner ID: 42/,
+    expect(screen.getByText(/Owner ID/)).toHaveTextContent(
+      /^ID: 7 \(duplicated from 3\) · Owner ID: 42 .* · Game: None$/,
     );
     expect(screen.getByText("Edit")).toHaveAttribute(
       "href",

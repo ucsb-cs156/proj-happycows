@@ -8,7 +8,6 @@ import edu.ucsb.cs156.happiercows.entities.GamePlus;
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
-import edu.ucsb.cs156.happiercows.entities.GameConsentBriefing;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.CreateGameParams;
 import edu.ucsb.cs156.happiercows.models.DashboardSettingsParams;
@@ -20,7 +19,6 @@ import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
-import edu.ucsb.cs156.happiercows.repositories.GameConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
 import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
 import edu.ucsb.cs156.happiercows.services.ConsentDecisionService;
@@ -49,7 +47,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.time.Instant;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -88,9 +85,6 @@ public class GameController extends ApiController {
 
     @Autowired
     ConsentBriefingRepository consentBriefingRepository;
-
-    @Autowired
-    GameConsentBriefingRepository gameConsentBriefingRepository;
 
     @Autowired
     ConsentBriefingService consentBriefingService;
@@ -275,11 +269,8 @@ public class GameController extends ApiController {
 
         updated.setHidden(params.isHidden());
         updated.setCourseId(params.getCourseId());
-        updateConsentBriefing(updated, params.getConsentBriefingId());
         Game saved = gameRepository.save(updated);
-        if (creating && params.getConsentBriefingId() != null) {
-            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());
-        }
+        chooseConsentBriefing(saved, params);
 
         return ResponseEntity.status(status).build();
     }
@@ -344,7 +335,6 @@ public class GameController extends ApiController {
                 .carryingCapacity(params.getCarryingCapacity())
                 .hidden(params.isHidden())
                 .courseId(params.getCourseId())
-                .consentBriefingId(null)
                 .ownerId(ownerId);
 
         // ok to set null values for these, so old backend still works
@@ -393,13 +383,8 @@ public class GameController extends ApiController {
 
         validateDates(params);
 
-        if (params.getConsentBriefingId() != null) {
-            updateConsentBriefing(game, params.getConsentBriefingId());
-        }
         Game saved = gameRepository.save(game);
-        if (params.getConsentBriefingId() != null) {
-            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());
-        }
+        chooseConsentBriefing(saved, params);
         String body = mapper.writeValueAsString(saved);
 
         return ResponseEntity.ok().body(body);
@@ -410,37 +395,11 @@ public class GameController extends ApiController {
                 .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN"));
     }
 
-    private void updateConsentBriefing(Game game, Long requestedBriefingId) {
-        Long currentBriefingId = game.getConsentBriefingId();
-        if (Objects.equals(currentBriefingId, requestedBriefingId)) {
-            return;
-        }
-
-        if (requestedBriefingId != null) {
-            consentBriefingService.lockForAttachment(
-                    requestedBriefingId, getCurrentUser().getUser().getId(), isAdmin());
-        }
-
-        if (currentBriefingId != null) {
-            for (GameConsentBriefing history :
-                    gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(game.getId())) {
-                history.setDetachedAt(Instant.now());
-                gameConsentBriefingRepository.save(history);
-            }
-        }
-        game.setConsentBriefingId(requestedBriefingId);
-
-        if (requestedBriefingId != null && game.getId() != 0) {
-            recordConsentBriefingAttachment(game, requestedBriefingId);
-        }
-    }
-
-    private void recordConsentBriefingAttachment(Game game, long briefingId) {
-        GameConsentBriefing history = new GameConsentBriefing();
-        history.setGameId(game.getId());
-        history.setConsentBriefingId(briefingId);
-        history.setAttachedAt(Instant.now());
-        gameConsentBriefingRepository.save(history);
+    // After the game is saved, because a briefing is attached to it by its id.
+    // The game's own change is saved when the transaction ends.
+    private void chooseConsentBriefing(Game saved, CreateGameParams params) {
+        consentBriefingService.chooseBriefing(
+                saved, params.getConsentBriefingId(), getCurrentUser().getUser().getId(), isAdmin());
     }
 
     /**
@@ -549,10 +508,7 @@ public class GameController extends ApiController {
             farmerRepository.delete(game);
         }
 
-        for (GameConsentBriefing history : gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(id)) {
-            history.setDetachedAt(Instant.now());
-            gameConsentBriefingRepository.save(history);
-        }
+        consentBriefingService.releaseUndecided(id);
         gameRepository.deleteById(id);
 
         String responseString = String.format("game with id %d deleted", id);

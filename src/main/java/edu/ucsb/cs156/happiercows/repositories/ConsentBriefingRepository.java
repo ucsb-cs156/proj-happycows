@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 public interface ConsentBriefingRepository extends CrudRepository<ConsentBriefing, Long> {
     List<ConsentBriefing> findByOwnerId(long ownerId);
 
+    /** The briefings attached to a game. The one that was attached last comes first. */
+    List<ConsentBriefing> findAllByGameIdOrderByAttachedAtDescIdDesc(long gameId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from consent_briefings b where b.id = :id")
     Optional<ConsentBriefing> findForUpdate(@Param("id") long id);

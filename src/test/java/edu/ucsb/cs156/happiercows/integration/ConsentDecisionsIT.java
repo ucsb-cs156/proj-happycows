@@ -83,7 +83,6 @@ public class ConsentDecisionsIT {
     private long saveBriefing(User owner) {
         ConsentBriefing consentBriefing = new ConsentBriefing();
         consentBriefing.setOwnerId(owner.getId());
-        consentBriefing.setLocked(true);
         consentBriefing.getContent().setTitle("May we use your data?");
         return consentBriefingRepository.save(consentBriefing).getId();
     }
