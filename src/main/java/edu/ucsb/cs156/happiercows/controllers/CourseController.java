@@ -60,8 +60,12 @@ public class CourseController extends ApiController {
     @Operation(summary = "List the courses the current user can manage: every course for an admin, and their own courses for an instructor")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/managed")
-    public List<Course> coursesUserCanManage() {
-        return courseAccessService.getCoursesUserCanManage(getCurrentUser());
+    public List<Course> coursesUserCanManage(
+            @Parameter(name = "ownOnly", description = "only the courses that the current user owns, for an admin too")
+            @RequestParam(defaultValue = "false") boolean ownOnly) {
+        return ownOnly
+                ? courseAccessService.getCoursesUserOwns(getCurrentUser())
+                : courseAccessService.getCoursesUserCanManage(getCurrentUser());
     }
 
     @Operation(summary = "Get a course by id")

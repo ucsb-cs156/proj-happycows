@@ -78,8 +78,13 @@ public class ReportsController extends ApiController {
     @Operation(summary = "Get the report headers for every game that the current user manages")
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/managed")
-    public Iterable<Report> managedReports() {
-        List<Long> gameIds = gameAccessService.getGamesUserCanManage(getCurrentUser()).stream()
+    public Iterable<Report> managedReports(
+            @Parameter(name = "ownOnly", description = "only the reports on games that the current user owns, for an admin too")
+            @RequestParam(defaultValue = "false") boolean ownOnly) {
+        List<Game> games = ownOnly
+                ? gameAccessService.getGamesUserOwns(getCurrentUser())
+                : gameAccessService.getGamesUserCanManage(getCurrentUser());
+        List<Long> gameIds = games.stream()
                 .map(Game::getId)
                 .toList();
         return reportRepository.findAllByGameIdIn(gameIds, REPORT_ORDER);

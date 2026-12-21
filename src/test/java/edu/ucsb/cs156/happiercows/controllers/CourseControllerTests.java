@@ -556,6 +556,17 @@ public class CourseControllerTests extends ControllerTestCase {
     assertEquals(mapper.writeValueAsString(List.of(myCourse, theirCourse, nobodysCourse)), response);
   }
 
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void admin_can_ask_for_only_the_courses_that_they_own() throws Exception {
+    setUpCourses();
+
+    String response = mockMvc.perform(get("/api/course/managed?ownOnly=true"))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+    assertEquals(mapper.writeValueAsString(List.of(myCourse)), response);
+  }
+
   @WithMockUser(roles = {"INSTRUCTOR"})
   @Test
   public void instructor_gets_only_their_own_courses_as_managed() throws Exception {
