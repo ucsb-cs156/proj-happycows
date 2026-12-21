@@ -4,6 +4,7 @@ import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.errors.ConsentBriefingRefusedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.models.GameConsentBriefings;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.ConsentDecisionRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
@@ -29,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
  * has stopped asking has no active briefing.</li>
  * </ul>
  *
- * <p>Call these methods in the transaction that locked the game's row
+ * <p>Call the methods that change something in the transaction that locked the game's row
  * ({@code GameRepository.findForUpdate}). ConsentDecisionService locks it too, so
  * nobody can decide about a briefing while it is being taken off the game.
  */
@@ -43,6 +44,28 @@ public class ConsentBriefingService {
 
     @Autowired
     private GameRepository gameRepository;
+
+    /** A game's briefings, and who has decided about them, but not what they decided. */
+    @Transactional(readOnly = true)
+    public GameConsentBriefings describe(Game game) {
+        Long activeId = game.getConsentBriefingId();
+        return new GameConsentBriefings(
+                game.getName(),
+                findAttached(game.getId()).stream()
+                        .map(briefing -> new GameConsentBriefings.Briefing(
+                                briefing.getId(),
+                                briefing.getContent().getTitle(),
+                                briefing.getAttachedAt(),
+                                Objects.equals(briefing.getId(), activeId),
+                                briefing.isBetaTestMode(),
+                                briefing.getProtocolReference(),
+                                !hasDecisions(briefing.getId()),
+                                consentDecisionRepository.findNamesOfPlayersWhoDecided(briefing.getId())))
+                        .toList(),
+                activeId == null
+                        ? List.of()
+                        : consentDecisionRepository.findNamesOfPlayersWhoHaveNotDecided(game.getId(), activeId));
+    }
 
     /**
      * Makes this the game's active briefing, as chosen on the page for creating

@@ -13,7 +13,7 @@ const WITHDRAW =
 // Why nobody can approve this briefing now, or undefined if an admin can
 const whyNot = ({ locked, content }) => {
   if (locked) {
-    return "This briefing is in a game as a test, so it can't be approved. Its players were told that their data won't be used for research. If no player has decided about it yet, take it off the game first. Otherwise, duplicate it, approve the copy, and choose the copy for the game. Players will then be asked again.";
+    return "This briefing is in a game as a test, so it can't be approved. Its players were told that their data won't be used for research. If no player has decided about it yet, take it off the game first: List Games has a Consent Briefings button for each game. Otherwise, duplicate it, approve the copy, and choose the copy for the game. Players will then be asked again.";
   }
   if (!content?.complete) {
     return "This briefing isn't complete yet, so it can't be approved. It needs a title, and each section needs a text, or has to be marked as not applicable.";

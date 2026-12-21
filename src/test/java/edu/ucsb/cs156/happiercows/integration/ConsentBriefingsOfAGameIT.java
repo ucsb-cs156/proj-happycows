@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -121,9 +122,18 @@ public class ConsentBriefingsOfAGameIT {
     }
 
     private ResultActions decide(String email, long briefing) throws Exception {
+        return decide(email, briefing, true);
+    }
+
+    private ResultActions decide(String email, long briefing, boolean agreed) throws Exception {
         return as(email, post("/api/consent-decisions").contentType(MediaType.APPLICATION_JSON).content("""
-                {"gameId": %d, "consentBriefingId": %d, "agreed": true, "fullName": "Signed"}
-                """.formatted(game, briefing)));
+                {"gameId": %d, "consentBriefingId": %d, "agreed": %s, "fullName": "Signed"}
+                """.formatted(game, briefing, agreed)));
+    }
+
+    private String whatTheOwnerSees() throws Exception {
+        return as(OWNER, get("/api/game/consent-briefings?gameId=" + game)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
     }
 
     private ResultActions join(String email) throws Exception {
@@ -190,6 +200,35 @@ public class ConsentBriefingsOfAGameIT {
         assertEquals(game, gameOf(first));
         as(OWNER, delete("/api/consent-briefings/" + first)).andExpect(status().isConflict());
         as(OWNER, delete("/api/consent-briefings/" + mistake)).andExpect(status().isOk());
+    }
+
+    // See issue #506
+    @Test
+    public void the_owner_sees_who_has_decided_and_nothing_that_depends_on_what() throws Exception {
+        userRepository.save(User.builder().email("other@example.org").instructor(true).build());
+        join(SAM).andExpect(status().isOk());
+        long briefing = saveBriefing();
+        choose(game, briefing).andExpect(status().isNoContent());
+        as(OWNER, get("/api/game/consent-briefings?gameId=" + game)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.briefings[0].active").value(true))
+                .andExpect(jsonPath("$.briefings[0].detachable").value(true))
+                .andExpect(jsonPath("$.briefings[0].decided").isEmpty())
+                .andExpect(jsonPath("$.notDecided").value(SAM));
+
+        decide(PAT, briefing, true).andExpect(status().isOk());
+
+        String afterYes = whatTheOwnerSees();
+        as(OWNER, get("/api/game/consent-briefings?gameId=" + game))
+                .andExpect(jsonPath("$.briefings[0].detachable").value(false))
+                .andExpect(jsonPath("$.briefings[0].decided").value(PAT));
+        decide(PAT, briefing, false).andExpect(status().isOk());
+        assertEquals(afterYes, whatTheOwnerSees());
+        assertFalse(afterYes.contains("agreed"), afterYes);
+        assertFalse(afterYes.contains("Signed"), afterYes);
+
+        as(PAT, get("/api/game/consent-briefings?gameId=" + game)).andExpect(status().isForbidden());
+        as("other@example.org", get("/api/game/consent-briefings?gameId=" + game)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("GameManagementDeniedException"));
     }
 
     @Test

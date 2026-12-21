@@ -3,6 +3,7 @@ package edu.ucsb.cs156.happiercows.controllers;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
+import edu.ucsb.cs156.happiercows.models.GameConsentBriefings;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
 import edu.ucsb.cs156.happiercows.services.GameAccessService;
@@ -13,14 +14,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The consent briefings of a game, for the people who manage it (see issue
- * #503). A briefing is attached on the page for creating or editing the game,
+ * The consent briefings of a game, for the people who manage it (see issues
+ * #503 and #506). A briefing is attached on the page for creating or editing the game,
  * so that is in {@link GameController}.
  */
 @Tag(name = "Consent briefings of a game")
@@ -36,6 +38,12 @@ public class GameConsentBriefingsController extends ApiController {
 
     @Autowired
     GameRepository gameRepository;
+
+    @Operation(summary = "The consent briefings of a game, and who has decided about them, but not what they decided")
+    @GetMapping("")
+    public GameConsentBriefings list(@Parameter(name = "gameId") @RequestParam long gameId) {
+        return consentBriefingService.describe(gameAccessService.findGameToManage(getCurrentUser(), gameId));
+    }
 
     @Operation(summary = "Take a consent briefing off a game. This is refused once a player has decided about it")
     @DeleteMapping("")

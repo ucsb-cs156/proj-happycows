@@ -280,6 +280,14 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             >
               Dashboard
             </Button>
+            <Button
+              variant="info"
+              size="sm"
+              href={`/admin/game-consent-briefings/${game.id}`}
+              data-testid={`AdminGameCard-ConsentBriefings-${game.id}`}
+            >
+              Consent Briefings
+            </Button>
             {game.courseId != null && (
               <Button
                 variant="info"

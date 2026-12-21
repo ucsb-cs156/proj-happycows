@@ -7,16 +7,21 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import edu.ucsb.cs156.happiercows.ControllerTestCase;
 import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
+import edu.ucsb.cs156.happiercows.models.GameConsentBriefings;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
 import edu.ucsb.cs156.happiercows.services.GameAccessService;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -54,6 +59,49 @@ public class GameConsentBriefingsControllerTests extends ControllerTestCase {
     private void letUserManageGame() {
         when(gameRepository.findForUpdate(12L)).thenReturn(Optional.of(game));
         when(gameAccessService.canManageGame(any(), eq(game))).thenReturn(true);
+    }
+
+    @Test
+    void visitors_cannot_see_the_briefings_of_a_game() throws Exception {
+        mockMvc.perform(get(URL + "?gameId=12")).andExpect(status().isForbidden());
+        verifyNoInteractions(consentBriefingService);
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void players_cannot_see_the_briefings_of_a_game() throws Exception {
+        mockMvc.perform(get(URL + "?gameId=12")).andExpect(status().isForbidden());
+        verifyNoInteractions(consentBriefingService);
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void instructors_cannot_see_the_briefings_of_a_game_that_they_do_not_manage() throws Exception {
+        when(gameAccessService.findGameToManage(any(), eq(12L))).thenThrow(new GameManagementDeniedException(12L));
+
+        mockMvc.perform(get(URL + "?gameId=12")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("You cannot manage the game with id 12"));
+        verifyNoInteractions(consentBriefingService);
+    }
+
+    // The exact answer, so that nothing about the decisions can be added unnoticed
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void instructors_see_who_has_decided_about_the_briefings_of_their_game() throws Exception {
+        when(gameAccessService.findGameToManage(any(), eq(12L))).thenReturn(game);
+        when(consentBriefingService.describe(game)).thenReturn(new GameConsentBriefings("Chem Cows",
+                List.of(new GameConsentBriefings.Briefing(8, "Study", Instant.parse("2026-11-02T10:00:00Z"), true,
+                        false, "Protocol 7", false, List.of("Ann Antelope"))),
+                List.of("Pat Player")));
+
+        mockMvc.perform(get(URL + "?gameId=12")).andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"gameName": "Chem Cows",
+                         "briefings": [{"id": 8, "title": "Study", "attachedAt": "2026-11-02T10:00:00Z",
+                                        "active": true, "betaTestMode": false, "protocolReference": "Protocol 7",
+                                        "detachable": false, "decided": ["Ann Antelope"]}],
+                         "notDecided": ["Pat Player"]}
+                        """, true));
     }
 
     @Test
