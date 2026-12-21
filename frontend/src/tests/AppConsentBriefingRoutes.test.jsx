@@ -18,6 +18,9 @@ vi.mock("main/pages/AdminEditConsentBriefingPage", () => ({
 vi.mock("main/pages/AdminViewConsentBriefingPage", () => ({
   default: () => "consent-briefing-view",
 }));
+vi.mock("main/pages/MyConsentDecisionPage", () => ({
+  default: () => "my-consent-decision",
+}));
 
 describe("Consent briefing routes", () => {
   const axiosMock = new AxiosMockAdapter(axios);
@@ -70,5 +73,25 @@ describe("Consent briefing routes", () => {
     expect(
       await screen.findByText("consent-briefings-index"),
     ).toBeInTheDocument();
+  });
+
+  test("a player can open their own decision about a game", async () => {
+    axiosMock.reset();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.userOnly);
+    axiosMock.onPost("/api/currentUser/last-online").reply(200, {});
+    window.history.pushState({}, "", "/profile/consent/12");
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("my-consent-decision")).toBeInTheDocument();
   });
 });

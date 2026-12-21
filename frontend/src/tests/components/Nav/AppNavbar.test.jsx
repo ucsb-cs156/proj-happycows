@@ -29,6 +29,18 @@ describe("AppNavbar tests", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("is left out when a page is printed", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AppNavbar currentUser={currentUserFixtures.userOnly} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("AppNavbar")).toHaveClass("d-print-none");
+  });
+
   test("an instructor has an Instructor menu with their Courses", async () => {
     render(
       <QueryClientProvider client={queryClient}>

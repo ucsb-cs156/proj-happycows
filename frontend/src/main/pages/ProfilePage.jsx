@@ -4,6 +4,7 @@ import RoleBadge from "main/components/Profile/RoleBadge";
 import { useCurrentUser } from "main/utils/currentUser";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import UserProfileTable from "main/components/UserProfileTable";
+import ResearchConsentSection from "main/components/ConsentDecisions/ResearchConsentSection";
 
 const ProfilePage = () => {
   const { data: currentUser } = useCurrentUser();
@@ -37,6 +38,7 @@ const ProfilePage = () => {
           <UserProfileTable user={currentUser.root.user} />
         </Col>
       </Row>
+      <ResearchConsentSection />
     </BasicLayout>
   );
 };

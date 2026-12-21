@@ -229,6 +229,35 @@ describe("AdminViewPlayPage tests", () => {
     );
   });
 
+  test("shows nothing about research consent (#445)", async () => {
+    // Only a player can load their own decisions, and this page does not try
+    axiosMock.onGet("/api/game/plus", { params: { id: 1 } }).reply(200, {
+      game: { id: 1, name: "Sample Game", consentBriefingId: 8 },
+      totalPlayers: 5,
+      totalCows: 5,
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminViewPlayPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId("GamePlay")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.some((request) => request.url === "/api/herds"),
+      ).toBe(true),
+    );
+    expect(
+      axiosMock.history.get.filter((request) =>
+        request.url.startsWith("/api/consent"),
+      ),
+    ).toEqual([]);
+    expect(screen.queryByText(/consent/i)).not.toBeInTheDocument();
+  });
+
   test("renders when farmer is falsy but gamePlus is truthy", async () => {
     // Mock the response so that farmer is falsy but gamePlus is truthy
     axiosMock.onGet("/api/game/plus", { params: { id: 1 } }).reply(200, {

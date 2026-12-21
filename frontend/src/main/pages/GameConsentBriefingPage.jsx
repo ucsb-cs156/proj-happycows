@@ -6,6 +6,7 @@ import { useNavigate, useParams } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
+import SignatureField from "main/components/ConsentDecisions/SignatureField";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { gamePlusKey } from "main/utils/playPageData";
 import {
@@ -13,8 +14,6 @@ import {
   findDecision,
   useMyConsentDecisions,
 } from "main/utils/consentDecisions";
-
-const NAME_REQUIRED = "Type your full name to sign.";
 
 // Asks a player whether the data from a game may be used for research, before
 // they join it (see issue #444). Neither answer is chosen at the start, and
@@ -149,24 +148,7 @@ export default function GameConsentBriefingPage() {
                   </div>
                 )}
               </fieldset>
-              <Form.Group className="mb-3" controlId="consent-fullName">
-                <Form.Label>Your full name, as your signature</Form.Label>
-                <Form.Control
-                  autoComplete="name"
-                  isInvalid={Boolean(errors.fullName)}
-                  {...register("fullName", {
-                    validate: (value) => value.trim() !== "" || NAME_REQUIRED,
-                    maxLength: {
-                      value: 255,
-                      message:
-                        "Your full name can have at most 255 characters.",
-                    },
-                  })}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.fullName?.message}
-                </Form.Control.Feedback>
-              </Form.Group>
+              <SignatureField register={register} errors={errors} />
               <p>
                 Either way, you join the game, and nothing in it is different.
                 You can change your decision at any time on your profile page:
