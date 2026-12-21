@@ -170,10 +170,14 @@ import java.util.stream.StreamSupport;
     @Operation(summary = &quot;Get manageable games and number of cows/users, newest first&quot;)
     @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @GetMapping(&quot;/managedplus&quot;)
-    public ResponseEntity&lt;String&gt; getManagedGames() throws JsonProcessingException {
-<span class="fc" id="L174">        List&lt;Game&gt; games = gameAccessService.getGamesUserCanManage(getCurrentUser());</span>
-<span class="fc" id="L175">        games.sort(Comparator.comparingLong(Game::getId).reversed());</span>
-<span class="fc" id="L176">        return ResponseEntity.ok().body(mapper.writeValueAsString(gamePlusBuilderService.convertToGamePlus(games)));</span>
+    public ResponseEntity&lt;String&gt; getManagedGames(
+            @Parameter(name = &quot;ownOnly&quot;, description = &quot;only the games that the current user owns, for an admin too&quot;)
+            @RequestParam(defaultValue = &quot;false&quot;) boolean ownOnly) throws JsonProcessingException {
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        List&lt;Game&gt; games = ownOnly</span>
+<span class="fc" id="L177">                ? gameAccessService.getGamesUserOwns(getCurrentUser())</span>
+<span class="fc" id="L178">                : gameAccessService.getGamesUserCanManage(getCurrentUser());</span>
+<span class="fc" id="L179">        games.sort(Comparator.comparingLong(Game::getId).reversed());</span>
+<span class="fc" id="L180">        return ResponseEntity.ok().body(mapper.writeValueAsString(gamePlusBuilderService.convertToGamePlus(games)));</span>
     }
 
     @Operation(summary = &quot;Get the number of cows/users in a game&quot;)
@@ -181,10 +185,10 @@ import java.util.stream.StreamSupport;
     @GetMapping(&quot;/plus&quot;)
     public GamePlus getGamePlusById(
             @Parameter(name=&quot;id&quot;) @RequestParam long id) throws JsonProcessingException {
-<span class="fc" id="L184">                GamePlus gamePlus = gamePlusBuilderService.toGamePlus(gameRepository.findById(id)</span>
-<span class="fc" id="L185">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, id)));</span>
+<span class="fc" id="L188">                GamePlus gamePlus = gamePlusBuilderService.toGamePlus(gameRepository.findById(id)</span>
+<span class="fc" id="L189">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, id)));</span>
 
-<span class="fc" id="L187">        return gamePlus;</span>
+<span class="fc" id="L191">        return gamePlus;</span>
     }
 
     @Operation(summary = &quot;Update a game&quot;)
@@ -195,93 +199,93 @@ import java.util.stream.StreamSupport;
             @Parameter(name=&quot;id&quot;) @RequestParam long id,
             @Parameter(name=&quot;request body&quot;) @RequestBody CreateGameParams params
     ) {
-<span class="fc" id="L198">        gameAccessService.checkCanManageGame(getCurrentUser(), id);</span>
-<span class="fc" id="L199">        Optional&lt;Game&gt; existing = gameRepository.findForUpdate(id);</span>
-<span class="fc" id="L200">        boolean creating = existing.isEmpty();</span>
+<span class="fc" id="L202">        gameAccessService.checkCanManageGame(getCurrentUser(), id);</span>
+<span class="fc" id="L203">        Optional&lt;Game&gt; existing = gameRepository.findForUpdate(id);</span>
+<span class="fc" id="L204">        boolean creating = existing.isEmpty();</span>
 
         Game updated;
         HttpStatus status;
 
-<span class="fc bfc" id="L205" title="All 2 branches covered.">        if (existing.isPresent()) {</span>
-<span class="fc" id="L206">            updated = existing.get();</span>
-<span class="fc" id="L207">            status = HttpStatus.NO_CONTENT;</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        if (existing.isPresent()) {</span>
+<span class="fc" id="L210">            updated = existing.get();</span>
+<span class="fc" id="L211">            status = HttpStatus.NO_CONTENT;</span>
         } else {
-<span class="fc" id="L209">            updated = new Game();</span>
-<span class="fc" id="L210">            updated.setOwnerId(getCurrentUser().getUser().getId());</span>
-<span class="fc" id="L211">            status = HttpStatus.CREATED;</span>
+<span class="fc" id="L213">            updated = new Game();</span>
+<span class="fc" id="L214">            updated.setOwnerId(getCurrentUser().getUser().getId());</span>
+<span class="fc" id="L215">            status = HttpStatus.CREATED;</span>
         }
 
         // Checked only when the link changes, so that a game linked before
         // this rule, to a course with no owner, can still be edited.
-<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (!Objects.equals(updated.getCourseId(), params.getCourseId())) {</span>
-<span class="fc" id="L217">            courseAccessService.checkCanLinkGameToCourse(</span>
-<span class="fc" id="L218">                    getCurrentUser(), updated.getOwnerId(), params.getName(), params.getCourseId());</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">        if (!Objects.equals(updated.getCourseId(), params.getCourseId())) {</span>
+<span class="fc" id="L221">            courseAccessService.checkCanLinkGameToCourse(</span>
+<span class="fc" id="L222">                    getCurrentUser(), updated.getOwnerId(), params.getName(), params.getCourseId());</span>
         }
 
-<span class="fc" id="L221">        updated.setName(params.getName());</span>
-<span class="fc" id="L222">        updated.setCowPrice(params.getCowPrice());</span>
-<span class="fc" id="L223">        updated.setPurchaseFee(params.getPurchaseFee());</span>
-<span class="fc" id="L224">        updated.setSellingFee(params.getSellingFee());</span>
-<span class="fc" id="L225">        updated.setMilkPrice(params.getMilkPrice());</span>
-<span class="fc" id="L226">        updated.setStartingBalance(params.getStartingBalance());</span>
-<span class="fc" id="L227">        updated.setStartingDate(params.getStartingDate());</span>
-<span class="fc" id="L228">        updated.setLastDate(params.getLastDate());</span>
-<span class="fc" id="L229">        updated.setShowLeaderboard(params.getShowLeaderboard());</span>
-<span class="fc" id="L230">        updated.setShowChat(params.getShowChat());</span>
-<span class="fc" id="L231">        updated.setDegradationRate(params.getDegradationRate());</span>
-<span class="fc" id="L232">        updated.setCapacityPerUser(params.getCapacityPerUser());</span>
-<span class="fc" id="L233">        updated.setCarryingCapacity(params.getCarryingCapacity());</span>
-<span class="fc bfc" id="L234" title="All 2 branches covered.">        if (params.getAboveCapacityHealthUpdateStrategy() != null) {</span>
-<span class="fc" id="L235">            updated.setAboveCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getAboveCapacityHealthUpdateStrategy()));</span>
+<span class="fc" id="L225">        updated.setName(params.getName());</span>
+<span class="fc" id="L226">        updated.setCowPrice(params.getCowPrice());</span>
+<span class="fc" id="L227">        updated.setPurchaseFee(params.getPurchaseFee());</span>
+<span class="fc" id="L228">        updated.setSellingFee(params.getSellingFee());</span>
+<span class="fc" id="L229">        updated.setMilkPrice(params.getMilkPrice());</span>
+<span class="fc" id="L230">        updated.setStartingBalance(params.getStartingBalance());</span>
+<span class="fc" id="L231">        updated.setStartingDate(params.getStartingDate());</span>
+<span class="fc" id="L232">        updated.setLastDate(params.getLastDate());</span>
+<span class="fc" id="L233">        updated.setShowLeaderboard(params.getShowLeaderboard());</span>
+<span class="fc" id="L234">        updated.setShowChat(params.getShowChat());</span>
+<span class="fc" id="L235">        updated.setDegradationRate(params.getDegradationRate());</span>
+<span class="fc" id="L236">        updated.setCapacityPerUser(params.getCapacityPerUser());</span>
+<span class="fc" id="L237">        updated.setCarryingCapacity(params.getCarryingCapacity());</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        if (params.getAboveCapacityHealthUpdateStrategy() != null) {</span>
+<span class="fc" id="L239">            updated.setAboveCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getAboveCapacityHealthUpdateStrategy()));</span>
         }
-<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (params.getBelowCapacityHealthUpdateStrategy() != null) {</span>
-<span class="fc" id="L238">            updated.setBelowCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getBelowCapacityHealthUpdateStrategy()));</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">        if (params.getBelowCapacityHealthUpdateStrategy() != null) {</span>
+<span class="fc" id="L242">            updated.setBelowCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getBelowCapacityHealthUpdateStrategy()));</span>
         }
 
-<span class="fc bfc" id="L241" title="All 2 branches covered.">        if (params.getDegradationRate() &lt; 0) {</span>
-<span class="fc" id="L242">            throw new IllegalArgumentException(&quot;Degradation Rate cannot be negative&quot;);</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">        if (params.getDegradationRate() &lt; 0) {</span>
+<span class="fc" id="L246">            throw new IllegalArgumentException(&quot;Degradation Rate cannot be negative&quot;);</span>
         }
 
         // Reference: frontend/src/main/components/Game/GameForm.js
-<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (params.getName().equals(&quot;&quot;)) {</span>
-<span class="fc" id="L247">            throw new IllegalArgumentException(&quot;Name cannot be empty&quot;);</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">        if (params.getName().equals(&quot;&quot;)) {</span>
+<span class="fc" id="L251">            throw new IllegalArgumentException(&quot;Name cannot be empty&quot;);</span>
         }
 
-<span class="fc bfc" id="L250" title="All 2 branches covered.">        if (params.getCowPrice() &lt; 0.01) {</span>
-<span class="fc" id="L251">            throw new IllegalArgumentException(&quot;Cow Price cannot be less than 0.01&quot;);</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">        if (params.getCowPrice() &lt; 0.01) {</span>
+<span class="fc" id="L255">            throw new IllegalArgumentException(&quot;Cow Price cannot be less than 0.01&quot;);</span>
         }
 
-<span class="fc bfc" id="L254" title="All 2 branches covered.">        if (params.getPurchaseFee() &lt; 0) {</span>
-<span class="fc" id="L255">            throw new IllegalArgumentException(&quot;Purchase Fee cannot be negative&quot;);</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        if (params.getPurchaseFee() &lt; 0) {</span>
+<span class="fc" id="L259">            throw new IllegalArgumentException(&quot;Purchase Fee cannot be negative&quot;);</span>
         }
 
-<span class="fc bfc" id="L258" title="All 2 branches covered.">        if (params.getSellingFee() &lt; 0) {</span>
-<span class="fc" id="L259">            throw new IllegalArgumentException(&quot;Selling Fee cannot be negative&quot;);</span>
+<span class="fc bfc" id="L262" title="All 2 branches covered.">        if (params.getSellingFee() &lt; 0) {</span>
+<span class="fc" id="L263">            throw new IllegalArgumentException(&quot;Selling Fee cannot be negative&quot;);</span>
         }
 
-<span class="fc bfc" id="L262" title="All 2 branches covered.">        if (params.getMilkPrice() &lt; 0.01) {</span>
-<span class="fc" id="L263">            throw new IllegalArgumentException(&quot;Milk Price cannot be less than 0.01&quot;);</span>
+<span class="fc bfc" id="L266" title="All 2 branches covered.">        if (params.getMilkPrice() &lt; 0.01) {</span>
+<span class="fc" id="L267">            throw new IllegalArgumentException(&quot;Milk Price cannot be less than 0.01&quot;);</span>
         }
 
-<span class="fc bfc" id="L266" title="All 2 branches covered.">        if (params.getStartingBalance() &lt; 0) {</span>
-<span class="fc" id="L267">            throw new IllegalArgumentException(&quot;Starting Balance cannot be negative&quot;);</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (params.getStartingBalance() &lt; 0) {</span>
+<span class="fc" id="L271">            throw new IllegalArgumentException(&quot;Starting Balance cannot be negative&quot;);</span>
         }
 
-<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (params.getCarryingCapacity() &lt; 1) {</span>
-<span class="fc" id="L271">            throw new IllegalArgumentException(&quot;Carrying Capacity cannot be less than 1&quot;);</span>
+<span class="fc bfc" id="L274" title="All 2 branches covered.">        if (params.getCarryingCapacity() &lt; 1) {</span>
+<span class="fc" id="L275">            throw new IllegalArgumentException(&quot;Carrying Capacity cannot be less than 1&quot;);</span>
         }
 
-<span class="fc" id="L274">        validateDates(params);</span>
+<span class="fc" id="L278">        validateDates(params);</span>
 
-<span class="fc" id="L276">        updated.setHidden(params.isHidden());</span>
-<span class="fc" id="L277">        updated.setCourseId(params.getCourseId());</span>
-<span class="fc" id="L278">        updateConsentBriefing(updated, params.getConsentBriefingId());</span>
-<span class="fc" id="L279">        Game saved = gameRepository.save(updated);</span>
-<span class="fc bfc" id="L280" title="All 4 branches covered.">        if (creating &amp;&amp; params.getConsentBriefingId() != null) {</span>
-<span class="fc" id="L281">            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());</span>
+<span class="fc" id="L280">        updated.setHidden(params.isHidden());</span>
+<span class="fc" id="L281">        updated.setCourseId(params.getCourseId());</span>
+<span class="fc" id="L282">        updateConsentBriefing(updated, params.getConsentBriefingId());</span>
+<span class="fc" id="L283">        Game saved = gameRepository.save(updated);</span>
+<span class="fc bfc" id="L284" title="All 4 branches covered.">        if (creating &amp;&amp; params.getConsentBriefingId() != null) {</span>
+<span class="fc" id="L285">            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());</span>
         }
 
-<span class="fc" id="L284">        return ResponseEntity.status(status).build();</span>
+<span class="fc" id="L288">        return ResponseEntity.status(status).build();</span>
     }
 
     @Operation(summary = &quot;Get a specific game&quot;)
@@ -290,30 +294,30 @@ import java.util.stream.StreamSupport;
     public Game getGameById(
             @Parameter(name=&quot;id&quot;) @RequestParam Long id) throws JsonProcessingException {
 
-<span class="fc" id="L293">        Game game = gameRepository.findById(id)</span>
-<span class="fc" id="L294">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, id));</span>
+<span class="fc" id="L297">        Game game = gameRepository.findById(id)</span>
+<span class="fc" id="L298">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, id));</span>
 
-<span class="fc" id="L296">        return game;</span>
+<span class="fc" id="L300">        return game;</span>
     }
 
     @Operation(summary = &quot;Get the consent briefing attached to a game the current user can join&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
     @GetMapping(&quot;/consent-briefing&quot;)
     public ConsentBriefing getGameConsentBriefing(@RequestParam long gameId) {
-<span class="fc" id="L303">        User user = getCurrentUser().getUser();</span>
-<span class="fc" id="L304">        Game game = gameRepository.findById(gameId)</span>
-<span class="fc" id="L305">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
-<span class="fc bfc" id="L306" title="All 2 branches covered.">        if (game.isHidden()) {</span>
-<span class="fc" id="L307">            throw new GameHiddenException(gameId);</span>
+<span class="fc" id="L307">        User user = getCurrentUser().getUser();</span>
+<span class="fc" id="L308">        Game game = gameRepository.findById(gameId)</span>
+<span class="fc" id="L309">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc bfc" id="L310" title="All 2 branches covered.">        if (game.isHidden()) {</span>
+<span class="fc" id="L311">            throw new GameHiddenException(gameId);</span>
         }
-<span class="fc bfc" id="L309" title="All 2 branches covered.">        if (!courseAccessService.isEligibleForGame(user, game)) {</span>
-<span class="fc" id="L310">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">        if (!courseAccessService.isEligibleForGame(user, game)) {</span>
+<span class="fc" id="L314">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
         }
-<span class="fc bfc" id="L312" title="All 2 branches covered.">        if (game.getConsentBriefingId() == null) {</span>
-<span class="fc" id="L313">            throw new EntityNotFoundException(&quot;Consent briefing for game&quot;, gameId);</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">        if (game.getConsentBriefingId() == null) {</span>
+<span class="fc" id="L317">            throw new EntityNotFoundException(&quot;Consent briefing for game&quot;, gameId);</span>
         }
-<span class="fc" id="L315">        return consentBriefingRepository.findById(game.getConsentBriefingId())</span>
-<span class="fc" id="L316">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;ConsentBriefing&quot;, game.getConsentBriefingId()));</span>
+<span class="fc" id="L319">        return consentBriefingRepository.findById(game.getConsentBriefingId())</span>
+<span class="fc" id="L320">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;ConsentBriefing&quot;, game.getConsentBriefingId()));</span>
     }
 
     @Operation(summary = &quot;Create a new game&quot;)
@@ -324,124 +328,124 @@ import java.util.stream.StreamSupport;
             @Parameter(name=&quot;request body&quot;) @RequestBody CreateGameParams params
     ) throws JsonProcessingException {
 
-<span class="fc" id="L327">        Long ownerId = getCurrentUser().getUser().getId();</span>
-<span class="fc" id="L328">        courseAccessService.checkCanLinkGameToCourse(</span>
-<span class="fc" id="L329">                getCurrentUser(), ownerId, params.getName(), params.getCourseId());</span>
+<span class="fc" id="L331">        Long ownerId = getCurrentUser().getUser().getId();</span>
+<span class="fc" id="L332">        courseAccessService.checkCanLinkGameToCourse(</span>
+<span class="fc" id="L333">                getCurrentUser(), ownerId, params.getName(), params.getCourseId());</span>
 
-<span class="fc" id="L331">        var builder = Game.builder()</span>
-<span class="fc" id="L332">                .name(params.getName())</span>
-<span class="fc" id="L333">                .cowPrice(params.getCowPrice())</span>
-<span class="fc" id="L334">                .purchaseFee(params.getPurchaseFee())</span>
-<span class="fc" id="L335">                .sellingFee(params.getSellingFee())</span>
-<span class="fc" id="L336">                .milkPrice(params.getMilkPrice())</span>
-<span class="fc" id="L337">                .startingBalance(params.getStartingBalance())</span>
-<span class="fc" id="L338">                .startingDate(params.getStartingDate())</span>
-<span class="fc" id="L339">                .lastDate(params.getLastDate())</span>
-<span class="fc" id="L340">                .degradationRate(params.getDegradationRate())</span>
-<span class="fc" id="L341">                .showLeaderboard(params.getShowLeaderboard())</span>
-<span class="fc" id="L342">                .showChat(params.getShowChat())</span>
-<span class="fc" id="L343">                .capacityPerUser(params.getCapacityPerUser())</span>
-<span class="fc" id="L344">                .carryingCapacity(params.getCarryingCapacity())</span>
-<span class="fc" id="L345">                .hidden(params.isHidden())</span>
-<span class="fc" id="L346">                .courseId(params.getCourseId())</span>
-<span class="fc" id="L347">                .consentBriefingId(null)</span>
-<span class="fc" id="L348">                .ownerId(ownerId);</span>
+<span class="fc" id="L335">        var builder = Game.builder()</span>
+<span class="fc" id="L336">                .name(params.getName())</span>
+<span class="fc" id="L337">                .cowPrice(params.getCowPrice())</span>
+<span class="fc" id="L338">                .purchaseFee(params.getPurchaseFee())</span>
+<span class="fc" id="L339">                .sellingFee(params.getSellingFee())</span>
+<span class="fc" id="L340">                .milkPrice(params.getMilkPrice())</span>
+<span class="fc" id="L341">                .startingBalance(params.getStartingBalance())</span>
+<span class="fc" id="L342">                .startingDate(params.getStartingDate())</span>
+<span class="fc" id="L343">                .lastDate(params.getLastDate())</span>
+<span class="fc" id="L344">                .degradationRate(params.getDegradationRate())</span>
+<span class="fc" id="L345">                .showLeaderboard(params.getShowLeaderboard())</span>
+<span class="fc" id="L346">                .showChat(params.getShowChat())</span>
+<span class="fc" id="L347">                .capacityPerUser(params.getCapacityPerUser())</span>
+<span class="fc" id="L348">                .carryingCapacity(params.getCarryingCapacity())</span>
+<span class="fc" id="L349">                .hidden(params.isHidden())</span>
+<span class="fc" id="L350">                .courseId(params.getCourseId())</span>
+<span class="fc" id="L351">                .consentBriefingId(null)</span>
+<span class="fc" id="L352">                .ownerId(ownerId);</span>
 
         // ok to set null values for these, so old backend still works
-<span class="fc bfc" id="L351" title="All 2 branches covered.">        if (params.getAboveCapacityHealthUpdateStrategy() != null) {</span>
-<span class="fc" id="L352">            builder.aboveCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getAboveCapacityHealthUpdateStrategy()));</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">        if (params.getAboveCapacityHealthUpdateStrategy() != null) {</span>
+<span class="fc" id="L356">            builder.aboveCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getAboveCapacityHealthUpdateStrategy()));</span>
         }
-<span class="fc bfc" id="L354" title="All 2 branches covered.">        if (params.getBelowCapacityHealthUpdateStrategy() != null) {</span>
-<span class="fc" id="L355">            builder.belowCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getBelowCapacityHealthUpdateStrategy()));</span>
+<span class="fc bfc" id="L358" title="All 2 branches covered.">        if (params.getBelowCapacityHealthUpdateStrategy() != null) {</span>
+<span class="fc" id="L359">            builder.belowCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.valueOf(params.getBelowCapacityHealthUpdateStrategy()));</span>
         }
 
-<span class="fc" id="L358">        Game game = builder.build();</span>
+<span class="fc" id="L362">        Game game = builder.build();</span>
 
         // Reference: frontend/src/main/components/Game/GameForm.js
-<span class="fc bfc" id="L361" title="All 2 branches covered.">        if (params.getName().equals(&quot;&quot;)) {</span>
-<span class="fc" id="L362">            throw new IllegalArgumentException(&quot;Name cannot be empty&quot;);</span>
+<span class="fc bfc" id="L365" title="All 2 branches covered.">        if (params.getName().equals(&quot;&quot;)) {</span>
+<span class="fc" id="L366">            throw new IllegalArgumentException(&quot;Name cannot be empty&quot;);</span>
         }
 
-<span class="fc bfc" id="L365" title="All 2 branches covered.">        if (params.getCowPrice() &lt; 0.01) {</span>
-<span class="fc" id="L366">            throw new IllegalArgumentException(&quot;Cow Price cannot be less than 0.01&quot;);</span>
+<span class="fc bfc" id="L369" title="All 2 branches covered.">        if (params.getCowPrice() &lt; 0.01) {</span>
+<span class="fc" id="L370">            throw new IllegalArgumentException(&quot;Cow Price cannot be less than 0.01&quot;);</span>
         }
 
-<span class="fc bfc" id="L369" title="All 2 branches covered.">        if (params.getPurchaseFee() &lt; 0) {</span>
-<span class="fc" id="L370">            throw new IllegalArgumentException(&quot;Purchase Fee cannot be negative&quot;);</span>
+<span class="fc bfc" id="L373" title="All 2 branches covered.">        if (params.getPurchaseFee() &lt; 0) {</span>
+<span class="fc" id="L374">            throw new IllegalArgumentException(&quot;Purchase Fee cannot be negative&quot;);</span>
         }
 
-<span class="fc bfc" id="L373" title="All 2 branches covered.">        if (params.getSellingFee() &lt; 0) {</span>
-<span class="fc" id="L374">            throw new IllegalArgumentException(&quot;Selling Fee cannot be negative&quot;);</span>
+<span class="fc bfc" id="L377" title="All 2 branches covered.">        if (params.getSellingFee() &lt; 0) {</span>
+<span class="fc" id="L378">            throw new IllegalArgumentException(&quot;Selling Fee cannot be negative&quot;);</span>
         }
 
-<span class="fc bfc" id="L377" title="All 2 branches covered.">        if (params.getMilkPrice() &lt; 0.01) {</span>
-<span class="fc" id="L378">            throw new IllegalArgumentException(&quot;Milk Price cannot be less than 0.01&quot;);</span>
+<span class="fc bfc" id="L381" title="All 2 branches covered.">        if (params.getMilkPrice() &lt; 0.01) {</span>
+<span class="fc" id="L382">            throw new IllegalArgumentException(&quot;Milk Price cannot be less than 0.01&quot;);</span>
         }
 
-<span class="fc bfc" id="L381" title="All 2 branches covered.">        if (params.getStartingBalance() &lt; 0) {</span>
-<span class="fc" id="L382">            throw new IllegalArgumentException(&quot;Starting Balance cannot be negative&quot;);</span>
+<span class="fc bfc" id="L385" title="All 2 branches covered.">        if (params.getStartingBalance() &lt; 0) {</span>
+<span class="fc" id="L386">            throw new IllegalArgumentException(&quot;Starting Balance cannot be negative&quot;);</span>
         }
 
         // throw exception for degradation rate
-<span class="fc bfc" id="L386" title="All 2 branches covered.">        if (params.getDegradationRate() &lt; 0) {</span>
-<span class="fc" id="L387">            throw new IllegalArgumentException(&quot;Degradation Rate cannot be negative&quot;);</span>
+<span class="fc bfc" id="L390" title="All 2 branches covered.">        if (params.getDegradationRate() &lt; 0) {</span>
+<span class="fc" id="L391">            throw new IllegalArgumentException(&quot;Degradation Rate cannot be negative&quot;);</span>
         }
 
-<span class="fc bfc" id="L390" title="All 2 branches covered.">        if (params.getCarryingCapacity() &lt; 1) {</span>
-<span class="fc" id="L391">            throw new IllegalArgumentException(&quot;Carrying Capacity cannot be less than 1&quot;);</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">        if (params.getCarryingCapacity() &lt; 1) {</span>
+<span class="fc" id="L395">            throw new IllegalArgumentException(&quot;Carrying Capacity cannot be less than 1&quot;);</span>
         }
 
-<span class="fc" id="L394">        validateDates(params);</span>
+<span class="fc" id="L398">        validateDates(params);</span>
 
-<span class="fc bfc" id="L396" title="All 2 branches covered.">        if (params.getConsentBriefingId() != null) {</span>
-<span class="fc" id="L397">            updateConsentBriefing(game, params.getConsentBriefingId());</span>
-        }
-<span class="fc" id="L399">        Game saved = gameRepository.save(game);</span>
 <span class="fc bfc" id="L400" title="All 2 branches covered.">        if (params.getConsentBriefingId() != null) {</span>
-<span class="fc" id="L401">            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());</span>
+<span class="fc" id="L401">            updateConsentBriefing(game, params.getConsentBriefingId());</span>
         }
-<span class="fc" id="L403">        String body = mapper.writeValueAsString(saved);</span>
+<span class="fc" id="L403">        Game saved = gameRepository.save(game);</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">        if (params.getConsentBriefingId() != null) {</span>
+<span class="fc" id="L405">            recordConsentBriefingAttachment(saved, params.getConsentBriefingId());</span>
+        }
+<span class="fc" id="L407">        String body = mapper.writeValueAsString(saved);</span>
 
-<span class="fc" id="L405">        return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L409">        return ResponseEntity.ok().body(body);</span>
     }
 
     private boolean isAdmin() {
-<span class="fc" id="L409">        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()</span>
-<span class="fc" id="L410">                .anyMatch(role -&gt; role.getAuthority().equals(&quot;ROLE_ADMIN&quot;));</span>
+<span class="fc" id="L413">        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()</span>
+<span class="fc" id="L414">                .anyMatch(role -&gt; role.getAuthority().equals(&quot;ROLE_ADMIN&quot;));</span>
     }
 
     private void updateConsentBriefing(Game game, Long requestedBriefingId) {
-<span class="fc" id="L414">        Long currentBriefingId = game.getConsentBriefingId();</span>
-<span class="fc bfc" id="L415" title="All 2 branches covered.">        if (Objects.equals(currentBriefingId, requestedBriefingId)) {</span>
-<span class="fc" id="L416">            return;</span>
+<span class="fc" id="L418">        Long currentBriefingId = game.getConsentBriefingId();</span>
+<span class="fc bfc" id="L419" title="All 2 branches covered.">        if (Objects.equals(currentBriefingId, requestedBriefingId)) {</span>
+<span class="fc" id="L420">            return;</span>
         }
 
-<span class="fc bfc" id="L419" title="All 2 branches covered.">        if (requestedBriefingId != null) {</span>
-<span class="fc" id="L420">            consentBriefingService.lockForAttachment(</span>
-<span class="fc" id="L421">                    requestedBriefingId, getCurrentUser().getUser().getId(), isAdmin());</span>
+<span class="fc bfc" id="L423" title="All 2 branches covered.">        if (requestedBriefingId != null) {</span>
+<span class="fc" id="L424">            consentBriefingService.lockForAttachment(</span>
+<span class="fc" id="L425">                    requestedBriefingId, getCurrentUser().getUser().getId(), isAdmin());</span>
         }
 
-<span class="fc bfc" id="L424" title="All 2 branches covered.">        if (currentBriefingId != null) {</span>
+<span class="fc bfc" id="L428" title="All 2 branches covered.">        if (currentBriefingId != null) {</span>
             for (GameConsentBriefing history :
-<span class="fc bfc" id="L426" title="All 2 branches covered.">                    gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(game.getId())) {</span>
-<span class="fc" id="L427">                history.setDetachedAt(Instant.now());</span>
-<span class="fc" id="L428">                gameConsentBriefingRepository.save(history);</span>
-<span class="fc" id="L429">            }</span>
+<span class="fc bfc" id="L430" title="All 2 branches covered.">                    gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(game.getId())) {</span>
+<span class="fc" id="L431">                history.setDetachedAt(Instant.now());</span>
+<span class="fc" id="L432">                gameConsentBriefingRepository.save(history);</span>
+<span class="fc" id="L433">            }</span>
         }
-<span class="fc" id="L431">        game.setConsentBriefingId(requestedBriefingId);</span>
+<span class="fc" id="L435">        game.setConsentBriefingId(requestedBriefingId);</span>
 
-<span class="fc bfc" id="L433" title="All 4 branches covered.">        if (requestedBriefingId != null &amp;&amp; game.getId() != 0) {</span>
-<span class="fc" id="L434">            recordConsentBriefingAttachment(game, requestedBriefingId);</span>
+<span class="fc bfc" id="L437" title="All 4 branches covered.">        if (requestedBriefingId != null &amp;&amp; game.getId() != 0) {</span>
+<span class="fc" id="L438">            recordConsentBriefingAttachment(game, requestedBriefingId);</span>
         }
-<span class="fc" id="L436">    }</span>
+<span class="fc" id="L440">    }</span>
 
     private void recordConsentBriefingAttachment(Game game, long briefingId) {
-<span class="fc" id="L439">        GameConsentBriefing history = new GameConsentBriefing();</span>
-<span class="fc" id="L440">        history.setGameId(game.getId());</span>
-<span class="fc" id="L441">        history.setConsentBriefingId(briefingId);</span>
-<span class="fc" id="L442">        history.setAttachedAt(Instant.now());</span>
-<span class="fc" id="L443">        gameConsentBriefingRepository.save(history);</span>
-<span class="fc" id="L444">    }</span>
+<span class="fc" id="L443">        GameConsentBriefing history = new GameConsentBriefing();</span>
+<span class="fc" id="L444">        history.setGameId(game.getId());</span>
+<span class="fc" id="L445">        history.setConsentBriefingId(briefingId);</span>
+<span class="fc" id="L446">        history.setAttachedAt(Instant.now());</span>
+<span class="fc" id="L447">        gameConsentBriefingRepository.save(history);</span>
+<span class="fc" id="L448">    }</span>
 
     /**
      * Enforce that both dates are present and that the last date is strictly
@@ -451,34 +455,34 @@ import java.util.stream.StreamSupport;
      * @param params the params to validate
      */
     public static void validateDates(CreateGameParams params) {
-<span class="fc bfc" id="L454" title="All 2 branches covered.">        if (params.getStartingDate() == null) {</span>
-<span class="fc" id="L455">            throw new IllegalArgumentException(&quot;Starting Date is required&quot;);</span>
+<span class="fc bfc" id="L458" title="All 2 branches covered.">        if (params.getStartingDate() == null) {</span>
+<span class="fc" id="L459">            throw new IllegalArgumentException(&quot;Starting Date is required&quot;);</span>
         }
-<span class="fc bfc" id="L457" title="All 2 branches covered.">        if (params.getLastDate() == null) {</span>
-<span class="fc" id="L458">            throw new IllegalArgumentException(&quot;Last Date is required&quot;);</span>
+<span class="fc bfc" id="L461" title="All 2 branches covered.">        if (params.getLastDate() == null) {</span>
+<span class="fc" id="L462">            throw new IllegalArgumentException(&quot;Last Date is required&quot;);</span>
         }
-<span class="fc bfc" id="L460" title="All 2 branches covered.">        if (!params.getLastDate().isAfter(params.getStartingDate())) {</span>
-<span class="fc" id="L461">            throw new IllegalArgumentException(&quot;Last Date must be after Starting Date&quot;);</span>
+<span class="fc bfc" id="L464" title="All 2 branches covered.">        if (!params.getLastDate().isAfter(params.getStartingDate())) {</span>
+<span class="fc" id="L465">            throw new IllegalArgumentException(&quot;Last Date must be after Starting Date&quot;);</span>
         }
-<span class="fc" id="L463">    }</span>
+<span class="fc" id="L467">    }</span>
 
 
     @Operation(summary = &quot;List all cow health update strategies&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
     @GetMapping(&quot;/all-health-update-strategies&quot;)
     public ResponseEntity&lt;String&gt; listCowHealthUpdateStrategies() throws JsonProcessingException {
-<span class="fc" id="L470">        var result = HealthUpdateStrategyList.create();</span>
-<span class="fc" id="L471">        String body = mapper.writeValueAsString(result);</span>
-<span class="fc" id="L472">        return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L474">        var result = HealthUpdateStrategyList.create();</span>
+<span class="fc" id="L475">        String body = mapper.writeValueAsString(result);</span>
+<span class="fc" id="L476">        return ResponseEntity.ok().body(body);</span>
     }
 
     @Operation(summary = &quot;Get the ids of the courses the current user belongs to as a student or staff member&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
     @GetMapping(&quot;/mycourses&quot;)
     public ResponseEntity&lt;List&lt;Long&gt;&gt; getMyCourseIds() {
-<span class="fc" id="L479">        User u = getCurrentUser().getUser();</span>
-<span class="fc" id="L480">        List&lt;Long&gt; courseIds = courseAccessService.getCourseIdsForUser(u);</span>
-<span class="fc" id="L481">        return ResponseEntity.ok().body(courseIds);</span>
+<span class="fc" id="L483">        User u = getCurrentUser().getUser();</span>
+<span class="fc" id="L484">        List&lt;Long&gt; courseIds = courseAccessService.getCourseIdsForUser(u);</span>
+<span class="fc" id="L485">        return ResponseEntity.ok().body(courseIds);</span>
     }
 
     @Operation(summary = &quot;Join a game&quot;)
@@ -487,50 +491,50 @@ import java.util.stream.StreamSupport;
     public ResponseEntity&lt;String&gt; joinCommon(
             @Parameter(name=&quot;gameId&quot;) @RequestParam Long gameId) throws Exception {
 
-<span class="fc" id="L490">        User u = getCurrentUser().getUser();</span>
-<span class="fc" id="L491">        Long userId = u.getId();</span>
-<span class="fc" id="L492">        String username = u.getFullName();</span>
+<span class="fc" id="L494">        User u = getCurrentUser().getUser();</span>
+<span class="fc" id="L495">        Long userId = u.getId();</span>
+<span class="fc" id="L496">        String username = u.getFullName();</span>
 
-<span class="fc" id="L494">        Game joinedGame = gameRepository.findById(gameId)</span>
-<span class="fc" id="L495">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc" id="L498">        Game joinedGame = gameRepository.findById(gameId)</span>
+<span class="fc" id="L499">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
 
-<span class="fc bfc" id="L497" title="All 2 branches covered.">        if (joinedGame.isHidden()) {</span>
-<span class="fc" id="L498">            throw new GameHiddenException(gameId);</span>
+<span class="fc bfc" id="L501" title="All 2 branches covered.">        if (joinedGame.isHidden()) {</span>
+<span class="fc" id="L502">            throw new GameHiddenException(gameId);</span>
         }
 
-<span class="fc bfc" id="L501" title="All 4 branches covered.">        if (joinedGame.getCourseId() != null &amp;&amp; !courseAccessService.isEligibleForGame(u, joinedGame)) {</span>
-<span class="fc" id="L502">            throw new CourseAccessDeniedException(gameId);</span>
+<span class="fc bfc" id="L505" title="All 4 branches covered.">        if (joinedGame.getCourseId() != null &amp;&amp; !courseAccessService.isEligibleForGame(u, joinedGame)) {</span>
+<span class="fc" id="L506">            throw new CourseAccessDeniedException(gameId);</span>
         }
 
-<span class="fc" id="L505">        Optional&lt;Farmer&gt; farmerLookup = farmerRepository.findByGameIdAndUserId(gameId, userId);</span>
+<span class="fc" id="L509">        Optional&lt;Farmer&gt; farmerLookup = farmerRepository.findByGameIdAndUserId(gameId, userId);</span>
 
-<span class="fc bfc" id="L507" title="All 2 branches covered.">        if (farmerLookup.isPresent()) {</span>
+<span class="fc bfc" id="L511" title="All 2 branches covered.">        if (farmerLookup.isPresent()) {</span>
             // user is already a member of this game
-<span class="fc" id="L509">            String body = mapper.writeValueAsString(joinedGame);</span>
-<span class="fc" id="L510">            return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L513">            String body = mapper.writeValueAsString(joinedGame);</span>
+<span class="fc" id="L514">            return ResponseEntity.ok().body(body);</span>
         }
 
         // Yes or no, the player must have decided about the game's briefing (#443)
-<span class="fc bfc" id="L514" title="All 2 branches covered.">        if (!consentDecisionService.hasDecided(u, joinedGame)) {</span>
-<span class="fc" id="L515">            throw new ConsentDecisionRequiredException(joinedGame.getName());</span>
+<span class="fc bfc" id="L518" title="All 2 branches covered.">        if (!consentDecisionService.hasDecided(u, joinedGame)) {</span>
+<span class="fc" id="L519">            throw new ConsentDecisionRequiredException(joinedGame.getName());</span>
         }
 
-<span class="fc" id="L518">        Farmer uc = Farmer.builder()</span>
-<span class="fc" id="L519">                .user(u)</span>
-<span class="fc" id="L520">                .game(joinedGame)</span>
-<span class="fc" id="L521">                .username(username)</span>
-<span class="fc" id="L522">                .totalWealth(joinedGame.getStartingBalance())</span>
-<span class="fc" id="L523">                .numOfCows(0)</span>
-<span class="fc" id="L524">                .cowHealth(100)</span>
-<span class="fc" id="L525">                .cowsBought(0)</span>
-<span class="fc" id="L526">                .cowsSold(0)</span>
-<span class="fc" id="L527">                .cowDeaths(0)</span>
-<span class="fc" id="L528">                .build();</span>
+<span class="fc" id="L522">        Farmer uc = Farmer.builder()</span>
+<span class="fc" id="L523">                .user(u)</span>
+<span class="fc" id="L524">                .game(joinedGame)</span>
+<span class="fc" id="L525">                .username(username)</span>
+<span class="fc" id="L526">                .totalWealth(joinedGame.getStartingBalance())</span>
+<span class="fc" id="L527">                .numOfCows(0)</span>
+<span class="fc" id="L528">                .cowHealth(100)</span>
+<span class="fc" id="L529">                .cowsBought(0)</span>
+<span class="fc" id="L530">                .cowsSold(0)</span>
+<span class="fc" id="L531">                .cowDeaths(0)</span>
+<span class="fc" id="L532">                .build();</span>
 
-<span class="fc" id="L530">        farmerRepository.save(uc);</span>
+<span class="fc" id="L534">        farmerRepository.save(uc);</span>
 
-<span class="fc" id="L532">        String body = mapper.writeValueAsString(joinedGame);</span>
-<span class="fc" id="L533">        return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L536">        String body = mapper.writeValueAsString(joinedGame);</span>
+<span class="fc" id="L537">        return ResponseEntity.ok().body(body);</span>
     }
 
     @Operation(summary = &quot;Delete a Game&quot;)
@@ -539,24 +543,24 @@ import java.util.stream.StreamSupport;
     @Transactional
     public Object deleteGame(
             @Parameter(name=&quot;id&quot;) @RequestParam Long id) {
-<span class="fc" id="L542">        gameAccessService.findGameToManage(getCurrentUser(), id);</span>
+<span class="fc" id="L546">        gameAccessService.findGameToManage(getCurrentUser(), id);</span>
         // locked, as an update of its briefing locks it, until it is deleted
-<span class="fc" id="L544">        gameRepository.findForUpdate(id);</span>
+<span class="fc" id="L548">        gameRepository.findForUpdate(id);</span>
 
-<span class="fc" id="L546">        Iterable&lt;Farmer&gt; farmer = farmerRepository.findByGameId(id);</span>
+<span class="fc" id="L550">        Iterable&lt;Farmer&gt; farmer = farmerRepository.findByGameId(id);</span>
 
-<span class="fc bfc" id="L548" title="All 2 branches covered.">        for (Farmer game : farmer) {</span>
-<span class="fc" id="L549">            farmerRepository.delete(game);</span>
-<span class="fc" id="L550">        }</span>
+<span class="fc bfc" id="L552" title="All 2 branches covered.">        for (Farmer game : farmer) {</span>
+<span class="fc" id="L553">            farmerRepository.delete(game);</span>
+<span class="fc" id="L554">        }</span>
 
-<span class="fc bfc" id="L552" title="All 2 branches covered.">        for (GameConsentBriefing history : gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(id)) {</span>
-<span class="fc" id="L553">            history.setDetachedAt(Instant.now());</span>
-<span class="fc" id="L554">            gameConsentBriefingRepository.save(history);</span>
-<span class="fc" id="L555">        }</span>
-<span class="fc" id="L556">        gameRepository.deleteById(id);</span>
+<span class="fc bfc" id="L556" title="All 2 branches covered.">        for (GameConsentBriefing history : gameConsentBriefingRepository.findAllByGameIdAndDetachedAtIsNull(id)) {</span>
+<span class="fc" id="L557">            history.setDetachedAt(Instant.now());</span>
+<span class="fc" id="L558">            gameConsentBriefingRepository.save(history);</span>
+<span class="fc" id="L559">        }</span>
+<span class="fc" id="L560">        gameRepository.deleteById(id);</span>
 
-<span class="fc" id="L558">        String responseString = String.format(&quot;game with id %d deleted&quot;, id);</span>
-<span class="fc" id="L559">        return genericMessage(responseString);</span>
+<span class="fc" id="L562">        String responseString = String.format(&quot;game with id %d deleted&quot;, id);</span>
+<span class="fc" id="L563">        return genericMessage(responseString);</span>
 
     }
 
@@ -565,18 +569,18 @@ import java.util.stream.StreamSupport;
     @DeleteMapping(&quot;/{gameId}/users/{userId}&quot;)
     public Object deleteUserFromCommon(@PathVariable(&quot;gameId&quot;) Long gameId,
                                        @PathVariable(&quot;userId&quot;) Long userId) throws Exception {
-<span class="fc" id="L568">        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);</span>
+<span class="fc" id="L572">        gameAccessService.checkCanManageGame(getCurrentUser(), gameId);</span>
 
-<span class="fc" id="L570">        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
-<span class="fc" id="L571">                .orElseThrow(() -&gt; new EntityNotFoundException(</span>
+<span class="fc" id="L574">        Farmer farmer = farmerRepository.findByGameIdAndUserId(gameId, userId)</span>
+<span class="fc" id="L575">                .orElseThrow(() -&gt; new EntityNotFoundException(</span>
                         Farmer.class, &quot;gameId&quot;, gameId, &quot;userId&quot;, userId)
                 );
 
-<span class="fc" id="L575">        farmerRepository.delete(farmer);</span>
+<span class="fc" id="L579">        farmerRepository.delete(farmer);</span>
 
-<span class="fc" id="L577">        String responseString = String.format(&quot;user with id %d deleted from game with id %d, %d users remain&quot;, userId, gameId, gameRepository.getNumUsers(gameId).orElse(0));</span>
+<span class="fc" id="L581">        String responseString = String.format(&quot;user with id %d deleted from game with id %d, %d users remain&quot;, userId, gameId, gameRepository.getNumUsers(gameId).orElse(0));</span>
 
-<span class="fc" id="L579">        return genericMessage(responseString);</span>
+<span class="fc" id="L583">        return genericMessage(responseString);</span>
     }
 
     @Operation(summary = &quot;Update the dashboard visibility settings for a managed game&quot;)
@@ -586,21 +590,21 @@ import java.util.stream.StreamSupport;
             @Parameter(name=&quot;id&quot;) @RequestParam long id,
             @Parameter(name=&quot;request body&quot;) @RequestBody DashboardSettingsParams params
     ) {
-<span class="fc" id="L589">        Game game = gameAccessService.findGameToManage(getCurrentUser(), id);</span>
+<span class="fc" id="L593">        Game game = gameAccessService.findGameToManage(getCurrentUser(), id);</span>
 
-<span class="fc" id="L591">        game.setShowLeaderboard(params.isShowLeaderboard());</span>
-<span class="fc" id="L592">        game.setShowOverviewSection(params.isShowOverviewSection());</span>
-<span class="fc" id="L593">        game.setShowCowsPerFarmerSection(params.isShowCowsPerFarmerSection());</span>
-<span class="fc" id="L594">        game.setShowCapacitySection(params.isShowCapacitySection());</span>
-<span class="fc" id="L595">        game.setShowHistogramSection(params.isShowHistogramSection());</span>
-<span class="fc" id="L596">        game.setShowTrendsSection(params.isShowTrendsSection());</span>
-<span class="fc" id="L597">        game.setShowHealthSection(params.isShowHealthSection());</span>
-<span class="fc" id="L598">        game.setShowTotalCowsSection(params.isShowTotalCowsSection());</span>
-<span class="fc" id="L599">        game.setShowCapacityOverTimeSection(params.isShowCapacityOverTimeSection());</span>
+<span class="fc" id="L595">        game.setShowLeaderboard(params.isShowLeaderboard());</span>
+<span class="fc" id="L596">        game.setShowOverviewSection(params.isShowOverviewSection());</span>
+<span class="fc" id="L597">        game.setShowCowsPerFarmerSection(params.isShowCowsPerFarmerSection());</span>
+<span class="fc" id="L598">        game.setShowCapacitySection(params.isShowCapacitySection());</span>
+<span class="fc" id="L599">        game.setShowHistogramSection(params.isShowHistogramSection());</span>
+<span class="fc" id="L600">        game.setShowTrendsSection(params.isShowTrendsSection());</span>
+<span class="fc" id="L601">        game.setShowHealthSection(params.isShowHealthSection());</span>
+<span class="fc" id="L602">        game.setShowTotalCowsSection(params.isShowTotalCowsSection());</span>
+<span class="fc" id="L603">        game.setShowCapacityOverTimeSection(params.isShowCapacityOverTimeSection());</span>
 
-<span class="fc" id="L601">        Game saved = gameRepository.save(game);</span>
+<span class="fc" id="L605">        Game saved = gameRepository.save(game);</span>
 
-<span class="fc" id="L603">        return ResponseEntity.ok().body(saved);</span>
+<span class="fc" id="L607">        return ResponseEntity.ok().body(saved);</span>
     }
 
     /**
@@ -614,24 +618,24 @@ import java.util.stream.StreamSupport;
     @GetMapping(&quot;/numcows&quot;)
     public ResponseEntity&lt;List&lt;Integer&gt;&gt; getNumCowsForGameId(
             @Parameter(name=&quot;gameId&quot;) @RequestParam Long gameId) {
-<span class="fc" id="L617">        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()</span>
-<span class="fc" id="L618">                .anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;));</span>
-<span class="fc bfc" id="L619" title="All 2 branches covered.">        if (!isAdmin) {</span>
-<span class="fc" id="L620">            Optional&lt;Game&gt; managedGame = gameRepository.findById(gameId);</span>
-<span class="fc bfc" id="L621" title="All 4 branches covered.">            if (managedGame.isEmpty() || !gameAccessService.canManageGame(getCurrentUser(), managedGame.get())) {</span>
-<span class="fc" id="L622">                Game game = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId).getGame();</span>
-<span class="fc bfc" id="L623" title="All 4 branches covered.">                if (!game.isShowLeaderboard() || !game.isShowHistogramSection()) {</span>
-<span class="fc" id="L624">                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+<span class="fc" id="L621">        boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()</span>
+<span class="fc" id="L622">                .anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;));</span>
+<span class="fc bfc" id="L623" title="All 2 branches covered.">        if (!isAdmin) {</span>
+<span class="fc" id="L624">            Optional&lt;Game&gt; managedGame = gameRepository.findById(gameId);</span>
+<span class="fc bfc" id="L625" title="All 4 branches covered.">            if (managedGame.isEmpty() || !gameAccessService.canManageGame(getCurrentUser(), managedGame.get())) {</span>
+<span class="fc" id="L626">                Game game = farmerLookupService.getOwnFarmer(getCurrentUser().getUser(), gameId).getGame();</span>
+<span class="fc bfc" id="L627" title="All 4 branches covered.">                if (!game.isShowLeaderboard() || !game.isShowHistogramSection()) {</span>
+<span class="fc" id="L628">                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
                 }
             }
         }
 
-<span class="fc" id="L629">        Iterable&lt;Farmer&gt; farmerList = farmerRepository.findByGameId(gameId);</span>
-<span class="fc" id="L630">        List&lt;Integer&gt; numCowsList = StreamSupport.stream(farmerList.spliterator(), false)</span>
-<span class="fc" id="L631">                .map(Farmer::getNumOfCows)</span>
-<span class="fc" id="L632">                .sorted()</span>
-<span class="fc" id="L633">                .collect(Collectors.toList());</span>
-<span class="fc" id="L634">        return ResponseEntity.ok().body(numCowsList);</span>
+<span class="fc" id="L633">        Iterable&lt;Farmer&gt; farmerList = farmerRepository.findByGameId(gameId);</span>
+<span class="fc" id="L634">        List&lt;Integer&gt; numCowsList = StreamSupport.stream(farmerList.spliterator(), false)</span>
+<span class="fc" id="L635">                .map(Farmer::getNumOfCows)</span>
+<span class="fc" id="L636">                .sorted()</span>
+<span class="fc" id="L637">                .collect(Collectors.toList());</span>
+<span class="fc" id="L638">        return ResponseEntity.ok().body(numCowsList);</span>
     }
 
     @Operation(summary = &quot;Get timeseries stats for a game&quot;)
@@ -639,45 +643,45 @@ import java.util.stream.StreamSupport;
     @GetMapping(&quot;/timeseries&quot;)
     public ResponseEntity&lt;List&lt;Map&lt;String, Object&gt;&gt;&gt; getGameTimeSeries(
             @Parameter(name=&quot;commonId&quot;) @RequestParam Long commonId) {
-<span class="fc" id="L642">        Iterable&lt;GameStats&gt; gameStats = gameStatsRepository.findAllByGameId(commonId);</span>
-<span class="fc" id="L643">        List&lt;GameStats&gt; sortedStats = StreamSupport.stream(gameStats.spliterator(), false)</span>
-<span class="fc" id="L644">                .sorted(Comparator.comparing(GameStats::getCreateDate))</span>
-<span class="fc" id="L645">                .collect(Collectors.toList());</span>
+<span class="fc" id="L646">        Iterable&lt;GameStats&gt; gameStats = gameStatsRepository.findAllByGameId(commonId);</span>
+<span class="fc" id="L647">        List&lt;GameStats&gt; sortedStats = StreamSupport.stream(gameStats.spliterator(), false)</span>
+<span class="fc" id="L648">                .sorted(Comparator.comparing(GameStats::getCreateDate))</span>
+<span class="fc" id="L649">                .collect(Collectors.toList());</span>
 
-<span class="fc" id="L647">        List&lt;Map&lt;String, Object&gt;&gt; healthValues = sortedStats.stream()</span>
-<span class="fc" id="L648">                .map(stat -&gt; Map.&lt;String, Object&gt;of(</span>
-<span class="fc" id="L649">                        &quot;date&quot;, stat.getCreateDate().toString(),</span>
-<span class="fc" id="L650">                        &quot;value&quot;, stat.getAvgHealth()))</span>
-<span class="fc" id="L651">                .collect(Collectors.toList());</span>
+<span class="fc" id="L651">        List&lt;Map&lt;String, Object&gt;&gt; healthValues = sortedStats.stream()</span>
+<span class="fc" id="L652">                .map(stat -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L653">                        &quot;date&quot;, stat.getCreateDate().toString(),</span>
+<span class="fc" id="L654">                        &quot;value&quot;, stat.getAvgHealth()))</span>
+<span class="fc" id="L655">                .collect(Collectors.toList());</span>
 
-<span class="fc" id="L653">        List&lt;Map&lt;String, Object&gt;&gt; totalCowsValues = sortedStats.stream()</span>
-<span class="fc" id="L654">                .map(stat -&gt; Map.&lt;String, Object&gt;of(</span>
-<span class="fc" id="L655">                        &quot;date&quot;, stat.getCreateDate().toString(),</span>
-<span class="fc" id="L656">                        &quot;value&quot;, stat.getNumCows()))</span>
-<span class="fc" id="L657">                .collect(Collectors.toList());</span>
+<span class="fc" id="L657">        List&lt;Map&lt;String, Object&gt;&gt; totalCowsValues = sortedStats.stream()</span>
+<span class="fc" id="L658">                .map(stat -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L659">                        &quot;date&quot;, stat.getCreateDate().toString(),</span>
+<span class="fc" id="L660">                        &quot;value&quot;, stat.getNumCows()))</span>
+<span class="fc" id="L661">                .collect(Collectors.toList());</span>
 
-<span class="fc" id="L659">        List&lt;Map&lt;String, Object&gt;&gt; effectiveCapacityValues = sortedStats.stream()</span>
-<span class="fc" id="L660">                .map(stat -&gt; Map.&lt;String, Object&gt;of(</span>
-<span class="fc" id="L661">                        &quot;date&quot;, stat.getCreateDate().toString(),</span>
-<span class="fc" id="L662">                        &quot;value&quot;, stat.getEffectiveCapacity()))</span>
-<span class="fc" id="L663">                .collect(Collectors.toList());</span>
+<span class="fc" id="L663">        List&lt;Map&lt;String, Object&gt;&gt; effectiveCapacityValues = sortedStats.stream()</span>
+<span class="fc" id="L664">                .map(stat -&gt; Map.&lt;String, Object&gt;of(</span>
+<span class="fc" id="L665">                        &quot;date&quot;, stat.getCreateDate().toString(),</span>
+<span class="fc" id="L666">                        &quot;value&quot;, stat.getEffectiveCapacity()))</span>
+<span class="fc" id="L667">                .collect(Collectors.toList());</span>
 
-<span class="fc" id="L665">        List&lt;Map&lt;String, Object&gt;&gt; timeSeries = List.of(</span>
-<span class="fc" id="L666">                Map.of(</span>
+<span class="fc" id="L669">        List&lt;Map&lt;String, Object&gt;&gt; timeSeries = List.of(</span>
+<span class="fc" id="L670">                Map.of(</span>
                         &quot;name&quot;, &quot;Health&quot;,
                         &quot;color&quot;, &quot;#0088FE&quot;,
-<span class="fc" id="L669">                        &quot;percentage&quot;, true,</span>
+<span class="fc" id="L673">                        &quot;percentage&quot;, true,</span>
                         &quot;values&quot;, healthValues),
-<span class="fc" id="L671">                Map.of(</span>
+<span class="fc" id="L675">                Map.of(</span>
                         &quot;name&quot;, &quot;Total Cows&quot;,
                         &quot;color&quot;, &quot;#FF8042&quot;,
                         &quot;values&quot;, totalCowsValues),
-<span class="fc" id="L675">                Map.of(</span>
+<span class="fc" id="L679">                Map.of(</span>
                         &quot;name&quot;, &quot;Effective Capacity&quot;,
                         &quot;color&quot;, &quot;#00C49F&quot;,
                         &quot;values&quot;, effectiveCapacityValues));
 
-<span class="fc" id="L680">        return ResponseEntity.ok().body(timeSeries);</span>
+<span class="fc" id="L684">        return ResponseEntity.ok().body(timeSeries);</span>
     }
 
     

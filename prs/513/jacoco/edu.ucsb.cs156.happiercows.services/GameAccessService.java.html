@@ -9,32 +9,36 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 /** Management access is independent of permission to join or play a game. */
 @Service
-<span class="fc" id="L17">public class GameAccessService {</span>
+<span class="fc" id="L19">public class GameAccessService {</span>
     @Autowired
     private GameRepository gameRepository;
 
     /** Admins manage every game; instructors manage only games with their owner id. */
     public boolean canManageGame(CurrentUser currentUser, Game game) {
-<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
-<span class="fc" id="L24">            return true;</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
+<span class="fc" id="L26">            return true;</span>
         }
-<span class="fc bfc" id="L26" title="All 2 branches covered.">        return hasRole(currentUser, &quot;ROLE_INSTRUCTOR&quot;)</span>
-<span class="fc bfc" id="L27" title="All 2 branches covered.">                &amp;&amp; game.getOwnerId() != null</span>
-<span class="fc bfc" id="L28" title="All 2 branches covered.">                &amp;&amp; game.getOwnerId().equals(currentUser.getUser().getId());</span>
+<span class="fc bfc" id="L28" title="All 4 branches covered.">        return hasRole(currentUser, &quot;ROLE_INSTRUCTOR&quot;) &amp;&amp; isOwner(currentUser, game);</span>
+    }
+
+    private static boolean isOwner(CurrentUser currentUser, Game game) {
+<span class="fc" id="L32">        return Objects.equals(game.getOwnerId(), currentUser.getUser().getId());</span>
     }
 
     public Game findGameToManage(CurrentUser currentUser, Long gameId) {
-<span class="fc" id="L32">        Game game = gameRepository.findById(gameId)</span>
-<span class="fc" id="L33">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
-<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (!canManageGame(currentUser, game)) {</span>
-<span class="fc" id="L35">            throw new GameManagementDeniedException(gameId);</span>
+<span class="fc" id="L36">        Game game = gameRepository.findById(gameId)</span>
+<span class="fc" id="L37">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!canManageGame(currentUser, game)) {</span>
+<span class="fc" id="L39">            throw new GameManagementDeniedException(gameId);</span>
         }
-<span class="fc" id="L37">        return game;</span>
+<span class="fc" id="L41">        return game;</span>
     }
 
     /**
@@ -42,24 +46,36 @@ import java.util.stream.StreamSupport;
      * a game and removing farmers whose game no longer exists.
      */
     public void checkCanManageGame(CurrentUser currentUser, Long gameId) {
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
-<span class="fc" id="L46">            return;</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (hasRole(currentUser, &quot;ROLE_ADMIN&quot;)) {</span>
+<span class="fc" id="L50">            return;</span>
         }
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (gameId == null) {</span>
-<span class="fc" id="L49">            throw new GameManagementDeniedException(null);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (gameId == null) {</span>
+<span class="fc" id="L53">            throw new GameManagementDeniedException(null);</span>
         }
-<span class="fc" id="L51">        findGameToManage(currentUser, gameId);</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L55">        findGameToManage(currentUser, gameId);</span>
+<span class="fc" id="L56">    }</span>
 
     public List&lt;Game&gt; getGamesUserCanManage(CurrentUser currentUser) {
-<span class="fc" id="L55">        return StreamSupport.stream(gameRepository.findAll().spliterator(), false)</span>
-<span class="fc" id="L56">                .filter(game -&gt; canManageGame(currentUser, game))</span>
-<span class="fc" id="L57">                .collect(Collectors.toList());</span>
+<span class="fc" id="L59">        return getGames(game -&gt; canManageGame(currentUser, game));</span>
+    }
+
+    /**
+     * The games with this user's owner id. Unlike {@link #getGamesUserCanManage},
+     * for an admin this is not every game (#496).
+     */
+    public List&lt;Game&gt; getGamesUserOwns(CurrentUser currentUser) {
+<span class="fc" id="L67">        return getGames(game -&gt; isOwner(currentUser, game));</span>
+    }
+
+    private List&lt;Game&gt; getGames(Predicate&lt;Game&gt; condition) {
+<span class="fc" id="L71">        return StreamSupport.stream(gameRepository.findAll().spliterator(), false)</span>
+<span class="fc" id="L72">                .filter(condition)</span>
+<span class="fc" id="L73">                .collect(Collectors.toList());</span>
     }
 
     private static boolean hasRole(CurrentUser currentUser, String role) {
-<span class="fc" id="L61">        return currentUser.getRoles().stream()</span>
-<span class="fc" id="L62">                .anyMatch(authority -&gt; role.equals(authority.getAuthority()));</span>
+<span class="fc" id="L77">        return currentUser.getRoles().stream()</span>
+<span class="fc" id="L78">                .anyMatch(authority -&gt; role.equals(authority.getAuthority()));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
