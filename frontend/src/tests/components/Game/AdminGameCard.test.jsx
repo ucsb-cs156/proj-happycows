@@ -110,6 +110,25 @@ describe("AdminGameCard tests", () => {
     ).toHaveTextContent("Attached");
     expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
     expect(screen.getByTestId("AdminGameCard-Delete-1")).toBeInTheDocument();
+    // It could tell an instructor who agreed to the research (see issue #447).
+    expect(screen.queryByText("Research Data")).not.toBeInTheDocument();
+  });
+
+  test("research data button renders with correct href and testid for an admin", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminGameCard
+            commonItem={gamePlusFixtures.threeGamePlus[0]}
+            currentUser={currentUserFixtures.adminUser}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const button = screen.getByText("Research Data");
+    expect(button).toHaveAttribute("href", "/admin/researchdata/1");
+    expect(screen.getByTestId("AdminGameCard-ResearchData-1")).toBe(button);
   });
 
   test("shows no briefing status when no briefing is attached", () => {
