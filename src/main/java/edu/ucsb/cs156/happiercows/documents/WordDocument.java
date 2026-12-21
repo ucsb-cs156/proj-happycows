@@ -65,7 +65,7 @@ class WordDocument {
                 run.setFontSize(13);
                 run.setBold(true);
             }
-            case TEXT -> run.setFontSize(11);
+            default -> run.setFontSize(11);
         }
         List<String> lines = block.lines();
         for (int i = 0; i < lines.size(); i++) {
