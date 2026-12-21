@@ -221,6 +221,18 @@ describe("GameConsentBriefingPage", () => {
     },
   );
 
+  test("forgets the copy of the game that the play page had, which may name an older briefing", async () => {
+    queryClient.setQueryData(["/api/game/plus?id=12"], {
+      game: { ...game, consentBriefingId: 7 },
+    });
+    renderPage();
+
+    await answer(yes);
+
+    expect(await screen.findByText("The play page")).toBeInTheDocument();
+    expect(queryClient.getQueryData(["/api/game/plus?id=12"])).toBeUndefined();
+  });
+
   test("opens the game only after the player is known to be in it", async () => {
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     renderPage();

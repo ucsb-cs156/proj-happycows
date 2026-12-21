@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
+import { gamePlusKey } from "main/utils/playPageData";
 import {
   MY_DECISIONS_URL,
   findDecision,
@@ -55,6 +56,9 @@ export default function GameConsentBriefingPage() {
       onSuccess: async () => {
         // so that the play page knows that the player is in the game
         await queryClient.invalidateQueries("/api/currentUser");
+        // and does not ask again because of an old copy of the game, from
+        // before its briefing was replaced
+        queryClient.removeQueries(gamePlusKey(gameId));
         navigate(`/play/${gameId}`);
       },
     },
