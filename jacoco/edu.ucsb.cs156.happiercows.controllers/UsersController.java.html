@@ -14,17 +14,22 @@ import org.springframework.web.bind.annotation.RestController;
 
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.InvalidPageRequestException;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 
 import java.time.Instant;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 @Tag(name=&quot;User information (admin only)&quot;)
 @RequestMapping(&quot;/api/admin/users&quot;)
 @RestController
-<span class="fc" id="L27">public class UsersController extends ApiController {</span>
+<span class="fc" id="L32">public class UsersController extends ApiController {</span>
     @Autowired
     UserRepository userRepository;
 
@@ -36,54 +41,109 @@ import java.time.Instant;
     @GetMapping(&quot;&quot;)
     public ResponseEntity&lt;String&gt; users()
             throws JsonProcessingException {
-<span class="fc" id="L39">        Iterable&lt;User&gt; users = userRepository.findAll();</span>
-<span class="fc" id="L40">        String body = mapper.writeValueAsString(users);</span>
-<span class="fc" id="L41">        return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L44">        Iterable&lt;User&gt; users = userRepository.findAll();</span>
+<span class="fc" id="L45">        String body = mapper.writeValueAsString(users);</span>
+<span class="fc" id="L46">        return ResponseEntity.ok().body(body);</span>
     }
     
+    @Operation(summary = &quot;Get one page of all users, sorted&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @GetMapping(value = &quot;&quot;, params = {&quot;page&quot;, &quot;pageSize&quot;, &quot;sortField&quot;, &quot;sortDirection&quot;})
+    public Page&lt;User&gt; usersPaged(
+            @Parameter(name = &quot;page&quot;, description = &quot;which page, from 0&quot;, example = &quot;0&quot;) @RequestParam int page,
+            @Parameter(name = &quot;pageSize&quot;, description = &quot;users on each page&quot;, example = &quot;20&quot;) @RequestParam int pageSize,
+            @Parameter(name = &quot;sortField&quot;, description = &quot;field to sort by&quot;, example = &quot;email&quot;) @RequestParam String sortField,
+            @Parameter(name = &quot;sortDirection&quot;, description = &quot;ASC or DESC&quot;, example = &quot;ASC&quot;) @RequestParam String sortDirection) {
+<span class="fc" id="L57">        return userRepository.findAll(pageRequest(page, pageSize, sortField, sortDirection));</span>
+    }
+
+    @Operation(summary = &quot;Get one page of the users whose email address or name contains some text, ignoring case&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @GetMapping(&quot;/q&quot;)
+    public Page&lt;User&gt; usersByNameOrEmail(
+            @Parameter(name = &quot;searchString&quot;, description = &quot;text to look for in the email address, first name, last name and full name&quot;, example = &quot;gaucho&quot;) @RequestParam String searchString,
+            @Parameter(name = &quot;page&quot;, description = &quot;which page, from 0&quot;, example = &quot;0&quot;) @RequestParam int page,
+            @Parameter(name = &quot;pageSize&quot;, description = &quot;users on each page&quot;, example = &quot;20&quot;) @RequestParam int pageSize,
+            @Parameter(name = &quot;sortField&quot;, description = &quot;field to sort by&quot;, example = &quot;email&quot;) @RequestParam String sortField,
+            @Parameter(name = &quot;sortDirection&quot;, description = &quot;ASC or DESC&quot;, example = &quot;ASC&quot;) @RequestParam String sortDirection) {
+<span class="fc" id="L69">        return userRepository</span>
+<span class="fc" id="L70">                .findByEmailContainingIgnoreCaseOrGivenNameContainingIgnoreCaseOrFamilyNameContainingIgnoreCaseOrFullNameContainingIgnoreCase(</span>
+                        searchString, searchString, searchString, searchString,
+<span class="fc" id="L72">                        pageRequest(page, pageSize, sortField, sortDirection));</span>
+    }
+
+    /** The columns of the admins' Users table that can be sorted */
+<span class="fc" id="L76">    static final List&lt;String&gt; SORT_FIELDS =</span>
+<span class="fc" id="L77">            List.of(&quot;id&quot;, &quot;email&quot;, &quot;givenName&quot;, &quot;familyName&quot;, &quot;lastOnline&quot;, &quot;admin&quot;, &quot;instructor&quot;, &quot;suspended&quot;);</span>
+
+<span class="fc" id="L79">    static final List&lt;String&gt; SORT_DIRECTIONS = List.of(&quot;ASC&quot;, &quot;DESC&quot;);</span>
+
+    /**
+     * Users with the same value, such as all those who are not admins, are
+     * then in the order of their ids, so that each one is on exactly one page.
+     */
+    private static PageRequest pageRequest(int page, int pageSize, String sortField, String sortDirection) {
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (page &lt; 0) {</span>
+<span class="fc" id="L87">            throw new InvalidPageRequestException(&quot;page must be 0 or more, not %d&quot;.formatted(page));</span>
+        }
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (pageSize &lt; 1) {</span>
+<span class="fc" id="L90">            throw new InvalidPageRequestException(&quot;pageSize must be 1 or more, not %d&quot;.formatted(pageSize));</span>
+        }
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!SORT_FIELDS.contains(sortField)) {</span>
+<span class="fc" id="L93">            throw new InvalidPageRequestException(</span>
+<span class="fc" id="L94">                    &quot;%s is not a valid sort field. Valid values are %s&quot;.formatted(sortField, SORT_FIELDS));</span>
+        }
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (!SORT_DIRECTIONS.contains(sortDirection)) {</span>
+<span class="fc" id="L97">            throw new InvalidPageRequestException(</span>
+<span class="fc" id="L98">                    &quot;%s is not a valid sort direction. Valid values are %s&quot;.formatted(sortDirection, SORT_DIRECTIONS));</span>
+        }
+<span class="fc" id="L100">        Sort sort = Sort.by(Sort.Direction.fromString(sortDirection), sortField).and(Sort.by(&quot;id&quot;));</span>
+<span class="fc" id="L101">        return PageRequest.of(page, pageSize, sort);</span>
+    }
+
     @Operation(summary = &quot;Suspend a user by id&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @PostMapping(&quot;/suspend&quot;)
     public Object suspendUser(@Parameter(name=&quot;userId&quot;) @RequestParam long userId ) throws JsonProcessingException {
 
-<span class="fc" id="L49">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
+<span class="fc" id="L109">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
 
-<span class="fc" id="L51">        user.setSuspended(true);</span>
-<span class="fc" id="L52">        userRepository.save(user);</span>
-<span class="fc" id="L53">        return genericMessage(&quot;User with id %d suspended&quot;.formatted(userId));</span>
+<span class="fc" id="L111">        user.setSuspended(true);</span>
+<span class="fc" id="L112">        userRepository.save(user);</span>
+<span class="fc" id="L113">        return genericMessage(&quot;User with id %d suspended&quot;.formatted(userId));</span>
     }
 
     @Operation(summary=&quot;Restore a user by id&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @PostMapping(&quot;/restore&quot;)
     public Object restoreUser(@Parameter(name=&quot;userId&quot;) @RequestParam long userId ) throws JsonProcessingException {
-<span class="fc" id="L60">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
+<span class="fc" id="L120">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
 
-<span class="fc" id="L62">        user.setSuspended(false);</span>
-<span class="fc" id="L63">        userRepository.save(user);</span>
-<span class="fc" id="L64">        return genericMessage(&quot;User with id %d restored&quot;.formatted(userId));</span>
+<span class="fc" id="L122">        user.setSuspended(false);</span>
+<span class="fc" id="L123">        userRepository.save(user);</span>
+<span class="fc" id="L124">        return genericMessage(&quot;User with id %d restored&quot;.formatted(userId));</span>
     }
 
     @Operation(summary=&quot;Make a user an instructor by id&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @PostMapping(&quot;/makeInstructor&quot;)
     public Object makeInstructor(@Parameter(name=&quot;userId&quot;) @RequestParam long userId ) {
-<span class="fc" id="L71">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
+<span class="fc" id="L131">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
 
-<span class="fc" id="L73">        user.setInstructor(true);</span>
-<span class="fc" id="L74">        userRepository.save(user);</span>
-<span class="fc" id="L75">        return genericMessage(&quot;User with id %d is now an instructor&quot;.formatted(userId));</span>
+<span class="fc" id="L133">        user.setInstructor(true);</span>
+<span class="fc" id="L134">        userRepository.save(user);</span>
+<span class="fc" id="L135">        return genericMessage(&quot;User with id %d is now an instructor&quot;.formatted(userId));</span>
     }
 
     @Operation(summary=&quot;Remove the instructor role from a user by id&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @PostMapping(&quot;/removeInstructor&quot;)
     public Object removeInstructor(@Parameter(name=&quot;userId&quot;) @RequestParam long userId ) {
-<span class="fc" id="L82">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
+<span class="fc" id="L142">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
 
-<span class="fc" id="L84">        user.setInstructor(false);</span>
-<span class="fc" id="L85">        userRepository.save(user);</span>
-<span class="fc" id="L86">        return genericMessage(&quot;User with id %d is no longer an instructor&quot;.formatted(userId));</span>
+<span class="fc" id="L144">        user.setInstructor(false);</span>
+<span class="fc" id="L145">        userRepository.save(user);</span>
+<span class="fc" id="L146">        return genericMessage(&quot;User with id %d is no longer an instructor&quot;.formatted(userId));</span>
     }
 
     @Operation(summary=&quot;Put a user on chat cooldown for a number of seconds (0 clears it)&quot;)
@@ -91,14 +151,14 @@ import java.time.Instant;
     @PostMapping(&quot;/chatCooldown&quot;)
     public Object chatCooldown(@Parameter(name=&quot;userId&quot;) @RequestParam long userId,
                                @Parameter(name=&quot;seconds&quot;) @RequestParam long seconds) {
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (seconds &lt; 0) {</span>
-<span class="fc" id="L95">            return ResponseEntity.badRequest().body(genericMessage(&quot;seconds must be &gt;= 0&quot;));</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        if (seconds &lt; 0) {</span>
+<span class="fc" id="L155">            return ResponseEntity.badRequest().body(genericMessage(&quot;seconds must be &gt;= 0&quot;));</span>
         }
-<span class="fc" id="L97">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
+<span class="fc" id="L157">        User user = userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(User.class, userId));</span>
 
-<span class="fc" id="L99">        user.setChatCooldownUntil(Instant.now().plusSeconds(seconds));</span>
-<span class="fc" id="L100">        userRepository.save(user);</span>
-<span class="fc" id="L101">        return genericMessage(&quot;User with id %d on chat cooldown for %d seconds&quot;.formatted(userId, seconds));</span>
+<span class="fc" id="L159">        user.setChatCooldownUntil(Instant.now().plusSeconds(seconds));</span>
+<span class="fc" id="L160">        userRepository.save(user);</span>
+<span class="fc" id="L161">        return genericMessage(&quot;User with id %d on chat cooldown for %d seconds&quot;.formatted(userId, seconds));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
