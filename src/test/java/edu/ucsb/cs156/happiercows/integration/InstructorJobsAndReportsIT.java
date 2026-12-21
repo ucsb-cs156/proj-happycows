@@ -108,7 +108,7 @@ public class InstructorJobsAndReportsIT {
     }
 
     @Test
-    public void an_instructor_sees_the_job_that_they_ran_and_nobody_else_does() throws Exception {
+    public void an_instructor_sees_the_job_that_they_ran_and_another_instructor_does_not() throws Exception {
         long id = runJobAsOwner("setcowhealth?health=50&gameID=" + game.getId());
 
         as(OWNER, get("/api/jobs/mine/paginated?page=0&pageSize=10")).andExpect(status().isOk())
@@ -124,7 +124,7 @@ public class InstructorJobsAndReportsIT {
     }
 
     @Test
-    public void an_instructor_cannot_see_their_job_after_the_game_has_another_owner() throws Exception {
+    public void only_the_new_owner_of_a_game_can_see_its_jobs() throws Exception {
         long id = runJobAsOwner("setcowhealth?health=50&gameID=" + game.getId());
 
         game.setOwnerId(other.getId());
@@ -133,6 +133,13 @@ public class InstructorJobsAndReportsIT {
         as(OWNER, get("/api/jobs/mine/paginated?page=0&pageSize=10")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
         as(OWNER, get("/api/jobs/mine/logs/" + id)).andExpect(status().isForbidden());
+
+        // The new owner didn't start this job
+        as(OTHER, get("/api/jobs/mine/paginated?page=0&pageSize=10")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(id));
+        as(OTHER, get("/api/jobs/mine/logs/" + id)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("User: Pat Player")));
     }
 
     @Test

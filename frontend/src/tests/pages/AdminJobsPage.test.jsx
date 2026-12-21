@@ -69,7 +69,7 @@ describe("AdminJobsPage tests", () => {
     expect(await screen.findByText("Instructor Report")).toBeInTheDocument();
     expect(screen.getByText("Record Game Stats")).toBeInTheDocument();
     expect(
-      screen.queryByText("The jobs that you started on your own games."),
+      screen.queryByText(/The jobs that ran on one of your games/),
     ).not.toBeInTheDocument();
   });
 
@@ -98,7 +98,9 @@ describe("AdminJobsPage tests", () => {
           </MemoryRouter>
         </QueryClientProvider>,
       );
-      await screen.findByText("The jobs that you started on your own games.");
+      await screen.findByText(
+        "The jobs that ran on one of your games, whoever started them. Jobs that run on every game, such as the nightly ones, are not listed.",
+      );
     };
 
     test("offers only the jobs that work on a single game", async () => {
