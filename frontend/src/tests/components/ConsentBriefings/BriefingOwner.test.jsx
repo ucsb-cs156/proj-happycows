@@ -48,6 +48,17 @@ describe("BriefingOwner", () => {
     );
   });
 
+  test("a briefing in no game doesn't wait for the games", async () => {
+    axiosMock.onGet("/api/game/all").reply(() => new Promise(() => {}));
+    show({ id: 7, gameId: null, content: { title: "Study" } });
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Change the owner of Study",
+      }),
+    ).toBeInTheDocument();
+  });
+
   test("a briefing without a title is called by its id", async () => {
     show({ id: 7, gameId: null, content: null });
 
