@@ -77,6 +77,11 @@ describe("AppNavbar tests", () => {
       "href",
       "/admin/reports",
     );
+    // See issue #498
+    expect(screen.getByText("Banned Words")).toHaveAttribute(
+      "href",
+      "/admin/bannedwords",
+    );
   });
 
   test("an admin who is also an instructor has only the Admin menu", async () => {
