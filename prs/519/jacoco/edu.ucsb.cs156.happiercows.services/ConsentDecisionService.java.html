@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsentDecisionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.services</a> &gt; <span class="el_source">ConsentDecisionService.java</span></div><h1>ConsentDecisionService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.services;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
+import edu.ucsb.cs156.happiercows.entities.ConsentDecision;
+import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.entities.User;
+import edu.ucsb.cs156.happiercows.errors.ConsentBriefingChangedException;
+import edu.ucsb.cs156.happiercows.errors.ConsentDecisionRefusedException;
+import edu.ucsb.cs156.happiercows.errors.CourseAccessDeniedException;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
+import edu.ucsb.cs156.happiercows.models.ConsentDecisionParams;
+import edu.ucsb.cs156.happiercows.models.MyConsentDecision;
+import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import edu.ucsb.cs156.happiercows.repositories.ConsentDecisionRepository;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+
+/**
+ * Each player's decisions about the use of their data for research (see issue
+ * #443). Every method is about one player's own decisions: nobody else, not
+ * even the instructor of the game, may see them.
+ */
+@Service
+<span class="fc" id="L36">public class ConsentDecisionService {</span>
+    static final int MAX_NAME_LENGTH = 255;
+
+    @Autowired
+    private ConsentDecisionRepository consentDecisionRepository;
+
+    @Autowired
+    private ConsentBriefingRepository consentBriefingRepository;
+
+    @Autowired
+    private GameRepository gameRepository;
+
+    @Autowired
+    private CourseAccessService courseAccessService;
+
+    /**
+     * Records a decision of this player, as a new row.
+     *
+     * &lt;p&gt;A player may decide about the briefing that is attached now to a game
+     * that they may join. They may also say no, at any time, to a briefing that
+     * they decided about before, even if the game has ended, is hidden, has
+     * another briefing or has been deleted, or if they were removed from it.
+     *
+     * @throws ConsentDecisionRefusedException if something is missing, such as the signature
+     * @throws ConsentBriefingChangedException if the briefing is not the game's briefing now
+     * @throws EntityNotFoundException if there is no such game
+     * @throws GameHiddenException if the game is hidden
+     * @throws CourseAccessDeniedException if the player may not join the game
+     */
+    @Transactional
+    public MyConsentDecision record(User player, ConsentDecisionParams params) {
+<span class="fc bfc" id="L67" title="All 6 branches covered.">        if (params.getGameId() == null || params.getConsentBriefingId() == null || params.getAgreed() == null) {</span>
+<span class="fc" id="L68">            throw new ConsentDecisionRefusedException(&quot;Choose yes or no.&quot;);</span>
+        }
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        String fullName = params.getFullName() == null ? &quot;&quot; : params.getFullName().strip();</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (fullName.isEmpty()) {</span>
+<span class="fc" id="L72">            throw new ConsentDecisionRefusedException(&quot;Type your full name to sign your decision.&quot;);</span>
+        }
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (fullName.length() &gt; MAX_NAME_LENGTH) {</span>
+<span class="fc" id="L75">            throw new ConsentDecisionRefusedException(</span>
+<span class="fc" id="L76">                    &quot;Your full name can have at most %d characters.&quot;.formatted(MAX_NAME_LENGTH));</span>
+        }
+
+<span class="fc" id="L79">        long gameId = params.getGameId();</span>
+<span class="fc" id="L80">        long briefingId = params.getConsentBriefingId();</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        boolean sayingNoAgain = !params.getAgreed()</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                &amp;&amp; consentDecisionRepository.existsByUserIdAndGameIdAndConsentBriefingId(</span>
+<span class="fc" id="L83">                        player.getId(), gameId, briefingId);</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (!sayingNoAgain) {</span>
+<span class="fc" id="L85">            checkGameAsksAbout(player, gameId, briefingId);</span>
+        }
+
+<span class="fc" id="L88">        ConsentDecision decision = consentDecisionRepository.save(ConsentDecision.builder()</span>
+<span class="fc" id="L89">                .userId(player.getId())</span>
+<span class="fc" id="L90">                .gameId(gameId)</span>
+<span class="fc" id="L91">                .consentBriefingId(briefingId)</span>
+<span class="fc" id="L92">                .agreed(params.getAgreed())</span>
+<span class="fc" id="L93">                .fullName(fullName)</span>
+<span class="fc" id="L94">                .decidedAt(Instant.now())</span>
+<span class="fc" id="L95">                .build());</span>
+<span class="fc" id="L96">        return view(decision,</span>
+<span class="fc" id="L97">                gameRepository.findById(gameId).map(Game::getName).orElse(null),</span>
+<span class="fc" id="L98">                consentBriefingRepository.findById(briefingId).orElse(null));</span>
+    }
+
+    /**
+     * Refuses the decision unless this player may join the game, and this is
+     * its briefing now. The game stays locked until the decision is saved, so
+     * that its briefing cannot be replaced in between.
+     */
+    private void checkGameAsksAbout(User player, long gameId, long briefingId) {
+<span class="fc" id="L107">        Game game = gameRepository.findForUpdate(gameId)</span>
+<span class="fc" id="L108">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (game.isHidden()) {</span>
+<span class="fc" id="L110">            throw new GameHiddenException(gameId);</span>
+        }
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (!courseAccessService.isEligibleForGame(player, game)) {</span>
+<span class="fc" id="L113">            throw new CourseAccessDeniedException(gameId);</span>
+        }
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (!Objects.equals(game.getConsentBriefingId(), briefingId)) {</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">            throw new ConsentBriefingChangedException(game.getName(), game.getConsentBriefingId() == null);</span>
+        }
+<span class="fc" id="L118">    }</span>
+
+    /**
+     * Whether this player may join this game as far as consent goes: the game
+     * has no briefing, or the player has decided, yes or no, about the one that
+     * it has now.
+     */
+    public boolean hasDecided(User player, Game game) {
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        return game.getConsentBriefingId() == null</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">                || consentDecisionRepository.existsByUserIdAndGameIdAndConsentBriefingId(</span>
+<span class="fc" id="L128">                        player.getId(), game.getId(), game.getConsentBriefingId());</span>
+    }
+
+    /**
+     * A briefing that this player may read: one that they decided about in this
+     * game, or the one that the game asks them about now.
+     *
+     * @throws ConsentBriefingChangedException if it is neither
+     * @throws EntityNotFoundException if there is no such game
+     * @throws GameHiddenException if the game is hidden
+     * @throws CourseAccessDeniedException if the player may not join the game
+     */
+    @Transactional
+    public ConsentBriefing findBriefing(User player, long gameId, long briefingId) {
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (!consentDecisionRepository.existsByUserIdAndGameIdAndConsentBriefingId(player.getId(), gameId, briefingId)) {</span>
+<span class="fc" id="L143">            checkGameAsksAbout(player, gameId, briefingId);</span>
+        }
+<span class="fc" id="L145">        return consentBriefingRepository.findById(briefingId)</span>
+<span class="fc" id="L146">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, briefingId));</span>
+    }
+
+    /** This player's own decisions, newest first, each with its briefing. */
+    public List&lt;MyConsentDecision&gt; findMine(User player) {
+<span class="fc" id="L151">        List&lt;ConsentDecision&gt; decisions = consentDecisionRepository.findAllByUserIdOrderByIdDesc(player.getId());</span>
+<span class="fc" id="L152">        Map&lt;Long, String&gt; gameNames = StreamSupport.stream(</span>
+<span class="fc" id="L153">                gameRepository.findAllById(decisions.stream().map(ConsentDecision::getGameId).toList()).spliterator(),</span>
+                false)
+<span class="fc" id="L155">                .collect(Collectors.toMap(Game::getId, Game::getName));</span>
+<span class="fc" id="L156">        Map&lt;Long, ConsentBriefing&gt; briefings = StreamSupport.stream(</span>
+<span class="fc" id="L157">                consentBriefingRepository.findAllById(</span>
+<span class="fc" id="L158">                        decisions.stream().map(ConsentDecision::getConsentBriefingId).toList()).spliterator(),</span>
+                false)
+<span class="fc" id="L160">                .collect(Collectors.toMap(ConsentBriefing::getId, Function.identity()));</span>
+<span class="fc" id="L161">        return decisions.stream()</span>
+<span class="fc" id="L162">                .map(decision -&gt; view(decision,</span>
+<span class="fc" id="L163">                        gameNames.get(decision.getGameId()),</span>
+<span class="fc" id="L164">                        briefings.get(decision.getConsentBriefingId())))</span>
+<span class="fc" id="L165">                .toList();</span>
+    }
+
+    private static MyConsentDecision view(ConsentDecision decision, String gameName, ConsentBriefing briefing) {
+<span class="fc" id="L169">        return new MyConsentDecision(</span>
+<span class="fc" id="L170">                decision.getId(),</span>
+<span class="fc" id="L171">                decision.getGameId(),</span>
+                gameName,
+                briefing,
+<span class="fc" id="L174">                decision.isAgreed(),</span>
+<span class="fc" id="L175">                decision.getFullName(),</span>
+<span class="fc" id="L176">                decision.getDecidedAt());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
