@@ -144,32 +144,45 @@ public class ChangeOwnersIT {
     @WithMockUser(roles = { "ADMIN" })
     @Test
     public void the_briefings_of_a_game_follow_the_owner_of_the_game_and_of_its_course() throws Exception {
+        // each game has an earlier briefing and the active one
+        long earlier = saveBriefing(game);
         long inGame = saveBriefing(game);
+        makeActive(game, inGame);
+        long earlierInNoCourse = saveBriefing(gameInNoCourse);
         long inGameInNoCourse = saveBriefing(gameInNoCourse);
+        makeActive(gameInNoCourse, inGameInNoCourse);
         long free = saveBriefing(null);
 
         mockMvc.perform(put("/api/admin/owners/course?courseId=%d&ownerId=%d"
                         .formatted(course.getId(), ben.getId())).with(csrf()))
                 .andExpect(status().isOk());
-        assertEquals(List.of(ben.getId(), ada.getId(), ada.getId()),
-                List.of(ownerOf(inGame), ownerOf(inGameInNoCourse), ownerOf(free)));
+        assertEquals(List.of(ben.getId(), ben.getId(), ada.getId(), ada.getId(), ada.getId()),
+                List.of(ownerOf(earlier), ownerOf(inGame), ownerOf(earlierInNoCourse), ownerOf(inGameInNoCourse),
+                        ownerOf(free)));
 
         mockMvc.perform(put("/api/admin/owners/game?gameId=%d&ownerId=%d"
                         .formatted(gameInNoCourse.getId(), ben.getId())).with(csrf()))
                 .andExpect(status().isOk());
-        assertEquals(ben.getId(), ownerOf(inGameInNoCourse));
+        assertEquals(List.of(ben.getId(), ben.getId()), List.of(ownerOf(earlierInNoCourse), ownerOf(inGameInNoCourse)));
 
         // only a briefing in no game can be given to somebody else
         mockMvc.perform(put("/api/admin/owners/briefing?briefingId=%d&ownerId=%d"
-                        .formatted(inGame, ada.getId())).with(csrf()))
+                        .formatted(earlier, ada.getId())).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(
-                        "Consent briefing %d is in game \"Chem Cows\", so it has the owner of the game.".formatted(inGame)
+                        "Consent briefing %d is in game \"Chem Cows\", so it has the owner of the game.".formatted(earlier)
                                 + " Change the owner of the game instead, or of its course if it is in one."));
         mockMvc.perform(put("/api/admin/owners/briefing?briefingId=%d&ownerId=%d"
                         .formatted(free, ben.getId())).with(csrf()))
                 .andExpect(status().isOk());
-        assertEquals(List.of(ben.getId(), ben.getId()), List.of(ownerOf(inGame), ownerOf(free)));
+        assertEquals(List.of(ben.getId(), ben.getId(), ben.getId()),
+                List.of(ownerOf(earlier), ownerOf(inGame), ownerOf(free)));
+    }
+
+    private void makeActive(Game in, long briefing) {
+        Game saved = gameRepository.findById(in.getId()).get();
+        saved.setConsentBriefingId(briefing);
+        gameRepository.save(saved);
     }
 
     @WithMockUser(roles = { "ADMIN" })

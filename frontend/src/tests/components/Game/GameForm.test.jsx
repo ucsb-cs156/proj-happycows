@@ -966,6 +966,26 @@ describe("GameForm tests", () => {
         );
       });
 
+      test("without the admin's id, no free briefing is offered", async () => {
+        axiosMock.onGet("/api/currentUser").reply(200, {
+          roles: [{ authority: "ROLE_ADMIN" }],
+        });
+        render(
+          <QueryClientProvider client={new QueryClient()}>
+            <Router>
+              <GameForm />
+            </Router>
+          </QueryClientProvider>,
+        );
+
+        await waitFor(() =>
+          expect(
+            screen.getByTestId("GameForm-consentBriefingHelp"),
+          ).toHaveTextContent(/^Only the briefings of the game's owner/),
+        );
+        expect(optionValues()).toEqual([""]);
+      });
+
       test("a new game belongs to the admin, so only the admin's free briefings are offered", async () => {
         render(
           <QueryClientProvider client={new QueryClient()}>
