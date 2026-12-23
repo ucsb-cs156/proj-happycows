@@ -1,6 +1,7 @@
 package edu.ucsb.cs156.happiercows.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.apache.commons.csv.CSVFormat;
@@ -148,6 +150,11 @@ public class ResearchDataServiceTests {
             return found;
         });
         service.random = new Random(447);
+    }
+
+    // Newest first, like the database
+    private void attached(ConsentBriefing... briefings) {
+        when(consentBriefingRepository.findAllByGameIdOrderByAttachedAtDescIdDesc(GAME)).thenReturn(List.of(briefings));
     }
 
     private ResearchDataService.Download makeFile() throws IOException {
@@ -398,6 +405,107 @@ public class ResearchDataServiceTests {
         assertEquals(List.of(
                         new ResearchDataFileInfo(31, Instant.parse(t6), "Ada Admin", "Second team", true, 1),
                         new ResearchDataFileInfo(30, Instant.parse(t2), "Bea Admin", "First team", false, 2)),
+                service.listFiles(GAME));
+    }
+
+    @Test
+    public void only_a_yes_to_an_approved_briefing_counts_once_the_game_has_one() throws IOException {
+        attached(approved, beta);
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(
+                farmer(2, "ann@ucsb.edu"), farmer(3, "bo@ucsb.edu"), farmer(4, "dee@ucsb.edu"),
+                farmer(5, "eve@ucsb.edu"), farmer(6, "ta@ucsb.edu"), farmer(7, "cara@ucsb.edu")));
+        when(studentRepository.findByCourseId(COURSE)).thenReturn(Stream.of("ann", "bo", "dee", "eve", "cara")
+                .map(name -> Student.builder().email(name + "@ucsb.edu").build())
+                .toList());
+        decide(2, true, BETA, "2026-10-01T10:00:00Z"); // only the test
+        decide(3, true, BETA, "2026-10-01T10:00:00Z"); // both
+        decide(3, true, APPROVED, "2026-10-02T10:00:00Z");
+        decide(4, true, APPROVED, "2026-10-02T10:00:00Z"); // then no, about the test
+        decide(4, false, BETA, "2026-10-03T10:00:00Z");
+        decide(5, true, BETA, "2026-10-01T10:00:00Z"); // then no, about the approved one
+        decide(5, false, APPROVED, "2026-10-02T10:00:00Z");
+        decide(6, true, BETA, "2026-10-01T10:00:00Z"); // only the test, but not a student
+        decide(7, false, BETA, "2026-10-01T10:00:00Z"); // first no, then only the test
+        decide(7, true, BETA, "2026-10-02T10:00:00Z");
+
+        ResearchDataService.Download download = makeFile();
+
+        Map<String, String> files = unzip(download.zip());
+        assertEquals(List.of("1 300"), participantRows(files));
+        assertEquals("1,\"HappyCows research, version 2\",300,1,50,0,0,0,0,0", files.get("participants.csv").split("\r\n")[1]);
+        assertFalse(files.get("README.txt").contains("TEST DATA"));
+        assertEquals("happycows-research-data-game-12-2026-10-08.zip", download.fileName());
+        ArgumentCaptor<ResearchDataFile> saved = ArgumentCaptor.forClass(ResearchDataFile.class);
+        verify(researchDataFileRepository).save(saved.capture());
+        assertFalse(saved.getValue().isTestData());
+        assertEquals(2, service.countLeftOut(GAME));
+    }
+
+    @Test
+    public void a_yes_to_a_test_after_the_approved_briefing_does_not_replace_the_real_one() throws IOException {
+        attached(beta, approved);
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(farmer(2, "ann@ucsb.edu")));
+        when(studentRepository.findByCourseId(COURSE)).thenReturn(List.of(Student.builder().email("ann@ucsb.edu").build()));
+        decide(2, true, APPROVED, "2026-10-01T10:00:00Z");
+        decide(2, true, BETA, "2026-10-02T10:00:00Z");
+
+        ResearchDataService.Download download = makeFile();
+
+        assertEquals("happycows-research-data-game-12-2026-10-08.zip", download.fileName());
+        assertEquals(0, service.countLeftOut(GAME));
+    }
+
+    @Test
+    public void says_that_test_answers_do_not_count_when_there_are_no_others() {
+        attached(approved, beta);
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(farmer(2, "ann@ucsb.edu")));
+        when(studentRepository.findByCourseId(COURSE)).thenReturn(List.of(Student.builder().email("ann@ucsb.edu").build()));
+        decide(2, true, BETA, "2026-10-01T10:00:00Z");
+
+        ResearchDataRefusedException refused = assertThrows(ResearchDataRefusedException.class, this::makeFile);
+
+        assertEquals("No player in game \"CHEM 123 Game 1\" has agreed to share their data, so there is nothing to "
+                + "download. Some agreed to a test briefing, but that doesn't count, because the game has an approved "
+                + "one.", refused.getMessage());
+        verify(researchDataFileRepository, never()).save(any());
+    }
+
+    @Test
+    public void a_game_that_had_only_test_briefings_still_gives_test_data() throws IOException {
+        attached(beta);
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(farmer(2, "ann@ucsb.edu")));
+        when(studentRepository.findByCourseId(COURSE)).thenReturn(List.of(Student.builder().email("ann@ucsb.edu").build()));
+        decide(2, true, BETA, "2026-10-01T10:00:00Z");
+
+        assertEquals("TEST-DATA-NOT-FOR-RESEARCH-happycows-research-data-game-12-2026-10-08.zip", makeFile().fileName());
+        assertEquals(0, service.countLeftOut(GAME));
+    }
+
+    @Test
+    public void counts_nobody_as_left_out_of_a_game_that_does_not_exist() {
+        assertThrows(EntityNotFoundException.class, () -> service.countLeftOut(13L));
+    }
+
+    @Test
+    public void only_a_test_file_counts_the_players_who_changed_from_a_test_yes_to_no() {
+        attached(approved, beta);
+        String asked = "2026-10-09T10:00:00Z", made = "2026-10-10T10:00:00Z", changed = "2026-10-11T10:00:00Z";
+        decide(2, true, BETA, asked);
+        decide(3, true, APPROVED, asked);
+        decide(4, true, BETA, asked);
+        decide(2, false, APPROVED, changed);
+        decide(3, false, APPROVED, changed);
+        decide(4, true, APPROVED, changed);
+        when(researchDataFileRepository.findAllByGameIdOrderByIdDesc(GAME)).thenReturn(List.of(
+                ResearchDataFile.builder().id(31).gameId(GAME).madeByUserId(1L).madeFor("Research team")
+                        .madeAt(Instant.parse(made)).build(),
+                ResearchDataFile.builder().id(30).gameId(GAME).madeByUserId(1L).madeFor("A trial")
+                        .madeAt(Instant.parse(made)).testData(true).build()));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+        assertEquals(List.of(
+                        new ResearchDataFileInfo(31, Instant.parse(made), "Ada Admin", "Research team", false, 1),
+                        new ResearchDataFileInfo(30, Instant.parse(made), "Ada Admin", "A trial", true, 2)),
                 service.listFiles(GAME));
     }
 

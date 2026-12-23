@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
@@ -120,13 +121,16 @@ public class ResearchDataService {
                     "Who the file is for can have at most %d characters.".formatted(MAX_MADE_FOR_LENGTH));
         }
 
-        Map<Long, ConsentDecision> decisions =
-                newestDecisions(consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId), now);
+        List<ConsentDecision> allDecisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);
+        Map<Long, ConsentDecision> decisions = newestDecisions(withoutTests(gameId, allDecisions), now);
         List<Farmer> agreed = playersWhoAgreed(game, decisions);
         if (agreed.isEmpty()) {
             throw new ResearchDataRefusedException(
                     "No player in game \"%s\" has agreed to share their data, so there is nothing to download."
-                            .formatted(game.getName()));
+                            .formatted(game.getName())
+                            + (playersWhoAgreed(game, newestDecisions(allDecisions, now)).isEmpty() ? ""
+                                    : " Some agreed to a test briefing, but that doesn't count, because the game"
+                                            + " has an approved one."));
         }
         // Only the shuffle decides the numbers, not the order of the database.
         agreed.sort(Comparator.comparing(farmer -> farmer.getUser().getId()));
@@ -167,10 +171,12 @@ public class ResearchDataService {
      */
     @Transactional(readOnly = true)
     public List<ResearchDataFileInfo> listFiles(long gameId) {
-        List<ConsentDecision> decisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);
-        Map<Long, ConsentDecision> newestNow = newestDecisions(decisions, Instant.MAX);
+        List<ConsentDecision> allDecisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);
+        List<ConsentDecision> decisionsWithoutTests = withoutTests(gameId, allDecisions);
         return researchDataFileRepository.findAllByGameIdOrderByIdDesc(gameId).stream()
                 .map(file -> {
+                    List<ConsentDecision> decisions = file.isTestData() ? allDecisions : decisionsWithoutTests;
+                    Map<Long, ConsentDecision> newestNow = newestDecisions(decisions, Instant.MAX);
                     int changedToNo = (int) newestDecisions(decisions, file.getMadeAt()).values().stream()
                             .filter(then -> then.isAgreed() && !newestNow.get(then.getUserId()).isAgreed())
                             .count();
@@ -181,6 +187,39 @@ public class ResearchDataService {
                             file.getId(), file.getMadeAt(), madeBy, file.getMadeFor(), file.isTestData(), changedToNo);
                 })
                 .toList();
+    }
+
+    /**
+     * How many players are left out of the file because they agreed only to a
+     * test briefing, although the game has an approved one.
+     *
+     * @throws EntityNotFoundException if there is no such game
+     */
+    @Transactional(readOnly = true)
+    public int countLeftOut(long gameId) {
+        Game game = gameRepository.findById(gameId)
+                .orElseThrow(() -> new EntityNotFoundException(Game.class, gameId));
+        List<ConsentDecision> decisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);
+        return playersWhoAgreed(game, newestDecisions(decisions, Instant.MAX)).size()
+                - playersWhoAgreed(game, newestDecisions(withoutTests(gameId, decisions), Instant.MAX)).size();
+    }
+
+    /**
+     * The decisions that count (see issue #514). Once a game has an approved
+     * briefing, a yes to one of its test briefings is ignored, so that a trial
+     * before the approval doesn't turn the file into test data. A no always
+     * counts, whichever briefing it is about.
+     */
+    private List<ConsentDecision> withoutTests(long gameId, List<ConsentDecision> decisions) {
+        Set<Long> approved = consentBriefingRepository.findAllByGameIdOrderByAttachedAtDescIdDesc(gameId).stream()
+                .filter(briefing -> !briefing.isBetaTestMode())
+                .map(ConsentBriefing::getId)
+                .collect(Collectors.toSet());
+        return approved.isEmpty()
+                ? decisions
+                : decisions.stream()
+                        .filter(decision -> !decision.isAgreed() || approved.contains(decision.getConsentBriefingId()))
+                        .toList();
     }
 
     /** Each player's newest decision at a time, from decisions newest first */

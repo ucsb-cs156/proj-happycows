@@ -27,6 +27,7 @@ vi.mock("react-toastify", async (importOriginal) => ({
 describe("AdminResearchDataPage", () => {
   const axiosMock = new AxiosMockAdapter(axios);
   const FILES = "/api/admin/research-data/files";
+  const LEFT_OUT = "/api/admin/research-data/left-out";
   const MAKE = "/api/admin/research-data/file";
   const FILE_NAME = "happycows-research-data-game-3-2026-12-21.zip";
   const gamePlus = {
@@ -56,6 +57,7 @@ describe("AdminResearchDataPage", () => {
       .onGet("/api/game/plus", { params: { id: "3" } })
       .reply(200, gamePlus);
     axiosMock.onGet(FILES, { params: { gameId: "3" } }).reply(200, []);
+    axiosMock.onGet(LEFT_OUT, { params: { gameId: "3" } }).reply(200, 0);
 
     // jsdom has no object URLs, and cannot download a file
     URL.createObjectURL = vi.fn(() => "blob:research-data");
@@ -111,7 +113,7 @@ describe("AdminResearchDataPage", () => {
   const refusal = (body) => [400, new Blob([body])];
 
   test("says which game it is about, when a file can be made, and that there are none yet", async () => {
-    renderPage();
+    const queryClient = renderPage();
 
     // before the game arrives
     expect(
@@ -140,6 +142,10 @@ describe("AdminResearchDataPage", () => {
       "Such as the name of the researcher, or of their team",
     );
     expect(gradesFinal()).not.toBeChecked();
+    // also once it is known that no one is left out
+    await waitFor(() =>
+      expect(queryClient.isFetching([LEFT_OUT, "3"])).toBe(0),
+    );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("AdminResearchDataPage-files-header-madeAt"),
@@ -210,6 +216,26 @@ describe("AdminResearchDataPage", () => {
       screen.queryByTestId("AdminResearchDataPage-replace"),
     ).not.toBeInTheDocument();
   });
+
+  test.each([
+    [1, "1 player agreed only to a test briefing."],
+    [4, "4 players agreed only to a test briefing."],
+  ])(
+    "says that %i left out agreed only to a test",
+    async (leftOut, sentence) => {
+      axiosMock
+        .onGet(LEFT_OUT, { params: { gameId: "3" } })
+        .reply(200, leftOut);
+      const queryClient = renderPage();
+
+      expect(
+        await screen.findByTestId("AdminResearchDataPage-left-out"),
+      ).toHaveTextContent(
+        `${sentence} The file does not have their data, because this game has an approved briefing.`,
+      );
+      expect(queryClient.getQueryData([LEFT_OUT, "3"])).toBe(leftOut);
+    },
+  );
 
   test("asks who the file is for, and to confirm that grades are final", async () => {
     renderPage();

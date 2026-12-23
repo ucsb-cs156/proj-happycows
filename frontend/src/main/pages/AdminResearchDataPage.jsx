@@ -9,6 +9,7 @@ import { formatDateTime, formatPacificDate } from "main/utils/dateUtils";
 import { useBackend } from "main/utils/useBackend";
 import {
   useMakeResearchDataFile,
+  usePlayersLeftOut,
   useResearchDataFiles,
 } from "main/utils/researchData";
 
@@ -47,6 +48,7 @@ export default function AdminResearchDataPage() {
     params: { id: gameId },
   });
   const { data: files } = useResearchDataFiles(gameId);
+  const { data: leftOut } = usePlayersLeftOut(gameId);
   const makeFile = useMakeResearchDataFile(gameId);
   const {
     register,
@@ -78,6 +80,13 @@ export default function AdminResearchDataPage() {
         {game && ` (${formatPacificDate(game.lastDate)})`} has passed and grades
         are final, so that no one's decision can affect their grade.
       </p>
+
+      {leftOut > 0 && (
+        <Alert variant="info" data-testid="AdminResearchDataPage-left-out">
+          {players(leftOut)} agreed only to a test briefing. The file does not
+          have their data, because this game has an approved briefing.
+        </Alert>
+      )}
 
       <h2>Make a file</h2>
       <Form onSubmit={handleSubmit(onSubmit)} noValidate className="mb-4">

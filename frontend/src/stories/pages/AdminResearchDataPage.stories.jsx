@@ -22,7 +22,7 @@ const Template = () => (
   </Routes>
 );
 
-const handlers = (files, makeFile) => [
+const handlers = (files, leftOut, makeFile) => [
   http.get("/api/currentUser", () =>
     HttpResponse.json(apiCurrentUserFixtures.adminUser),
   ),
@@ -33,13 +33,16 @@ const handlers = (files, makeFile) => [
     HttpResponse.json(gamePlusFixtures.threeGamePlus[0]),
   ),
   http.get("/api/admin/research-data/files", () => HttpResponse.json(files)),
+  http.get("/api/admin/research-data/left-out", () =>
+    HttpResponse.json(leftOut),
+  ),
   http.post("/api/admin/research-data/file", makeFile),
 ];
 
 // Making a file is refused, as when the game has not ended.
 export const NoFilesYet = Template.bind({});
 NoFilesYet.parameters = {
-  msw: handlers([], () =>
+  msw: handlers([], 0, () =>
     HttpResponse.json(
       {
         type: "ResearchDataRefusedException",
@@ -51,11 +54,13 @@ NoFilesYet.parameters = {
   ),
 };
 
-// Two of the files need replacing. Making a file downloads an empty one.
+// Two of the files need replacing, and some players agreed only to a test.
+// Making a file downloads an empty one.
 export const SomeFilesNeedReplacing = Template.bind({});
 SomeFilesNeedReplacing.parameters = {
   msw: handlers(
     researchDataFixtures.files,
+    4,
     () =>
       new HttpResponse(new Blob([]), {
         headers: {

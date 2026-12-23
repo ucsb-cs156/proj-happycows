@@ -42,6 +42,8 @@ public class ResearchDataControllerTests extends ControllerTestCase {
     private void expectRefused() throws Exception {
         mockMvc.perform(get("/api/admin/research-data/files").param("gameId", "12"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/research-data/left-out").param("gameId", "12"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/admin/research-data/file").with(csrf())
                         .param("gameId", "12").param("madeFor", "Research team").param("gradesFinal", "true"))
                 .andExpect(status().isForbidden());
@@ -77,6 +79,16 @@ public class ResearchDataControllerTests extends ControllerTestCase {
                         [{"id": 30, "madeAt": "2026-12-18T18:00:00Z", "madeBy": "Ada Admin", "madeFor": "Research team",
                           "testData": false, "playersWhoChangedToNo": 1}]
                         """, true));
+    }
+
+    @WithMockUser(roles = {"USER", "ADMIN"})
+    @Test
+    public void an_admin_sees_how_many_players_are_left_out() throws Exception {
+        when(researchDataService.countLeftOut(12L)).thenReturn(3);
+
+        mockMvc.perform(get("/api/admin/research-data/left-out").param("gameId", "12"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("3", true));
     }
 
     @WithMockUser(roles = {"USER", "ADMIN"})
