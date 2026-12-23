@@ -216,7 +216,7 @@ export default function AdminGameCard({ commonItem, currentUser }) {
                 <strong>Consent briefing:</strong>
               </div>
               <div data-testid={`AdminGameCard-ConsentBriefing-${game.id}`}>
-                {game.consentBriefingId != null ? "Attached" : "None"}
+                {game.consentBriefingId != null ? "Active" : "None active"}
               </div>
             </Col>
             {isAdmin && (

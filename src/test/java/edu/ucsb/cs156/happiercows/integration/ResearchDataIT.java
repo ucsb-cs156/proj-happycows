@@ -99,7 +99,6 @@ public class ResearchDataIT {
                 .code("CHEM 123").name("Cows").term("F26").ownerId(owner.getId()).build());
         ConsentBriefing consentBriefing = new ConsentBriefing();
         consentBriefing.setOwnerId(owner.getId());
-        consentBriefing.setLocked(true);
         consentBriefing.setBetaTestMode(false);
         consentBriefing.setProtocolReference("Protocol 2026-123");
         consentBriefing.getContent().setTitle("HappyCows research study");

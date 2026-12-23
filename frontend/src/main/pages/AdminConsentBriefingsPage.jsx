@@ -6,29 +6,31 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import OurTable from "main/components/OurTable";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
+import { describeStatus, useDescribeGame } from "main/utils/consentBriefings";
 
 export default function AdminConsentBriefingsPage() {
   const LIST_URL = "/api/consent-briefings";
   const PAGE_URL = "/admin/consent-briefings";
   const navigate = useNavigate();
   const [briefingToDelete, setBriefingToDelete] = useState(null);
-  const cloning = useRef(false);
+  const duplicating = useRef(false);
   const { data: briefings } = useBackend(
     [LIST_URL],
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     { method: "GET", url: LIST_URL },
     [],
   );
+  const describeGame = useDescribeGame();
 
-  const cloneMutation = useBackendMutation(
+  const duplicateMutation = useBackendMutation(
     (briefing) => ({
       method: "POST",
       url: `${LIST_URL}/${briefing.id}/clone`,
     }),
     {
       onSuccess: (briefing) => {
-        toast("Consent briefing cloned. The copy is in beta test mode.");
-        navigate(`${PAGE_URL}/${briefing.id}/edit`);
+        toast("Consent briefing duplicated. This is the copy.");
+        navigate(`${PAGE_URL}/${briefing.id}`);
       },
     },
     [LIST_URL],
@@ -46,15 +48,15 @@ export default function AdminConsentBriefingsPage() {
     },
     [LIST_URL],
   );
-  const cloneBriefing = (briefing, button) => {
-    if (cloning.current) {
+  const duplicateBriefing = (briefing, button) => {
+    if (duplicating.current) {
       return;
     }
-    cloning.current = true;
+    duplicating.current = true;
     button.disabled = true;
-    cloneMutation.mutate(briefing, {
+    duplicateMutation.mutate(briefing, {
       onSettled: () => {
-        cloning.current = false;
+        duplicating.current = false;
       },
     });
   };
@@ -68,16 +70,8 @@ export default function AdminConsentBriefingsPage() {
       accessor: "createdAt",
       Cell: ({ value }) => formatDateTime(value),
     },
-    {
-      Header: "Beta state",
-      accessor: "betaTestMode",
-      Cell: ({ value }) => (value ? "Beta testing" : "Approved"),
-    },
-    {
-      Header: "Locked",
-      accessor: "locked",
-      Cell: ({ value }) => (value ? "Locked" : "Unlocked"),
-    },
+    { Header: "Status", accessor: describeStatus },
+    { Header: "Game", accessor: describeGame },
     {
       Header: "View",
       Cell: ({ row }) => (
@@ -95,7 +89,7 @@ export default function AdminConsentBriefingsPage() {
       Cell: ({ row }) =>
         row.original.locked ? (
           <span data-testid={`ConsentBriefingsTable-row-${row.index}-edit`}>
-            Locked
+            In a game
           </span>
         ) : (
           <Button
@@ -108,15 +102,17 @@ export default function AdminConsentBriefingsPage() {
         ),
     },
     {
-      Header: "Clone",
+      Header: "Duplicate",
       Cell: ({ row }) => (
         <Button
           variant="outline-primary"
-          onClick={(event) => cloneBriefing(row.original, event.currentTarget)}
-          disabled={cloneMutation.isLoading}
-          data-testid={`ConsentBriefingsTable-row-${row.index}-clone`}
+          onClick={(event) =>
+            duplicateBriefing(row.original, event.currentTarget)
+          }
+          disabled={duplicateMutation.isLoading}
+          data-testid={`ConsentBriefingsTable-row-${row.index}-duplicate`}
         >
-          Clone
+          Duplicate
         </Button>
       ),
     },
@@ -125,7 +121,7 @@ export default function AdminConsentBriefingsPage() {
       Cell: ({ row }) =>
         row.original.locked ? (
           <span data-testid={`ConsentBriefingsTable-row-${row.index}-delete`}>
-            Locked
+            In a game
           </span>
         ) : (
           <Button
@@ -164,9 +160,7 @@ export default function AdminConsentBriefingsPage() {
         <Modal.Header closeButton>
           <Modal.Title>Delete consent briefing?</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
-          This cannot be undone. Locked briefings cannot be deleted.
-        </Modal.Body>
+        <Modal.Body>This cannot be undone.</Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setBriefingToDelete(null)}>
             Cancel

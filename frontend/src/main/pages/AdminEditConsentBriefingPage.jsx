@@ -6,6 +6,7 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingForm from "main/components/ConsentBriefings/ConsentBriefingForm";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
+import { WHY_LOCKED } from "main/utils/consentBriefings";
 
 export default function AdminEditConsentBriefingPage() {
   const { id } = useParams();
@@ -35,11 +36,9 @@ export default function AdminEditConsentBriefingPage() {
   if (briefing?.locked) {
     return (
       <BasicLayout>
-        <h1>Consent Briefing Locked</h1>
+        <h1>Consent Briefing in Use</h1>
         <p className="alert alert-info" role="note">
-          This briefing is locked because it is attached to a game. It cannot be
-          edited or deleted; preserving its content keeps the consent version
-          associated with that game unchanged.
+          {WHY_LOCKED}
         </p>
         <Button href={`/admin/consent-briefings/${id}`}>View briefing</Button>
       </BasicLayout>

@@ -42,6 +42,7 @@ describe("Consent briefing management pages", () => {
     betaTestMode: false,
     protocolReference: "HSC-42",
     locked: false,
+    gameId: null,
   };
   const locked = {
     ...unlocked,
@@ -49,6 +50,7 @@ describe("Consent briefing management pages", () => {
     content: { title: "Attached briefing" },
     betaTestMode: true,
     locked: true,
+    gameId: 12,
   };
 
   const setup = () => {
@@ -62,6 +64,10 @@ describe("Consent briefing management pages", () => {
     axiosMock
       .onGet("/api/systemInfo")
       .reply(200, systemInfoFixtures.showingNeither);
+    axiosMock.onGet("/api/game/all").reply(200, [
+      { id: 11, name: "Bio Cows", consentBriefingId: null },
+      { id: 12, name: "Chem Cows", consentBriefingId: 8 },
+    ]);
   };
 
   const renderPage = (page, path = "/admin/consent-briefings") =>
@@ -84,7 +90,7 @@ describe("Consent briefing management pages", () => {
       </QueryClientProvider>,
     );
 
-  test("lists owners and status and keeps locked briefing viewable and clonable", async () => {
+  test("lists owners and status and the games, and can show and duplicate a briefing that is in a game", async () => {
     setup();
     axiosMock
       .onGet("/api/consent-briefings")
@@ -92,6 +98,8 @@ describe("Consent briefing management pages", () => {
         locked,
         unlocked,
         { ...unlocked, id: 10, ownerId: 99, content: null },
+        { ...locked, id: 6, ownerId: 99 },
+        { ...locked, id: 5, ownerId: 99, gameId: 13 },
       ]);
     axiosMock
       .onPost("/api/consent-briefings/8/clone")
@@ -99,18 +107,18 @@ describe("Consent briefing management pages", () => {
 
     renderPage(<AdminConsentBriefingsPage />);
 
-    expect(await screen.findByText("Attached briefing")).toBeInTheDocument();
+    expect(await screen.findAllByText("Attached briefing")).toHaveLength(3);
     expect(screen.getAllByText("42")).toHaveLength(2);
     for (const header of [
       "ID",
       "Title",
       "Owner ID",
       "Created",
-      "Beta state",
-      "Locked",
+      "Status",
+      "Game",
       "View",
       "Edit",
-      "Clone",
+      "Duplicate",
       "Delete",
     ]) {
       expect(
@@ -123,25 +131,27 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByTestId("ConsentBriefingsTable-cell-row-2-col-Title"),
     ).toBeEmptyDOMElement();
-    expect(
-      screen.getByTestId("ConsentBriefingsTable-cell-row-1-col-betaTestMode"),
-    ).toHaveTextContent("Approved");
-    expect(
-      screen.getByTestId("ConsentBriefingsTable-cell-row-0-col-locked"),
-    ).toHaveTextContent("Locked");
-    expect(
-      screen.getByTestId("ConsentBriefingsTable-cell-row-1-col-locked"),
-    ).toHaveTextContent("Unlocked");
+    const cell = (row, column) =>
+      screen.getByTestId(`ConsentBriefingsTable-cell-row-${row}-col-${column}`);
+    expect(cell(0, "Status")).toHaveTextContent(/^Beta testing$/);
+    expect(cell(1, "Status")).toHaveTextContent(/^Approved \(HSC-42\)$/);
+    await waitFor(() =>
+      expect(cell(0, "Game")).toHaveTextContent(/^Chem Cows \(active\)$/),
+    );
+    expect(cell(1, "Game")).toHaveTextContent(/^None$/);
+    // an earlier briefing of the same game, and one of a deleted game
+    expect(cell(3, "Game")).toHaveTextContent(/^Chem Cows \(not active\)$/);
+    expect(cell(4, "Game")).toHaveTextContent(/^Game 13 \(deleted\)$/);
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-0-delete"),
-    ).toHaveTextContent("Locked");
+    ).toHaveTextContent("In a game");
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-1-edit"),
     ).toHaveAttribute("href", "/admin/consent-briefings/7/edit");
     expect(
       screen.getByRole("button", { name: "Create Consent Briefing" }),
     ).toHaveAttribute("href", "/admin/consent-briefings/create");
-    for (const column of ["View", "Edit", "Clone", "Delete"]) {
+    for (const column of ["View", "Edit", "Duplicate", "Delete"]) {
       expect(
         screen.getByTestId(`ConsentBriefingsTable-cell-row-0-col-${column}`),
       ).toBeInTheDocument();
@@ -149,26 +159,24 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByTestId("ConsentBriefingsTable-cell-row-0-col-createdAt"),
     ).not.toBeEmptyDOMElement();
-    expect(screen.getByText("Beta testing")).toBeInTheDocument();
-    expect(screen.getAllByText("Locked").length).toBeGreaterThan(0);
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-0-view"),
     ).toHaveAttribute("href", "/admin/consent-briefings/8");
     expect(
       screen.getByTestId("ConsentBriefingsTable-row-0-edit").textContent,
-    ).toBe("Locked");
+    ).toBe("In a game");
 
-    const cloneButton = screen.getByTestId("ConsentBriefingsTable-row-0-clone");
-    fireEvent.click(cloneButton);
+    const duplicateButton = screen.getByTestId(
+      "ConsentBriefingsTable-row-0-duplicate",
+    );
+    fireEvent.click(duplicateButton);
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
     expect(axiosMock.history.post[0].url).toBe(
       "/api/consent-briefings/8/clone",
     );
-    expect(mockedNavigate).toHaveBeenCalledWith(
-      "/admin/consent-briefings/9/edit",
-    );
+    expect(mockedNavigate).toHaveBeenCalledWith("/admin/consent-briefings/9");
     expect(mockToast).toHaveBeenCalledWith(
-      "Consent briefing cloned. The copy is in beta test mode.",
+      "Consent briefing duplicated. This is the copy.",
     );
   });
 
@@ -219,7 +227,7 @@ describe("Consent briefing management pages", () => {
     );
   });
 
-  test("re-enables clone when the API rejects a clone request", async () => {
+  test("re-enables Duplicate when the API rejects a request", async () => {
     setup();
     axiosMock.onGet("/api/consent-briefings").reply(200, [locked]);
     axiosMock
@@ -228,16 +236,16 @@ describe("Consent briefing management pages", () => {
 
     renderPage(<AdminConsentBriefingsPage />);
 
-    const cloneButton = await screen.findByTestId(
-      "ConsentBriefingsTable-row-0-clone",
+    const duplicateButton = await screen.findByTestId(
+      "ConsentBriefingsTable-row-0-duplicate",
     );
-    fireEvent.click(cloneButton);
+    fireEvent.click(duplicateButton);
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Not permitted"),
     );
     expect(
-      screen.getByTestId("ConsentBriefingsTable-row-0-clone"),
+      screen.getByTestId("ConsentBriefingsTable-row-0-duplicate"),
     ).not.toBeDisabled();
   });
 
@@ -306,7 +314,7 @@ describe("Consent briefing management pages", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("shows the locked-version explanation when editing a locked briefing", async () => {
+  test("explains why a briefing that is in a game cannot be edited", async () => {
     setup();
     axiosMock.onGet("/api/consent-briefings/8").reply(200, locked);
 
@@ -316,10 +324,12 @@ describe("Consent briefing management pages", () => {
     );
 
     expect(
-      await screen.findByText(/locked because it is attached to a game/i),
+      await screen.findByText(/^This briefing is attached to a game, so it/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/preserving its content keeps the consent version/i),
+      screen.getByText(
+        /To change it, or to use it in another game, duplicate it/,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "View briefing" }),
@@ -421,7 +431,7 @@ describe("Consent briefing management pages", () => {
     );
   });
 
-  test("read-only view uses the saved beta state and shows the locked explanation", async () => {
+  test("read-only view uses the saved beta state, and explains why the briefing is locked", async () => {
     setup();
     axiosMock.onGet("/api/consent-briefings/8").reply(200, locked);
 
@@ -431,12 +441,9 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.getByTestId("ConsentBriefingView-beta-notice"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/locked because it is attached to a game/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/consent version associated with that game/i),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "This briefing is attached to a game, so it cannot be edited or deleted. That way, it stays the same as what the players of the game read. To change it, or to use it in another game, duplicate it.",
+    );
     const expectedCreatedAt = new Intl.DateTimeFormat("en-US", {
       year: "numeric",
       month: "2-digit",
@@ -445,16 +452,18 @@ describe("Consent briefing management pages", () => {
       minute: "2-digit",
       hour12: true,
     }).format(new Date(locked.createdAt));
-    expect(screen.getByText(/Owner ID:/)).toHaveTextContent(
-      `Owner ID: 42 · Created: ${expectedCreatedAt} · Locked`,
+    await waitFor(() =>
+      expect(screen.getByText(/Owner ID:/)).toHaveTextContent(
+        `ID: 8 · Owner ID: 42 · Created: ${expectedCreatedAt} · Game: Chem Cows (active)`,
+      ),
     );
   });
 
-  test("approved read-only view omits beta notice and supports clone", async () => {
+  test("approved read-only view omits beta notice, and can be duplicated", async () => {
     setup();
     axiosMock
       .onGet("/api/consent-briefings/7")
-      .reply(200, { ...unlocked, content: null });
+      .reply(200, { ...unlocked, content: null, clonedFromId: 3 });
     axiosMock
       .onPost("/api/consent-briefings/7/clone")
       .reply(200, { ...unlocked, id: 12, betaTestMode: true });
@@ -467,20 +476,20 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.queryByTestId("ConsentBriefingView-beta-notice"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/Unlocked/)).toBeInTheDocument();
+    expect(screen.getByText(/Owner ID/)).toHaveTextContent(
+      /^ID: 7 \(duplicated from 3\) · Owner ID: 42 .* · Game: None$/,
+    );
     expect(screen.getByText("Edit")).toHaveAttribute(
       "href",
       "/admin/consent-briefings/7/edit",
     );
 
-    const cloneButton = screen.getByText("Clone");
-    fireEvent.click(cloneButton);
+    const duplicateButton = screen.getByText("Duplicate");
+    fireEvent.click(duplicateButton);
     await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
-    expect(mockedNavigate).toHaveBeenCalledWith(
-      "/admin/consent-briefings/12/edit",
-    );
+    expect(mockedNavigate).toHaveBeenCalledWith("/admin/consent-briefings/12");
     expect(mockToast).toHaveBeenCalledWith(
-      "Consent briefing cloned in beta test mode.",
+      "Consent briefing duplicated. This is the copy.",
     );
   });
 
@@ -496,33 +505,41 @@ describe("Consent briefing management pages", () => {
       "/admin/consent-briefings/8",
     ],
   ])(
-    "%s prevents duplicate clones until a failed request completes",
+    "%s makes only one duplicate until a failed request completes",
     async (_name, page, path) => {
       setup();
-      let rejectClone;
+      let rejectDuplicate;
       axiosMock.onGet("/api/consent-briefings").reply(200, [locked, unlocked]);
       axiosMock.onGet("/api/consent-briefings/8").reply(200, locked);
       axiosMock.onPost("/api/consent-briefings/8/clone").reply(
         () =>
           new Promise((resolve) => {
-            rejectClone = resolve;
+            rejectDuplicate = resolve;
           }),
       );
       renderPage(page, path);
-      const buttons = await screen.findAllByRole("button", { name: "Clone" });
+      const buttons = await screen.findAllByRole("button", {
+        name: "Duplicate",
+      });
       fireEvent.click(buttons[0]);
       expect(buttons[0]).toBeDisabled();
       fireEvent.click(buttons[0]);
       await waitFor(() => {
-        for (const button of screen.getAllByRole("button", { name: "Clone" })) {
+        for (const button of screen.getAllByRole("button", {
+          name: "Duplicate",
+        })) {
           expect(button).toBeDisabled();
         }
       });
-      fireEvent.click(screen.getAllByRole("button", { name: "Clone" })[0]);
+      fireEvent.click(screen.getAllByRole("button", { name: "Duplicate" })[0]);
       expect(axiosMock.history.post).toHaveLength(1);
-      await act(async () => rejectClone([403, { message: "Not permitted" }]));
+      await act(async () =>
+        rejectDuplicate([403, { message: "Not permitted" }]),
+      );
       await waitFor(() => {
-        for (const button of screen.getAllByRole("button", { name: "Clone" })) {
+        for (const button of screen.getAllByRole("button", {
+          name: "Duplicate",
+        })) {
           expect(button).toBeEnabled();
         }
       });
@@ -534,11 +551,11 @@ describe("Consent briefing management pages", () => {
         locked: false,
         betaTestMode: true,
       });
-      fireEvent.click(screen.getAllByRole("button", { name: "Clone" })[0]);
+      fireEvent.click(screen.getAllByRole("button", { name: "Duplicate" })[0]);
       await waitFor(() => expect(axiosMock.history.post).toHaveLength(2));
       await waitFor(() =>
         expect(mockedNavigate).toHaveBeenCalledWith(
-          "/admin/consent-briefings/15/edit",
+          "/admin/consent-briefings/15",
         ),
       );
     },

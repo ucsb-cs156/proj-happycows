@@ -93,6 +93,14 @@ public class ConsentDecisionRepositoryTests {
     }
 
     @Test
+    void it_knows_whether_anybody_decided_about_a_briefing() {
+        decide(pat, 1, briefing, false);
+
+        assertTrue(repository.existsByConsentBriefingId(briefing));
+        assertFalse(repository.existsByConsentBriefingId(otherBriefing));
+    }
+
+    @Test
     void a_decision_is_never_changed() {
         ConsentDecision decision = decide(pat, 1, briefing, true);
 
@@ -120,11 +128,11 @@ public class ConsentDecisionRepositoryTests {
     }
 
     @Test
-    void the_repository_can_only_add_decisions_and_find_a_players_own_or_a_games_for_research() {
+    void the_repository_can_only_add_decisions_and_find_a_players_own_or_a_games_for_research_or_whether_there_are_any() {
         List<String> methods = Arrays.stream(ConsentDecisionRepository.class.getDeclaredMethods())
                 .map(Method::getName).sorted().toList();
-        assertEquals(List.of("existsByUserIdAndGameIdAndConsentBriefingId", "findAllByGameIdOrderByIdDesc",
-                        "findAllByUserIdOrderByIdDesc", "save"),
+        assertEquals(List.of("existsByConsentBriefingId", "existsByUserIdAndGameIdAndConsentBriefingId",
+                        "findAllByGameIdOrderByIdDesc", "findAllByUserIdOrderByIdDesc", "save"),
                 methods);
     }
 

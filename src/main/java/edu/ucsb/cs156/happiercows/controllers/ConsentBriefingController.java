@@ -88,6 +88,10 @@ public class ConsentBriefingController extends ApiController {
         return repository.save(briefing);
     }
 
+    /**
+     * A copy with the same title and text. So a copy of an approved briefing is
+     * approved too (#505), until somebody edits it; see {@link #update}.
+     */
     @PostMapping("/{id}/clone")
     public ConsentBriefing cloneBriefing(@PathVariable long id) {
         ConsentBriefing original = get(id);
@@ -95,6 +99,8 @@ public class ConsentBriefingController extends ApiController {
         copy.setOwnerId(getCurrentUser().getUser().getId());
         copy.setClonedFromId(original.getId());
         copy.setContent(original.getContent());
+        copy.setBetaTestMode(original.isBetaTestMode());
+        copy.setProtocolReference(original.getProtocolReference());
         return repository.save(copy);
     }
 

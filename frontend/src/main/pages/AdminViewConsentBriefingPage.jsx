@@ -6,38 +6,40 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
+import { WHY_LOCKED, useDescribeGame } from "main/utils/consentBriefings";
 
 export default function AdminViewConsentBriefingPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const cloning = useRef(false);
+  const duplicating = useRef(false);
   const { data: briefing } = useBackend([`/api/consent-briefings/${id}`], {
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
     method: "GET",
     url: `/api/consent-briefings/${id}`,
   });
-  const cloneMutation = useBackendMutation(
+  const describeGame = useDescribeGame();
+  const duplicateMutation = useBackendMutation(
     () => ({
       method: "POST",
       url: `/api/consent-briefings/${id}/clone`,
     }),
     {
       onSuccess: (copy) => {
-        toast("Consent briefing cloned in beta test mode.");
-        navigate(`/admin/consent-briefings/${copy.id}/edit`);
+        toast("Consent briefing duplicated. This is the copy.");
+        navigate(`/admin/consent-briefings/${copy.id}`);
       },
     },
     ["/api/consent-briefings"],
   );
-  const cloneBriefing = (button) => {
-    if (cloning.current) {
+  const duplicateBriefing = (button) => {
+    if (duplicating.current) {
       return;
     }
-    cloning.current = true;
+    duplicating.current = true;
     button.disabled = true;
-    cloneMutation.mutate(undefined, {
+    duplicateMutation.mutate(undefined, {
       onSettled: () => {
-        cloning.current = false;
+        duplicating.current = false;
       },
     });
   };
@@ -59,10 +61,10 @@ export default function AdminViewConsentBriefingPage() {
         {briefing && (
           <Button
             variant="outline-primary"
-            onClick={(event) => cloneBriefing(event.currentTarget)}
-            disabled={cloneMutation.isLoading}
+            onClick={(event) => duplicateBriefing(event.currentTarget)}
+            disabled={duplicateMutation.isLoading}
           >
-            Clone
+            Duplicate
           </Button>
         )}
       </ButtonGroup>
@@ -71,15 +73,16 @@ export default function AdminViewConsentBriefingPage() {
           <h1>{briefing.content?.title || "Consent Briefing"}</h1>
           {briefing.locked && (
             <p className="alert alert-info" role="note">
-              This briefing is locked because it is attached to a game. It
-              cannot be edited or deleted; preserving its content keeps the
-              consent version associated with that game unchanged.
+              {WHY_LOCKED}
             </p>
           )}
           <p>
-            Owner ID: {briefing.ownerId} · Created:{" "}
-            {formatDateTime(briefing.createdAt)} ·{" "}
-            {briefing.locked ? "Locked" : "Unlocked"}
+            ID: {briefing.id}
+            {briefing.clonedFromId != null &&
+              ` (duplicated from ${briefing.clonedFromId})`}{" "}
+            · Owner ID: {briefing.ownerId} · Created:{" "}
+            {formatDateTime(briefing.createdAt)} · Game:{" "}
+            {describeGame(briefing)}
           </p>
           <ConsentBriefingView briefing={briefing} />
         </>

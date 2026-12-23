@@ -8,6 +8,7 @@ import {
 } from "react-bootstrap";
 import { useForm } from "react-hook-form";
 import { useBackend } from "main/utils/useBackend";
+import { findNewestOfGame } from "main/utils/consentBriefings";
 import { useEffect } from "react";
 import HealthUpdateStrategiesDropdown from "main/components/Game/HealthStrategiesUpdateDropdown";
 import CourseSelectDropdown from "main/components/Courses/CourseSelectDropdown";
@@ -23,6 +24,38 @@ const FIELDS_WITH_SERVER_DEFAULTS = [
   "carryingCapacity",
   "capacityPerUser",
 ];
+
+// What happens to the players when the briefing changes. Without a selected
+// briefing, the game stops asking.
+const describeBriefingChange = (previousBriefingId, selectedBriefing) => {
+  if (!selectedBriefing) {
+    return "Players will no longer be asked for a decision. If a player has already decided about the current briefing, it stays with this game, and you can choose it again later.";
+  }
+  const { gameId, betaTestMode } = selectedBriefing;
+  const sentences = [];
+  if (gameId != null) {
+    sentences.push(
+      "Players will be asked about this briefing again, except those who have already decided about it.",
+    );
+  } else {
+    sentences.push(
+      previousBriefingId == null
+        ? "Players will be asked about this briefing."
+        : "Players will be asked about this briefing instead of the current one, even if they have already answered.",
+      "It cannot be edited while it is in this game, and once a player has decided about it, it stays with this game.",
+    );
+  }
+  if (betaTestMode) {
+    sentences.push(
+      "It is in beta test mode: players are told that it is only a test, and their answers cannot be used for research.",
+    );
+  }
+  return sentences.join(" ");
+};
+
+// A duplicate has the same title as the original, so the title is not enough
+const describeBriefing = ({ id, content, betaTestMode }) =>
+  `${id}: ${content?.title || "No title"} (${betaTestMode ? "beta testing" : "approved"})`;
 
 function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   let modifiedGame = initialGame ? { ...initialGame } : {}; // make a shallow copy of initialGame
@@ -70,7 +103,15 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
     method: "GET",
     url: "/api/consent-briefings",
   });
-  const briefingOptions = consentBriefings ?? [];
+  const allBriefings = consentBriefings ?? [];
+  // A briefing can be in only one game. This game can ask again about the one
+  // that was attached to it last, but not about the ones before it.
+  const newestBriefing = findNewestOfGame(allBriefings, initialGame?.id);
+  const briefingOptions = allBriefings.filter(
+    (briefing) => briefing.gameId == null || briefing === newestBriefing,
+  );
+  const hasStoppedAsking =
+    newestBriefing && initialGame.consentBriefingId == null;
 
   // The defaults can arrive after the admin has started typing, so only fill in
   // the fields that the admin has not changed. (reset with keepDirtyValues is not
@@ -130,15 +171,15 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
         ? null
         : Number(data.consentBriefingId);
 
-    if (
-      selectedBriefingId != null &&
-      String(selectedBriefingId) !== String(previousBriefingId)
-    ) {
-      const message =
-        previousBriefingId == null
-          ? "Once attached, this consent briefing can no longer be edited. Continue?"
-          : "Players who were asked about the current briefing will need to review and answer the replacement. Their current answer will not apply to the replacement. Continue?";
-      if (!window.confirm(message)) {
+    if (selectedBriefingId !== previousBriefingId) {
+      const selectedBriefing = briefingOptions.find(
+        (briefing) => briefing.id === selectedBriefingId,
+      );
+      const message = describeBriefingChange(
+        previousBriefingId,
+        selectedBriefing,
+      );
+      if (!window.confirm(`${message} Continue?`)) {
         return;
       }
     }
@@ -646,10 +687,24 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
                 )}
               {briefingOptions.map((briefing) => (
                 <option key={briefing.id} value={briefing.id}>
-                  {briefing.content?.title || `Briefing ${briefing.id}`}
+                  {describeBriefing(briefing)}
                 </option>
               ))}
             </Form.Select>
+            <Form.Text data-testid={`${testid}-consentBriefingHelp`}>
+              {hasStoppedAsking &&
+                `This game has stopped asking. To ask again, choose briefing ${newestBriefing.id}. `}
+              A briefing can be in only one game. To use the text of one that is
+              in another game,{" "}
+              <a
+                href="/admin/consent-briefings"
+                target="_blank"
+                rel="noreferrer"
+              >
+                duplicate it
+              </a>{" "}
+              first.
+            </Form.Text>
           </Form.Group>
         </Col>
       </Row>

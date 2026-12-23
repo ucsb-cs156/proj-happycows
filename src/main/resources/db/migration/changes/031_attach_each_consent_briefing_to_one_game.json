@@ -1,0 +1,46 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "031-attach-each-consent-briefing-to-one-game",
+        "author": "pconrad",
+        "comment": "A consent briefing is attached to no game, or to exactly one (see issue #503). A briefing belongs to a game if it is that game's briefing now, or if a player decided about it for that game. This replaces the table game_consent_briefings, where a briefing could be in many games, and the column locked, because a briefing is locked while it is attached. There is no foreign key to game on purpose: a briefing that players decided about stays attached after its game is deleted.",
+        "preConditions": [
+          {
+            "onFail": "HALT",
+            "onFailMessage": "A consent briefing belongs to more than one game, which is no longer allowed (issue #503). Give each game its own copy of the briefing before you update the app."
+          },
+          {
+            "sqlCheck": {
+              "expectedResult": "0",
+              "sql": "SELECT COUNT(*) FROM (SELECT consent_briefing_id FROM (SELECT consent_briefing_id, id AS game_id FROM game WHERE consent_briefing_id IS NOT NULL UNION SELECT consent_briefing_id, game_id FROM consent_decisions) AS belongs GROUP BY consent_briefing_id HAVING COUNT(*) > 1) AS shared"
+            }
+          }
+        ],
+        "changes": [
+          {
+            "addColumn": {
+              "tableName": "consent_briefings",
+              "columns": [
+                { "column": { "name": "game_id", "type": "BIGINT" } },
+                { "column": { "name": "attached_at", "type": "TIMESTAMP" } }
+              ]
+            }
+          },
+          {
+            "sql": {
+              "sql": "UPDATE consent_briefings SET game_id = (SELECT MIN(belongs.game_id) FROM (SELECT consent_briefing_id, id AS game_id FROM game WHERE consent_briefing_id IS NOT NULL UNION SELECT consent_briefing_id, game_id FROM consent_decisions) AS belongs WHERE belongs.consent_briefing_id = consent_briefings.id);"
+            }
+          },
+          {
+            "sql": {
+              "sql": "UPDATE consent_briefings SET attached_at = COALESCE((SELECT MAX(history.attached_at) FROM game_consent_briefings history WHERE history.consent_briefing_id = consent_briefings.id AND history.game_id = consent_briefings.game_id), created_at) WHERE game_id IS NOT NULL;"
+            }
+          },
+          { "dropColumn": { "tableName": "consent_briefings", "columnName": "locked" } },
+          { "dropTable": { "tableName": "game_consent_briefings" } }
+        ]
+      }
+    }
+  ]
+}

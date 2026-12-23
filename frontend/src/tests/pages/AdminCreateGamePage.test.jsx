@@ -180,7 +180,7 @@ describe("AdminCreateGamePage tests", () => {
 
     expect(JSON.parse(axiosMock.history.post[0].data)).toEqual(expectedGame);
     expect(window.confirm).toHaveBeenCalledWith(
-      "Once attached, this consent briefing can no longer be edited. Continue?",
+      "Players will be asked about this briefing. It cannot be edited while it is in this game, and once a player has decided about it, it stays with this game. Continue?",
     );
 
     expect(mockToast).toBeCalledWith(
