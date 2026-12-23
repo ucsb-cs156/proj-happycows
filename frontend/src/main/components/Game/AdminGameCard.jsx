@@ -18,8 +18,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
   const game = commonItem.game;
   // In the instructor view, an admin gets neither the controls that only
   // admins have nor links that leave the view (#500)
-  const isAdmin = useAdminView();
-  const instructorView = useInstructorView();
+  const isAdmin = useAdminView(currentUser);
+  const instructorView = useInstructorView(currentUser);
   const viewPath = useViewPath();
 
   const deleteMutation = useBackendMutation(

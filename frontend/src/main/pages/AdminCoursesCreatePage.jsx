@@ -2,11 +2,13 @@ import React from "react";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import CoursesForm from "main/components/Courses/CoursesForm";
 import { Navigate } from "react-router";
+import { useViewPath } from "main/utils/instructorView";
 import { toast } from "react-toastify";
 
 import { useBackendMutation } from "main/utils/useBackend";
 
 const AdminCoursesCreatePage = () => {
+  const viewPath = useViewPath();
   const objectToAxiosParams = (newCourse) => ({
     url: `/api/course`,
     method: "POST",
@@ -43,7 +45,7 @@ const AdminCoursesCreatePage = () => {
   };
 
   if (mutation.isSuccess) {
-    return <Navigate to="/admin/listcourses" />;
+    return <Navigate to={viewPath("/admin/listcourses")} />;
   }
 
   return (

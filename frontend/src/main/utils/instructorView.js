@@ -13,23 +13,27 @@ const ADMIN_PREFIX = "/admin/";
  * jobs and reports, without the controls that only admins have. An admin gets
  * it from the Instructor menu, at the addresses that start with /instructor/.
  * An instructor who is not an admin always gets it, at either address.
+ * - currentUser: for a component that gets it as a prop; by default, the
+ *   current user from the server
  */
-export function useInstructorView() {
+export function useInstructorView(currentUser) {
   const { pathname } = useLocation();
-  const { data: currentUser } = useCurrentUser();
+  const { data: fetchedUser } = useCurrentUser();
   return (
-    pathname.startsWith(INSTRUCTOR_PREFIX) || isInstructorOnly(currentUser)
+    pathname.startsWith(INSTRUCTOR_PREFIX) ||
+    isInstructorOnly(currentUser ?? fetchedUser)
   );
 }
 
 /**
  * Whether the controls that only admins have are shown: for an admin, but not
  * in the instructor view.
+ * - currentUser: as for useInstructorView
  */
-export function useAdminView() {
-  const instructorView = useInstructorView();
-  const { data: currentUser } = useCurrentUser();
-  return hasRole(currentUser, "ROLE_ADMIN") && !instructorView;
+export function useAdminView(currentUser) {
+  const instructorView = useInstructorView(currentUser);
+  const { data: fetchedUser } = useCurrentUser();
+  return hasRole(currentUser ?? fetchedUser, "ROLE_ADMIN") && !instructorView;
 }
 
 /**

@@ -62,67 +62,73 @@ describe("AdminCreateGamePage tests", () => {
     expect(await screen.findByText("Create Course")).toBeInTheDocument();
   });
 
-  test("When you fill in form and click submit, the right things happens", async () => {
-    axiosMock.onPost("/api/course").reply(200, {
-      id: 5,
-      code: "CS154",
-      name: "Computer Science 154",
-      term: "f26",
-    });
+  test.each([
+    ["/admin/createcourses", "/admin/listcourses"],
+    ["/instructor/createcourses", "/instructor/listcourses"],
+  ])(
+    "When you fill in form at %s and click submit, the right things happens, and it goes back to %s (#500)",
+    async (start, end) => {
+      axiosMock.onPost("/api/course").reply(200, {
+        id: 5,
+        code: "CS154",
+        name: "Computer Science 154",
+        term: "f26",
+      });
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <AdminCoursesCreatePage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={[start]}>
+            <AdminCoursesCreatePage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
 
-    expect(await screen.findByText("Create Course")).toBeInTheDocument();
+      expect(await screen.findByText("Create Course")).toBeInTheDocument();
 
-    const courseCodeField = screen.getByLabelText(
-      "Course Code (e.g. 'CHEM 123' or 'INT 94MW')",
-    );
-    const courseNameField = screen.getByLabelText("Name");
-    const courseTermField = screen.getByLabelText("Term");
-    const courseSchoolField = await screen.findByLabelText("School");
-    const button = screen.getByTestId("CoursesForm-submit");
+      const courseCodeField = screen.getByLabelText(
+        "Course Code (e.g. 'CHEM 123' or 'INT 94MW')",
+      );
+      const courseNameField = screen.getByLabelText("Name");
+      const courseTermField = screen.getByLabelText("Term");
+      const courseSchoolField = await screen.findByLabelText("School");
+      const button = screen.getByTestId("CoursesForm-submit");
 
-    fireEvent.change(courseCodeField, { target: { value: "CS154" } });
-    fireEvent.change(courseNameField, {
-      target: { value: "Computer Science 154" },
-    });
-    fireEvent.change(courseTermField, { target: { value: "f26" } });
-    fireEvent.change(courseSchoolField, { target: { value: "UCSB" } });
-    fireEvent.click(button);
+      fireEvent.change(courseCodeField, { target: { value: "CS154" } });
+      fireEvent.change(courseNameField, {
+        target: { value: "Computer Science 154" },
+      });
+      fireEvent.change(courseTermField, { target: { value: "f26" } });
+      fireEvent.change(courseSchoolField, { target: { value: "UCSB" } });
+      fireEvent.click(button);
 
-    await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
 
-    const expectedCourse = {
-      code: "CS154",
-      name: "Computer Science 154",
-      term: "f26",
-      school: "UCSB",
-    };
+      const expectedCourse = {
+        code: "CS154",
+        name: "Computer Science 154",
+        term: "f26",
+        school: "UCSB",
+      };
 
-    expect(axiosMock.history.post[0].data).toEqual(
-      JSON.stringify(expectedCourse),
-    );
+      expect(axiosMock.history.post[0].data).toEqual(
+        JSON.stringify(expectedCourse),
+      );
 
-    expect(mockToast).toBeCalledWith(
-      <div>
-        Course successfully created!
-        <br />
-        id: 5
-        <br />
-        code: CS154
-        <br />
-        name: Computer Science 154
-        <br />
-        term: f26
-      </div>,
-    );
+      expect(mockToast).toBeCalledWith(
+        <div>
+          Course successfully created!
+          <br />
+          id: 5
+          <br />
+          code: CS154
+          <br />
+          name: Computer Science 154
+          <br />
+          term: f26
+        </div>,
+      );
 
-    expect(mockedNavigate).toBeCalledWith({ to: "/admin/listcourses" });
-  });
+      expect(mockedNavigate).toBeCalledWith({ to: end });
+    },
+  );
 });

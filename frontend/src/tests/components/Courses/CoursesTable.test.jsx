@@ -172,7 +172,9 @@ describe("CoursesTable tests", () => {
     expect(
       screen.queryByTestId(`${testId}-header-owner`),
     ).not.toBeInTheDocument();
-    expect(axiosMock.history.get).toHaveLength(0);
+    expect(
+      axiosMock.history.get.filter(({ url }) => url === "/api/admin/owners"),
+    ).toHaveLength(0);
   });
 
   test("An instructor can manage, edit and delete courses, but sees no owners", async () => {
@@ -190,7 +192,9 @@ describe("CoursesTable tests", () => {
     expect(
       screen.queryByTestId(`${testId}-header-owner`),
     ).not.toBeInTheDocument();
-    expect(axiosMock.history.get).toHaveLength(0);
+    expect(
+      axiosMock.history.get.filter(({ url }) => url === "/api/admin/owners"),
+    ).toHaveLength(0);
 
     fireEvent.click(
       screen.getByTestId(`${testId}-cell-row-0-col-Delete-button`),

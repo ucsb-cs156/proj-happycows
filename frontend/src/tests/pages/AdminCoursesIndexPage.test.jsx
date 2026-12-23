@@ -257,6 +257,44 @@ describe("AdminCoursesIndexPage tests", () => {
     expect(createButton).toHaveAttribute("style", "float: right;");
   });
 
+  // See issue #500
+  test("in the instructor view, an admin sees only their own courses, without owners, and stays in the view", async () => {
+    setupAdminUser();
+    axiosMock
+      .onGet("/api/course/managed")
+      .reply(200, [coursesFixtures.threeCourses[0]]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/instructor/listcourses"]}>
+          <AdminCoursesIndexPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId(`${testId}-cell-row-0-col-id`),
+    ).toHaveTextContent("1");
+    expect(
+      axiosMock.history.get
+        .filter(({ url }) => url === "/api/course/managed")
+        .map(({ params }) => params),
+    ).toContainEqual({ ownOnly: true });
+    expect(
+      screen.queryByTestId(`${testId}-header-owner`),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Create New Course")).toHaveAttribute(
+      "href",
+      "/instructor/createcourses",
+    );
+    fireEvent.click(
+      screen.getByTestId(`${testId}-cell-row-0-col-Manage-button`),
+    );
+    expect(mockedNavigate).toHaveBeenCalledWith("/instructor/courses/1");
+    fireEvent.click(screen.getByTestId(`${testId}-cell-row-0-col-Edit-button`));
+    expect(mockedNavigate).toHaveBeenCalledWith("/instructor/editcourses/1");
+  });
+
   test("an instructor sees the courses they can manage, with no owners", async () => {
     setupInstructorUser();
     const queryClient = new QueryClient();

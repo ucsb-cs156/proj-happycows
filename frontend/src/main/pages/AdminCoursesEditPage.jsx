@@ -2,10 +2,12 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import { useParams } from "react-router";
 import CoursesForm from "main/components/Courses/CoursesForm";
 import { Navigate } from "react-router";
+import { useViewPath } from "main/utils/instructorView";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { toast } from "react-toastify";
 
 export default function AdminCoursesEditPage() {
+  const viewPath = useViewPath();
   let { id } = useParams();
 
   const {
@@ -58,7 +60,7 @@ export default function AdminCoursesEditPage() {
   };
 
   if (isSuccess) {
-    return <Navigate to="/admin/listcourses" />;
+    return <Navigate to={viewPath("/admin/listcourses")} />;
   }
 
   return (
