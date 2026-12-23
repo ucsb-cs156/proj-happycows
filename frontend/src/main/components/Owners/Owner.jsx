@@ -2,21 +2,26 @@ import React, { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { useChangeOwner, useOwners } from "main/utils/owners";
 
-// A game and its course always have the same owner.
+// A game and its course always have the same owner (#479), and so do a
+// consent briefing and its game (#504).
 const SAME_OWNER = {
-  course: "Every game in this course will get the same owner.",
-  game: "If this game is in a course, it must have the same owner as the course.",
+  course:
+    "Every game in this course, and their consent briefings, will get the same owner.",
+  game: "If this game is in a course, it must have the same owner as the course. The consent briefings of this game will get the same owner.",
+  briefing: "Once this briefing is in a game, it has the owner of the game.",
 };
 
 /**
  * The name of the user who owns a course or game, with a button to change it.
  * Use it only on pages for admins.
  *
- * - kind: "course" or "game"
- * - id: the id of the course or game
+ * - kind: "course", "game" or "briefing"
+ * - id: the id of the course, game or briefing
  * - name: what to call it in the window that changes the owner
+ * - ownerOf: for a briefing in a game, the name of the game. Its owner is the
+ *   owner of the game, so it has no button.
  */
-export default function Owner({ kind, id, name }) {
+export default function Owner({ kind, id, name, ownerOf }) {
   const { data: owners } = useOwners();
   const { mutate: changeOwner } = useChangeOwner(kind);
   const [showModal, setShowModal] = useState(false);
@@ -55,16 +60,19 @@ export default function Owner({ kind, id, name }) {
       <span className="me-2" data-testid={testid} title={owner?.email}>
         {owner?.fullName ?? "None"}
         {owner?.canOwn === false && " (not an instructor)"}
+        {ownerOf && `, the owner of game "${ownerOf}"`}
       </span>
-      <Button
-        variant="outline-secondary"
-        size="sm"
-        onClick={openModal}
-        aria-label={`Change the owner of ${name}`}
-        data-testid={`${testid}-change`}
-      >
-        Change
-      </Button>
+      {!ownerOf && (
+        <Button
+          variant="outline-secondary"
+          size="sm"
+          onClick={openModal}
+          aria-label={`Change the owner of ${name}`}
+          data-testid={`${testid}-change`}
+        >
+          Change
+        </Button>
+      )}
       <Modal
         show={showModal}
         onHide={closeModal}

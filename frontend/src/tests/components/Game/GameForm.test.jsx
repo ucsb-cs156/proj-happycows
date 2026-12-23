@@ -932,6 +932,89 @@ describe("GameForm tests", () => {
       ).toHaveTextContent(/^A briefing can be in only one game/);
     });
 
+    // See issue #504: a briefing must have the same owner as its game.
+    describe("for an admin, who sees everybody's briefings", () => {
+      const owned = briefings.map((briefing) => ({
+        ...briefing,
+        ownerId: briefing.id === 4 ? 1 : 2,
+      }));
+
+      beforeEach(() => {
+        axiosMock.resetHistory();
+        axiosMock
+          .onGet("/api/currentUser")
+          .reply(200, apiCurrentUserFixtures.adminUser);
+        axiosMock.onGet("/api/consent-briefings").reply(200, owned);
+        axiosMock
+          .onGet("/api/admin/owners")
+          .reply(200, { people: [], courses: {}, games: { 1: 2 } });
+      });
+
+      const optionValues = () =>
+        [...screen.getByTestId("GameForm-consentBriefingId").options].map(
+          (option) => option.value,
+        );
+
+      test("offers only the free briefings of the game's owner, and the last one of this game", async () => {
+        await renderForm(6);
+
+        await waitFor(() => expect(optionValues()).toEqual(["", "3", "6"]));
+        expect(
+          screen.getByTestId("GameForm-consentBriefingHelp"),
+        ).toHaveTextContent(
+          /^Only the briefings of the game's owner can be chosen\. A briefing can be in only one game\./,
+        );
+      });
+
+      test("a new game belongs to the admin, so only the admin's free briefings are offered", async () => {
+        render(
+          <QueryClientProvider client={new QueryClient()}>
+            <Router>
+              <GameForm />
+            </Router>
+          </QueryClientProvider>,
+        );
+
+        expect(
+          await screen.findByRole("option", { name: "4: B (beta testing)" }),
+        ).toBeInTheDocument();
+        await waitFor(() => expect(optionValues()).toEqual(["", "4"]));
+        expect(axiosMock.history.get.map(({ url }) => url)).not.toContain(
+          "/api/admin/owners",
+        );
+      });
+    });
+
+    test("an instructor is offered all of their free briefings, without asking who owns the game", async () => {
+      axiosMock.resetHistory();
+      axiosMock
+        .onGet("/api/currentUser")
+        .reply(200, apiCurrentUserFixtures.instructorUser);
+      axiosMock.onGet("/api/consent-briefings").reply(200, [
+        { ...briefings[0], ownerId: 2 },
+        { ...briefings[1], ownerId: 2 },
+      ]);
+      await renderForm(null);
+      await waitFor(() =>
+        expect(axiosMock.history.get.map(({ url }) => url)).toContain(
+          "/api/currentUser",
+        ),
+      );
+
+      const select = screen.getByTestId("GameForm-consentBriefingId");
+      expect([...select.options].map((option) => option.value)).toEqual([
+        "",
+        "3",
+        "4",
+      ]);
+      expect(axiosMock.history.get.map(({ url }) => url)).not.toContain(
+        "/api/admin/owners",
+      );
+      expect(
+        screen.getByTestId("GameForm-consentBriefingHelp"),
+      ).toHaveTextContent(/^A briefing can be in only one game/);
+    });
+
     test("a game that has stopped asking can ask again", async () => {
       await renderForm(null);
       expect(

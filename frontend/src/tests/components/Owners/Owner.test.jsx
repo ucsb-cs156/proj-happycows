@@ -91,6 +91,32 @@ describe("Owner tests", () => {
     );
   });
 
+  test("changes the owner of a briefing", async () => {
+    axiosMock.onPut("/api/admin/owners/briefing").reply(200, {});
+    renderOwner({ kind: "briefing", id: 8 });
+    expect(await screen.findByTestId("Owner-briefing-8")).toHaveTextContent(
+      /^Ada Admin$/,
+    );
+
+    choose(await openWindow(), "Ines Instructor");
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(axiosMock.history.put).toHaveLength(1));
+    expect(axiosMock.history.put[0]).toMatchObject({
+      url: "/api/admin/owners/briefing",
+      params: { briefingId: 8, ownerId: "2" },
+    });
+  });
+
+  test("the owner of a briefing in a game can't be changed here", async () => {
+    renderOwner({ kind: "briefing", id: 7, ownerOf: "Chem Cows" });
+
+    expect(await screen.findByTestId("Owner-briefing-7")).toHaveTextContent(
+      /^Ines Instructor, the owner of game "Chem Cows"$/,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   test("shows nothing until the owners have loaded", async () => {
     const { container } = renderOwner();
     expect(container).toBeEmptyDOMElement();
@@ -137,10 +163,17 @@ describe("Owner tests", () => {
   });
 
   test.each([
-    ["course", "Every game in this course will get the same owner."],
+    [
+      "course",
+      "Every game in this course, and their consent briefings, will get the same owner.",
+    ],
     [
       "game",
-      "If this game is in a course, it must have the same owner as the course.",
+      "If this game is in a course, it must have the same owner as the course. The consent briefings of this game will get the same owner.",
+    ],
+    [
+      "briefing",
+      "Once this briefing is in a game, it has the owner of the game.",
     ],
   ])("says what the rule is for a %s", async (kind, rule) => {
     renderOwner({ kind });

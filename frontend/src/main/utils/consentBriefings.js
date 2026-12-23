@@ -11,10 +11,10 @@ export const describeStatus = ({ betaTestMode, protocolReference }) =>
   betaTestMode ? "Beta testing" : `Approved (${protocolReference})`;
 
 /**
- * Returns a function that says which game a briefing is attached to, and
- * whether it is the active one: the one that players are asked about now.
+ * Returns a function that finds a game by its id. It returns undefined while
+ * the games are loading, and null if there is no such game.
  */
-export function useDescribeGame() {
+export function useFindGame() {
   // Stryker disable all : axios uses GET by default, and the key only matters for caching
   const { data: games } = useBackend(["/api/game/all"], {
     method: "GET",
@@ -22,14 +22,25 @@ export function useDescribeGame() {
   });
   // Stryker restore all
 
+  return (gameId) =>
+    games && (games.find((game) => game.id === gameId) ?? null);
+}
+
+/**
+ * Returns a function that says which game a briefing is attached to, and
+ * whether it is the active one: the one that players are asked about now.
+ */
+export function useDescribeGame() {
+  const findGame = useFindGame();
+
   return ({ id, gameId }) => {
     if (gameId == null) {
       return "None";
     }
-    if (!games) {
+    const game = findGame(gameId);
+    if (game === undefined) {
       return ""; // still loading
     }
-    const game = games.find((game) => game.id === gameId);
     if (!game) {
       return `Game ${gameId} (deleted)`;
     }

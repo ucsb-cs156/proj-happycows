@@ -2,6 +2,7 @@ package edu.ucsb.cs156.happiercows.repositories;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.User;
@@ -34,6 +35,9 @@ public class UserRepositoryTests {
     @Autowired
     private GameRepository gameRepository;
 
+    @Autowired
+    private ConsentBriefingRepository consentBriefingRepository;
+
     @Test
     void can_save_and_load_user_with_picture_url_longer_than_255_characters() {
         String longPictureUrl = "https://lh3.googleusercontent.com/a/" + "a".repeat(300);
@@ -60,6 +64,10 @@ public class UserRepositoryTests {
 
     @Test
     void possible_owners_are_admins_instructors_and_those_who_own_something_already() {
+        User ownsBriefing = save("Fay", false, false);
+        ConsentBriefing briefing = new ConsentBriefing();
+        briefing.setOwnerId(ownsBriefing.getId());
+        consentBriefingRepository.save(briefing);
         User ownsCourse = save("Dee", false, false);
         User ownsGame = save("Cal", false, false);
         User both = save("Bea", true, true);
@@ -77,7 +85,8 @@ public class UserRepositoryTests {
                         new PossibleOwner(both.getId(), "Bea", "bea@ucsb.edu", true),
                         new PossibleOwner(ownsGame.getId(), "Cal", "cal@ucsb.edu", false),
                         new PossibleOwner(ownsCourse.getId(), "Dee", "dee@ucsb.edu", false),
-                        new PossibleOwner(instructor.getId(), "Eli", "eli@ucsb.edu", true)),
+                        new PossibleOwner(instructor.getId(), "Eli", "eli@ucsb.edu", true),
+                        new PossibleOwner(ownsBriefing.getId(), "Fay", "fay@ucsb.edu", false)),
                 userRepository.findPossibleOwners());
     }
 

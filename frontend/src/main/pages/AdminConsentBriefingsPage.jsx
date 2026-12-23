@@ -7,6 +7,17 @@ import OurTable from "main/components/OurTable";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
 import { describeStatus, useDescribeGame } from "main/utils/consentBriefings";
+import BriefingOwner from "main/components/ConsentBriefings/BriefingOwner";
+import { hasRole, useCurrentUser } from "main/utils/currentUser";
+
+// Outside of the component, so that Cell is the same function each time the
+// table is drawn. Otherwise, the window for changing the owner would close by
+// itself. Only for admins: an instructor sees only their own briefings.
+const OWNER_COLUMN = {
+  Header: "Owner",
+  id: "owner",
+  Cell: ({ row }) => <BriefingOwner briefing={row.original} />,
+};
 
 export default function AdminConsentBriefingsPage() {
   const LIST_URL = "/api/consent-briefings";
@@ -21,6 +32,7 @@ export default function AdminConsentBriefingsPage() {
     [],
   );
   const describeGame = useDescribeGame();
+  const { data: currentUser } = useCurrentUser();
 
   const duplicateMutation = useBackendMutation(
     (briefing) => ({
@@ -64,7 +76,7 @@ export default function AdminConsentBriefingsPage() {
   const columns = [
     { Header: "ID", accessor: "id" },
     { Header: "Title", accessor: (row) => row.content?.title ?? "" },
-    { Header: "Owner ID", accessor: "ownerId" },
+    ...(hasRole(currentUser, "ROLE_ADMIN") ? [OWNER_COLUMN] : []),
     {
       Header: "Created",
       accessor: "createdAt",

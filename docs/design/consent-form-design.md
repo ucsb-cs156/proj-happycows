@@ -70,6 +70,27 @@ A player may decide at the moment when somebody detaches the briefing. Both lock
 waits for the other: either the briefing is detached and the player is told that it changed, or the decision is saved and the
 briefing stays.
 
+# Who owns a briefing
+
+These rules came with [#504](https://github.com/ucsb-cs156/proj-happycows/issues/504) and
+[#508](https://github.com/ucsb-cs156/proj-happycows/issues/508). They are like the ones for courses and games: a game in a
+course has the owner of the course.
+
+1. **Same owner.** A briefing in a game has the owner of the game. A game can only get a briefing of its owner, and a game
+   with no owner can't get one. To use the text of somebody else's briefing, duplicate it: the copy belongs to whoever made
+   it, and keeps the approval.
+2. **It follows the game.** When an admin changes the owner of a game, on **List Games**, its briefings get the same owner,
+   the ones that are no longer active too. When an admin changes the owner of a course, its games get that owner, and so do
+   their briefings.
+3. **A briefing in no game** can get another owner from an admin, on the list of briefings or on the page of the briefing.
+   So can a briefing whose game was deleted. Admins see the owner of each briefing there; the owner of a briefing in a game
+   has no **Change** button, but the name of the game.
+4. **Choosing a briefing for a game.** An instructor sees only their own briefings. An admin sees all of them, so the form for
+   a game offers an admin only the free briefings of the game's owner. A new game belongs to the admin who creates it.
+
+Before these rules, a game could have a briefing of somebody else. The migration `032_give_briefings_the_owner_of_their_game`
+gives each briefing in a game with an owner the owner of the game.
+
 # Who can see what
 
 Each game has a page with its briefings ([#506](https://github.com/ucsb-cs156/proj-happycows/issues/506)). To open it, go to

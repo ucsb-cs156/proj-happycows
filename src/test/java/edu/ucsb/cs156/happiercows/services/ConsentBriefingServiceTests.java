@@ -223,6 +223,84 @@ class ConsentBriefingServiceTests {
         assertAttached(game, briefing);
     }
 
+    // See issue #504
+    @Test
+    void a_briefing_must_have_the_owner_of_its_game_also_for_an_admin() {
+        User ines = userRepository.save(User.builder().email("ines@ucsb.edu").fullName("Ines Instructor").build());
+        long briefing = saveBriefing();
+        setOwner(briefing, ines.getId());
+
+        assertEquals(("Consent briefing %d is owned by Ines Instructor, and game \"Chem Cows\" by owner@example.org."
+                        + " A briefing must have the same owner as its game."
+                        + " Choose a briefing of owner@example.org, or duplicate this one as owner@example.org.")
+                        .formatted(briefing),
+                refusal(() -> service.chooseBriefing(game, briefing, owner, true)));
+        assertFree(briefing);
+        assertNull(game.getConsentBriefingId());
+
+        game.setOwnerId(null);
+        assertEquals("Game \"Chem Cows\" has no owner, so it can't get a consent briefing."
+                        + " Give the game an owner first, on the List Games page.",
+                refusal(() -> service.chooseBriefing(game, briefing, owner, true)));
+
+        // an owner whose account is gone
+        game.setOwnerId(-1L);
+        assertTrue(refusal(() -> service.chooseBriefing(game, briefing, owner, true)).startsWith(
+                "Consent briefing %d is owned by Ines Instructor, and game \"Chem Cows\" by the user with id -1."
+                        .formatted(briefing)));
+    }
+
+    private void setOwner(long briefing, long ownerId) {
+        ConsentBriefing saved = find(briefing);
+        saved.setOwnerId(ownerId);
+        briefingRepository.save(saved);
+    }
+
+    @Test
+    void the_briefings_of_a_game_follow_its_owner_the_others_do_not() {
+        long earlier = attachNew(game);
+        long active = attachNew(game);
+        long elsewhere = attachNew(otherGame);
+        long free = saveBriefing();
+        User ines = userRepository.save(User.builder().email("ines@ucsb.edu").build());
+
+        game.setOwnerId(ines.getId());
+        service.giveOwnerOfGame(game);
+
+        assertEquals(ines.getId(), find(earlier).getOwnerId());
+        assertEquals(ines.getId(), find(active).getOwnerId());
+        assertEquals(owner, find(elsewhere).getOwnerId());
+        assertEquals(owner, find(free).getOwnerId());
+
+        // a game from before owners existed has none to give
+        game.setOwnerId(null);
+        service.giveOwnerOfGame(game);
+        assertEquals(ines.getId(), find(active).getOwnerId());
+    }
+
+    @Test
+    void only_a_briefing_that_is_in_no_game_gets_another_owner() {
+        long free = saveBriefing();
+        long inGame = attachNew(game);
+        User ines = userRepository.save(User.builder().email("ines@ucsb.edu").build());
+
+        service.changeOwner(free, ines.getId());
+        assertEquals(ines.getId(), find(free).getOwnerId());
+
+        assertEquals(("Consent briefing %d is in game \"Chem Cows\", so it has the owner of the game."
+                        + " Change the owner of the game instead, or of its course if it is in one.").formatted(inGame),
+                refusal(() -> service.changeOwner(inGame, ines.getId())));
+        assertEquals(owner, find(inGame).getOwnerId());
+
+        // The game was deleted, so there is no owner to follow.
+        decide(inGame);
+        gameRepository.deleteById(game.getId());
+        service.changeOwner(inGame, ines.getId());
+        assertEquals(ines.getId(), find(inGame).getOwnerId());
+
+        assertThrows(EntityNotFoundException.class, () -> service.changeOwner(12345L, ines.getId()));
+    }
+
     @Test
     void only_a_complete_briefing_can_be_attached() {
         long id = saveBriefing();

@@ -8,6 +8,7 @@ import edu.ucsb.cs156.happiercows.models.GameConsentBriefings;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.ConsentDecisionRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -44,6 +45,9 @@ public class ConsentBriefingService {
 
     @Autowired
     private GameRepository gameRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     /** A game's briefings, and who has decided about them, but not what they decided. */
     @Transactional(readOnly = true)
@@ -95,6 +99,39 @@ public class ConsentBriefingService {
         } else {
             attach(game, briefing, userId, admin);
         }
+    }
+
+    /**
+     * Call this when a game gets a new owner, in the same transaction: its
+     * briefings follow, also the earlier ones (see issue #504).
+     */
+    @Transactional
+    public void giveOwnerOfGame(Game game) {
+        if (game.getOwnerId() != null) {
+            consentBriefingRepository.giveOwnerOfGame(game.getId(), game.getOwnerId());
+        }
+    }
+
+    /**
+     * Gives a briefing another owner. That is possible only while it is not
+     * attached to a game, or if its game was deleted: otherwise it has the
+     * owner of the game.
+     *
+     * @throws ConsentBriefingRefusedException if it is attached to a game
+     */
+    @Transactional
+    public void changeOwner(long briefingId, long ownerId) {
+        ConsentBriefing briefing = findForUpdate(briefingId);
+        if (briefing.getGameId() != null) {
+            gameRepository.findById(briefing.getGameId()).ifPresent(game -> {
+                throw new ConsentBriefingRefusedException(
+                        ("Consent briefing %d is in game \"%s\", so it has the owner of the game."
+                                + " Change the owner of the game instead, or of its course if it is in one.")
+                                .formatted(briefingId, game.getName()));
+            });
+        }
+        briefing.setOwnerId(ownerId);
+        consentBriefingRepository.save(briefing);
     }
 
     /** Nobody is asked any more, and the briefing stays attached to the game. */
@@ -159,6 +196,16 @@ public class ConsentBriefingService {
         if (!admin && briefing.getOwnerId() != userId) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        if (!Objects.equals(game.getOwnerId(), briefing.getOwnerId())) {
+            throw new ConsentBriefingRefusedException(game.getOwnerId() == null
+                    ? "Game \"%s\" has no owner, so it can't get a consent briefing. Give the game an owner first, on the List Games page."
+                            .formatted(game.getName())
+                    : ("Consent briefing %d is owned by %s, and game \"%s\" by %s. A briefing must have the same owner as its game."
+                            + " Choose a briefing of %s, or duplicate this one as %s.")
+                            .formatted(briefing.getId(), ownerName(briefing.getOwnerId()), game.getName(),
+                                    ownerName(game.getOwnerId()), ownerName(game.getOwnerId()),
+                                    ownerName(game.getOwnerId())));
+        }
         if (briefing.getGameId() != null) {
             throw new ConsentBriefingRefusedException(
                     "Consent briefing %d is already attached to %s. A briefing can be in only one game."
@@ -204,6 +251,13 @@ public class ConsentBriefingService {
 
     private boolean hasDecisions(long briefingId) {
         return consentDecisionRepository.existsByConsentBriefingId(briefingId);
+    }
+
+    /** The full name of a user, or their email if they have none */
+    private String ownerName(long userId) {
+        return userRepository.findById(userId)
+                .map(user -> user.getFullName() != null ? user.getFullName() : user.getEmail())
+                .orElse("the user with id %d".formatted(userId));
     }
 
     private String describeGame(long gameId) {

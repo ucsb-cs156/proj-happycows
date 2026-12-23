@@ -26,4 +26,9 @@ public interface GameRepository extends CrudRepository<Game, Long> {
     Optional<Integer> getNumUsers(Long gameId);
 
     List<Game> findAllByCourseId(Long courseId);
+
+    /** The games in a course, locked until the transaction ends, like {@link #findForUpdate}. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select g from game g where g.courseId = :courseId order by g.id")
+    List<Game> findAllByCourseIdForUpdate(@Param("courseId") Long courseId);
 }
