@@ -93,6 +93,9 @@ describe("AdminGameConsentBriefingsPage", () => {
       active.getByRole("link", { name: "HappyCows research study" }),
     ).toHaveAttribute("href", "/admin/consent-briefings/9");
     expect(active.getByText("Active")).toHaveClass("bg-success");
+    expect(active.getByRole("heading").textContent).toBe(
+      "HappyCows research study Active",
+    );
     expect(
       active.getByText(
         `ID: 9 · Approved (Protocol 2026-123) · Attached: ${formatDateTime("2026-12-02T18:00:00Z")}`,
@@ -142,8 +145,9 @@ describe("AdminGameConsentBriefingsPage", () => {
     await show(none);
 
     expect(
-      screen.getByText(/^This game has no consent briefing\. To choose one,/),
-    ).toBeInTheDocument();
+      screen.getByText(/^This game has no consent briefing\. To choose one,/)
+        .textContent,
+    ).toBe("This game has no consent briefing. To choose one, edit the game.");
     expect(screen.getByRole("link", { name: "edit the game" })).toHaveAttribute(
       "href",
       "/admin/editgame/12",
