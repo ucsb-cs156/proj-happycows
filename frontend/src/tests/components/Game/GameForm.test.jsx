@@ -985,6 +985,226 @@ describe("GameForm tests", () => {
       });
     });
 
+    // See issue #499: on the Create Game page, an admin chooses the owner.
+    describe("when an admin chooses the owner of a new game", () => {
+      const owned = briefings.map((briefing) => ({
+        ...briefing,
+        ownerId: briefing.id === 4 ? 1 : 2,
+      }));
+      const people = [
+        { id: 1, fullName: "Ada Admin", email: "ada@ucsb.edu", canOwn: true },
+        {
+          id: 2,
+          fullName: "Ines Instructor",
+          email: "i@ucsb.edu",
+          canOwn: true,
+        },
+        { id: 3, fullName: "Fay Former", email: "f@ucsb.edu", canOwn: false },
+      ];
+
+      beforeEach(() => {
+        axiosMock.resetHistory();
+        axiosMock
+          .onGet("/api/currentUser")
+          .reply(200, apiCurrentUserFixtures.adminUser);
+        axiosMock.onGet("/api/consent-briefings").reply(200, owned);
+        // course 1 is Ines's, course 2 has no owner, course 3 is Fay's
+        axiosMock
+          .onGet("/api/admin/owners")
+          .reply(200, { people, courses: { 1: 2, 3: 3 }, games: { 1: 2 } });
+        axiosMock.onGet("/api/game/defaults").reply(200, {
+          startingBalance: 10000,
+          cowPrice: 100,
+          purchaseFee: 0,
+          sellingFee: 0,
+          milkPrice: 1,
+          degradationRate: 0.001,
+          carryingCapacity: 100,
+          capacityPerUser: 10,
+        });
+      });
+
+      const renderNewGame = async (props = { chooseOwner: true }) => {
+        render(
+          <QueryClientProvider client={new QueryClient()}>
+            <Router>
+              <GameForm submitAction={submitAction} {...props} />
+            </Router>
+          </QueryClientProvider>,
+        );
+        await screen.findByRole("option", { name: "4: B (beta testing)" });
+      };
+      const owner = () => screen.getByTestId("GameForm-ownerId");
+      const valuesOf = (select) =>
+        [...select.options].map((option) => option.value);
+      const briefingSelect = () =>
+        screen.getByTestId("GameForm-consentBriefingId");
+      const chooseCourse = (value) =>
+        fireEvent.change(screen.getByTestId("GameForm-courseId"), {
+          target: { value },
+        });
+      const submit = async () => {
+        fireEvent.change(screen.getByTestId("GameForm-name"), {
+          target: { value: "Owned game" },
+        });
+        fireEvent.click(screen.getByTestId("GameForm-Submit-Button"));
+        await waitFor(() => expect(submitAction).toHaveBeenCalledTimes(1));
+        return submitAction.mock.calls[0][0];
+      };
+
+      test("the admin owns it at first, and can choose any instructor or admin", async () => {
+        await renderNewGame();
+
+        expect(await screen.findByLabelText("Owner")).toBe(owner());
+        expect(valuesOf(owner())).toEqual(["1", "2"]);
+        expect(owner()).toHaveValue("1");
+        expect(owner()).toHaveDisplayValue("Ada Admin (ada@ucsb.edu)");
+        expect(owner()).toBeEnabled();
+        expect(screen.getByTestId("GameForm-ownerHelp")).toHaveTextContent(
+          /^Only instructors and admins can be chosen\.$/,
+        );
+        // the briefings follow the owner
+        expect(valuesOf(briefingSelect())).toEqual(["", "4"]);
+
+        fireEvent.change(owner(), { target: { value: "2" } });
+        expect(owner()).toHaveValue("2");
+        expect(valuesOf(briefingSelect())).toEqual(["", "3"]);
+        fireEvent.change(briefingSelect(), { target: { value: "3" } });
+
+        expect(await submit()).toMatchObject({
+          name: "Owned game",
+          ownerId: 2,
+          consentBriefingId: 3,
+        });
+      });
+
+      test("a game in a course has the owner of the course", async () => {
+        await renderNewGame();
+        await screen.findByLabelText("Owner");
+        fireEvent.change(owner(), { target: { value: "1" } });
+
+        chooseCourse("1");
+        await waitFor(() => expect(owner()).toHaveValue("2"));
+        expect(owner()).toBeDisabled();
+        expect(screen.getByTestId("GameForm-ownerHelp")).toHaveTextContent(
+          /^A game in a course has the owner of the course\. To choose another owner, choose No Course\.$/,
+        );
+        expect(valuesOf(briefingSelect())).toEqual(["", "3"]);
+
+        // the owner that the admin chose comes back
+        chooseCourse("");
+        await waitFor(() => expect(owner()).toHaveValue("1"));
+        expect(owner()).toBeEnabled();
+        fireEvent.change(owner(), { target: { value: "2" } });
+        chooseCourse("1");
+        chooseCourse("");
+        await waitFor(() => expect(owner()).toHaveValue("2"));
+
+        chooseCourse("1");
+        expect(await submit()).toMatchObject({ courseId: 1, ownerId: 2 });
+      });
+
+      test("a course with no owner can't give the game one", async () => {
+        await renderNewGame();
+        await screen.findByLabelText("Owner");
+
+        chooseCourse("2");
+        await waitFor(() => expect(owner()).toHaveValue(""));
+        expect(owner()).toHaveDisplayValue("The course has no owner");
+        expect(valuesOf(owner())).toEqual(["", "1", "2"]);
+        expect(valuesOf(briefingSelect())).toEqual([""]);
+
+        // the server says what is wrong
+        expect(await submit()).toMatchObject({ courseId: 2, ownerId: null });
+      });
+
+      test("the owner of a course is shown even if they can no longer own one", async () => {
+        await renderNewGame();
+        await screen.findByLabelText("Owner");
+
+        chooseCourse("3");
+        await waitFor(() => expect(owner()).toHaveValue("3"));
+        expect(valuesOf(owner())).toEqual(["1", "2", "3"]);
+      });
+
+      test("a briefing of the owner before is taken off, and the form says so", async () => {
+        await renderNewGame();
+        await screen.findByLabelText("Owner");
+        const help = () => screen.getByTestId("GameForm-consentBriefingHelp");
+        fireEvent.change(briefingSelect(), { target: { value: "4" } });
+        expect(help()).toHaveTextContent(/^Only the briefings/);
+
+        fireEvent.change(owner(), { target: { value: "2" } });
+
+        await waitFor(() => expect(briefingSelect()).toHaveValue(""));
+        expect(help()).toHaveTextContent(
+          /^The owner changed, so the briefing that you chose was taken off: a game can only get a briefing of its owner\. Only the briefings/,
+        );
+        fireEvent.change(briefingSelect(), { target: { value: "3" } });
+        expect(help()).toHaveTextContent(/^Only the briefings/);
+        // a briefing of the owner stays
+        chooseCourse("1");
+        await waitFor(() => expect(owner()).toBeDisabled());
+        expect(briefingSelect()).toHaveValue("3");
+
+        expect(await submit()).toMatchObject({
+          ownerId: 2,
+          consentBriefingId: 3,
+        });
+      });
+
+      test("nothing is taken off while nothing is chosen", async () => {
+        await renderNewGame();
+        await screen.findByLabelText("Owner");
+
+        fireEvent.change(owner(), { target: { value: "2" } });
+
+        expect(
+          screen.getByTestId("GameForm-consentBriefingHelp"),
+        ).toHaveTextContent(/^Only the briefings/);
+      });
+
+      test.each([
+        ["an admin without chooseOwner", apiCurrentUserFixtures.adminUser, {}],
+        [
+          "an instructor",
+          apiCurrentUserFixtures.instructorUser,
+          { chooseOwner: true },
+        ],
+      ])("%s can't choose the owner", async (_name, user, props) => {
+        axiosMock.onGet("/api/currentUser").reply(200, user);
+        await renderNewGame(props);
+        await waitFor(() =>
+          expect(axiosMock.history.get.map(({ url }) => url)).toContain(
+            "/api/currentUser",
+          ),
+        );
+
+        expect(screen.queryByLabelText("Owner")).not.toBeInTheDocument();
+        expect(axiosMock.history.get.map(({ url }) => url)).not.toContain(
+          "/api/admin/owners",
+        );
+        expect(await submit()).not.toHaveProperty("ownerId");
+      });
+
+      test("an admin can't choose the owner of a game that exists", async () => {
+        render(
+          <QueryClientProvider client={new QueryClient()}>
+            <Router>
+              <GameForm
+                initialGame={{ ...gameFixtures.threeGame[0], id: 1 }}
+                submitAction={submitAction}
+                chooseOwner
+              />
+            </Router>
+          </QueryClientProvider>,
+        );
+        await screen.findByRole("option", { name: "3: A (approved)" });
+
+        expect(screen.queryByLabelText("Owner")).not.toBeInTheDocument();
+      });
+    });
+
     test("an instructor is offered all of their free briefings, without asking who owns the game", async () => {
       axiosMock.resetHistory();
       axiosMock

@@ -9,7 +9,7 @@ import {
 import { useForm } from "react-hook-form";
 import { useBackend } from "main/utils/useBackend";
 import { findNewestOfGame } from "main/utils/consentBriefings";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import HealthUpdateStrategiesDropdown from "main/components/Game/HealthStrategiesUpdateDropdown";
 import CourseSelectDropdown from "main/components/Courses/CourseSelectDropdown";
 import { hasRole, useCurrentUser } from "main/utils/currentUser";
@@ -59,7 +59,14 @@ const describeBriefingChange = (previousBriefingId, selectedBriefing) => {
 const describeBriefing = ({ id, content, betaTestMode }) =>
   `${id}: ${content?.title || "No title"} (${betaTestMode ? "beta testing" : "approved"})`;
 
-function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
+// - chooseOwner: for a new game, an admin can choose its owner (#499). The
+//   Create Game page of the Admin menu sets it.
+function GameForm({
+  initialGame,
+  submitAction,
+  buttonLabel = "Create",
+  chooseOwner = false,
+}) {
   let modifiedGame = initialGame ? { ...initialGame } : {}; // make a shallow copy of initialGame
 
   if (modifiedGame.startingDate) {
@@ -78,6 +85,8 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
     resetField,
     getFieldState,
     getValues,
+    setValue,
+    watch,
   } = useForm(
     // modifiedGame is guaranteed to be defined (initialGame or {})
     { defaultValues: modifiedGame },
@@ -108,15 +117,22 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   const allBriefings = consentBriefings ?? [];
   // A briefing must have the same owner as its game (#504). An instructor gets
   // only their own briefings, but an admin gets all of them. A new game belongs
-  // to whoever creates it.
+  // to whoever creates it, unless an admin chooses another owner (#499). A
+  // game in a course has the owner of the course (#479).
   const { data: currentUser } = useCurrentUser();
   const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const canChooseOwner = Boolean(chooseOwner && isAdmin && !initialGame);
   const { data: owners } = useOwners({
-    enabled: Boolean(isAdmin && initialGame),
+    enabled: Boolean(isAdmin && (initialGame || canChooseOwner)),
   });
+  const [chosenOwnerId, setChosenOwnerId] = useState(null);
+  const courseId = watch("courseId");
+  const inCourse = canChooseOwner && courseId != null;
   const gameOwnerId = initialGame
     ? owners?.games[initialGame.id]
-    : currentUser.root?.user?.id;
+    : inCourse
+      ? owners?.courses[courseId]
+      : (chosenOwnerId ?? currentUser.root?.user?.id);
   // A briefing can be in only one game. This game can ask again about the one
   // that was attached to it last, but not about the ones before it.
   const newestBriefing = findNewestOfGame(allBriefings, initialGame?.id);
@@ -128,6 +144,25 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
   );
   const hasStoppedAsking =
     newestBriefing && initialGame.consentBriefingId == null;
+
+  // When the owner changes, a briefing of the one before can't stay chosen
+  const chosenBriefingId = watch("consentBriefingId");
+  const [briefingCleared, setBriefingCleared] = useState(false);
+  useEffect(() => {
+    const chosen = consentBriefings?.find(
+      (briefing) => String(briefing.id) === String(chosenBriefingId),
+    );
+    if (canChooseOwner && chosen && chosen.ownerId !== gameOwnerId) {
+      setValue("consentBriefingId", "");
+      setBriefingCleared(true);
+    }
+  }, [
+    canChooseOwner,
+    consentBriefings,
+    chosenBriefingId,
+    gameOwnerId,
+    setValue,
+  ]);
 
   // The defaults can arrive after the admin has started typing, so only fill in
   // the fields that the admin has not changed. (reset with keepDirtyValues is not
@@ -200,7 +235,11 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
       }
     }
 
-    submitAction({ ...data, consentBriefingId: selectedBriefingId });
+    submitAction({
+      ...data,
+      consentBriefingId: selectedBriefingId,
+      ...(canChooseOwner && { ownerId: gameOwnerId ?? null }),
+    });
   };
 
   return (
@@ -669,6 +708,42 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
         </Col>
       </Row>
 
+      {canChooseOwner && owners && (
+        <Row>
+          <Col md={6}>
+            <Form.Group className="mb-3" controlId="ownerId">
+              <Form.Label>Owner</Form.Label>
+              <Form.Select
+                data-testid={`${testid}-ownerId`}
+                value={gameOwnerId ?? ""}
+                disabled={inCourse}
+                onChange={(event) =>
+                  setChosenOwnerId(Number(event.target.value))
+                }
+              >
+                {gameOwnerId == null && (
+                  <option value="">The course has no owner</option>
+                )}
+                {owners.people
+                  .filter(
+                    (person) => person.canOwn || person.id === gameOwnerId,
+                  )
+                  .map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.fullName} ({person.email})
+                    </option>
+                  ))}
+              </Form.Select>
+              <Form.Text data-testid={`${testid}-ownerHelp`}>
+                {inCourse
+                  ? "A game in a course has the owner of the course. To choose another owner, choose No Course."
+                  : "Only instructors and admins can be chosen."}
+              </Form.Text>
+            </Form.Group>
+          </Col>
+        </Row>
+      )}
+
       <Row>
         <Col md={6}>
           <CourseSelectDropdown
@@ -708,6 +783,9 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
               ))}
             </Form.Select>
             <Form.Text data-testid={`${testid}-consentBriefingHelp`}>
+              {briefingCleared &&
+                !chosenBriefingId &&
+                "The owner changed, so the briefing that you chose was taken off: a game can only get a briefing of its owner. "}
               {hasStoppedAsking &&
                 `This game has stopped asking. To ask again, choose briefing ${newestBriefing.id}. `}
               {isAdmin &&

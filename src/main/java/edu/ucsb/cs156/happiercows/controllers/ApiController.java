@@ -16,6 +16,8 @@ import edu.ucsb.cs156.happiercows.errors.CourseManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.GameCourseOwnerMismatchException;
 import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
 import edu.ucsb.cs156.happiercows.errors.GameOwnerChangeDeniedException;
+import edu.ucsb.cs156.happiercows.errors.GameOwnerChoiceDeniedException;
+import edu.ucsb.cs156.happiercows.errors.GameOwnerRefusedException;
 import edu.ucsb.cs156.happiercows.errors.JobAccessDeniedException;
 import edu.ucsb.cs156.happiercows.errors.NotEnrolledInCourseAssociatedWithGameException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +51,7 @@ public abstract class ApiController {
     );
   }
 
-  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class, GameCourseOwnerMismatchException.class, GameOwnerChangeDeniedException.class, ConsentBriefingRefusedException.class, ConsentDecisionRefusedException.class, ConsentDecisionRequiredException.class, InvalidPageRequestException.class, ResearchDataRefusedException.class})
+  @ExceptionHandler({ NoCowsException.class, NotEnoughMoneyException.class, InvalidNumberOfCowsException.class, GameHiddenException.class, CourseAccessDeniedException.class, GameCourseOwnerMismatchException.class, GameOwnerChangeDeniedException.class, GameOwnerRefusedException.class, ConsentBriefingRefusedException.class, ConsentDecisionRefusedException.class, ConsentDecisionRequiredException.class, InvalidPageRequestException.class, ResearchDataRefusedException.class})
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public Object handleBadRequest(Throwable e) {
     return Map.of(
@@ -67,7 +69,7 @@ public abstract class ApiController {
     );
   }
 
-  @ExceptionHandler({ NotEnrolledInCourseAssociatedWithGameException.class, CourseManagementDeniedException.class, GameManagementDeniedException.class, JobAccessDeniedException.class })
+  @ExceptionHandler({ NotEnrolledInCourseAssociatedWithGameException.class, CourseManagementDeniedException.class, GameManagementDeniedException.class, GameOwnerChoiceDeniedException.class, JobAccessDeniedException.class })
   @ResponseStatus(HttpStatus.FORBIDDEN)
   public Object handleForbidden(Throwable e) {
     return Map.of(
