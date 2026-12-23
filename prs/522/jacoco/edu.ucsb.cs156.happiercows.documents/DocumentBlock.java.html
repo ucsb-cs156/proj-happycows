@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentBlock.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.documents</a> &gt; <span class="el_source">DocumentBlock.java</span></div><h1>DocumentBlock.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.documents;
+
+import java.util.List;
+
+/**
+ * One part of a document, from top to bottom. The text is plain text: its line
+ * breaks and all its characters should look the same in every format.
+ */
+<span class="fc" id="L9">public record DocumentBlock(Kind kind, String text) {</span>
+
+<span class="fc" id="L11">    public enum Kind {</span>
+        /** About the file, and not part of the document itself */
+<span class="fc" id="L13">        NOTE,</span>
+<span class="fc" id="L14">        TITLE,</span>
+<span class="fc" id="L15">        HEADING,</span>
+<span class="fc" id="L16">        TEXT</span>
+    }
+
+    /** The lines of the text, however they were ended */
+    List&lt;String&gt; lines() {
+<span class="fc" id="L21">        return text.lines().toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
