@@ -1,4 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { toast } from "react-toastify";
@@ -86,6 +95,64 @@ describe("GameConsentBriefingPage", () => {
 
   const posts = (url) =>
     axiosMock.history.post.filter((request) => request.url === url);
+
+  // The files that players and the Human Subjects Committee download must have
+  // the words of this page (see issue #511). The backend writes them, and has a
+  // test like this one too, because CI runs only the tests of the side that changed.
+  test("has the same words as the file of the briefing", async () => {
+    // Stryker runs the tests in a copy of the frontend folder, deeper down
+    let project = process.cwd();
+    while (!fs.existsSync(path.join(project, "pom.xml"))) {
+      project = path.dirname(project);
+    }
+    const words = JSON.parse(
+      fs.readFileSync(
+        path.join(project, "src/main/resources/consent-form-words.json"),
+        "utf8",
+      ),
+    );
+    axiosMock
+      .onGet("/api/game/consent-briefing", { params: { gameId: "12" } })
+      .reply(200, approvedBriefing);
+    const { container, unmount } = renderPage();
+    await openForm();
+
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(words.sections);
+    expect(container).toHaveTextContent(
+      `${words.protocolReference} ${approvedBriefing.protocolReference}`,
+    );
+    expect(screen.getAllByText(words.notApplicable)).toHaveLength(2);
+    expect(
+      screen.getByRole("group", { name: words.question }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(words.yes)).toBeInTheDocument();
+    expect(screen.getByLabelText(words.no)).toBeInTheDocument();
+    expect(screen.getByLabelText(words.signature)).toBeInTheDocument();
+    expect(container).toHaveTextContent(words.eitherWay);
+    unmount();
+
+    axiosMock
+      .onGet("/api/game/consent-briefing", { params: { gameId: "12" } })
+      .reply(200, { ...betaBriefing, content: {} });
+    queryClient.clear();
+    renderPage();
+    expect(
+      await screen.findByTestId("ConsentBriefingView-beta-notice"),
+    ).toHaveTextContent(new RegExp(`^${words.betaNotice}$`));
+    expect(screen.getAllByText(words.noInformation)).toHaveLength(9);
+  });
+
+  test("offers a copy of the briefing to download", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Download" }));
+
+    expect(screen.getByText("PDF (.pdf)")).toHaveAttribute(
+      "href",
+      "/api/consent-decisions/briefing-file?gameId=12&consentBriefingId=8&format=PDF",
+    );
+  });
 
   test("shows the game, its briefing, and a question with no answer chosen", async () => {
     renderPage();
@@ -345,7 +412,7 @@ describe("GameConsentBriefingPage", () => {
     expect(decision).toHaveTextContent(
       `You answered no on ${new Date("2026-12-05T18:00:00Z").toLocaleDateString()}. You can change your decision at any time on your profile page: click your email address in the upper right corner (on a phone or a small screen, it is in the menu, ☰).`,
     );
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(within(decision).queryByRole("group")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Go to the game" }));
     expect(await screen.findByText("The play page")).toBeInTheDocument();

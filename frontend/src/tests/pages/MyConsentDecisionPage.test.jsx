@@ -105,6 +105,16 @@ describe("MyConsentDecisionPage", () => {
     expect(screen.queryByText(/saved/)).not.toBeInTheDocument();
   });
 
+  test("offers a copy of the briefing that was answered to download", async () => {
+    renderPage(12);
+    fireEvent.click(await screen.findByRole("button", { name: "Download" }));
+
+    expect(screen.getByText("Word (.docx)")).toHaveAttribute(
+      "href",
+      `/api/consent-decisions/briefing-file?gameId=12&consentBriefingId=${decisionsAboutThreeGames[0].consentBriefing.id}&format=DOCX`,
+    );
+  });
+
   test("lists no earlier decisions when there are none", async () => {
     renderPage(13);
 
@@ -328,6 +338,11 @@ describe("MyConsentDecisionPage", () => {
       expect(
         within(form).getByText("HappyCows research study, approved"),
       ).toBeInTheDocument();
+      fireEvent.click(within(form).getByRole("button", { name: "Download" }));
+      expect(within(form).getByText("PDF (.pdf)")).toHaveAttribute(
+        "href",
+        "/api/consent-decisions/briefing-file?gameId=12&consentBriefingId=9&format=PDF",
+      );
     });
 
     test("says why not, when the game does not ask now", async () => {

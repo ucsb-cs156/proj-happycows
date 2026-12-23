@@ -1,12 +1,17 @@
 package edu.ucsb.cs156.happiercows.controllers;
 
+import edu.ucsb.cs156.happiercows.documents.DocumentFormat;
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import edu.ucsb.cs156.happiercows.services.ConsentBriefingFileService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import java.io.IOException;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +23,11 @@ import org.springframework.web.server.ResponseStatusException;
 @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
 public class ConsentBriefingController extends ApiController {
     private final ConsentBriefingRepository repository;
+    private final ConsentBriefingFileService fileService;
 
-    public ConsentBriefingController(ConsentBriefingRepository repository) {
+    public ConsentBriefingController(ConsentBriefingRepository repository, ConsentBriefingFileService fileService) {
         this.repository = repository;
+        this.fileService = fileService;
     }
 
     private boolean isAdmin() {
@@ -65,6 +72,13 @@ public class ConsentBriefingController extends ApiController {
     public ConsentBriefing get(@PathVariable long id) {
         return accessible(repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(ConsentBriefing.class, id)));
+    }
+
+    @Operation(summary = "Download a briefing as a file, to submit it to the Human Subjects Committee")
+    @GetMapping("/{id}/file")
+    public ResponseEntity<byte[]> download(@PathVariable long id, @RequestParam DocumentFormat format)
+            throws IOException {
+        return fileService.forCommittee(get(id), format);
     }
 
     @PostMapping

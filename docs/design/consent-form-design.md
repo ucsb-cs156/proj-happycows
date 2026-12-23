@@ -70,6 +70,26 @@ A player may decide at the moment when somebody detaches the briefing. Both lock
 waits for the other: either the briefing is detached and the player is told that it changed, or the decision is saved and the
 briefing stays.
 
+# Downloading a briefing
+
+A briefing can be downloaded as a Word, PDF or Markdown file ([#511](https://github.com/ucsb-cs156/proj-happycows/issues/511)):
+
+* **Instructors and admins** download it from the page of the briefing, to submit it to the Human Subjects Committee. The
+  file has what players will read once the briefing is approved: the text, the question, both answers, the signature, and
+  what the page says about changing the decision. It leaves out the notice about beta test mode, but a note at the top says
+  whether the briefing is approved.
+* **Players** download a copy to keep, on the page where they decide, and later on the page with their decision. If the
+  briefing is only a test, their copy says so too. They can download only a briefing that their game asks about now, or that
+  they have decided about.
+
+The files are made on the server, from the parts of the briefing (`ConsentBriefingFileService`, and the `documents` package).
+The words around those parts are in `src/main/resources/consent-form-words.json`. **They must be the same as on the page for
+players**, `GameConsentBriefingPage`. If they aren't, a test fails, in the frontend and in the backend.
+
+A PDF can only have characters that are in its fonts. The app comes with the free DejaVu fonts, which have the letters of
+most European languages, and symbols such as ☰, but not Chinese, for example, or emojis. Those become a `#` in the PDF. The
+Word and Markdown files don't have this problem.
+
 # How decisions are stored
 
 Each decision is a row in the `consent_decisions` table (issue [#443](https://github.com/ucsb-cs156/proj-happycows/issues/443)):

@@ -6,10 +6,12 @@ import { Link, useParams } from "react-router";
 import axios from "axios";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
+import DownloadBriefing from "main/components/ConsentBriefings/DownloadBriefing";
 import SignatureField from "main/components/ConsentDecisions/SignatureField";
 import { useBackendMutation } from "main/utils/useBackend";
 import {
   MY_DECISIONS_URL,
+  briefingFileUrl,
   decisionsForGame,
   gameLabel,
   useMyConsentDecisions,
@@ -154,6 +156,9 @@ function ChangeToYes({ gameId, answered, onSaved, onCancel }) {
           : "It is not the briefing that you said no to. Read it before you decide."}
       </p>
       <ConsentBriefingView briefing={briefing} />
+      <div className="mt-3">
+        <DownloadBriefing url={briefingFileUrl(gameId, briefing.id)} />
+      </div>
       <Form className="mt-3" onSubmit={handleSubmit(onSubmit)} noValidate>
         <p>
           To say yes, so that the data from your play in this game may be used
@@ -291,6 +296,11 @@ export default function MyConsentDecisionPage() {
         <>
           <h2 className="h4">The briefing that you answered</h2>
           <ConsentBriefingView briefing={current.consentBriefing} />
+          <div className="mt-3">
+            <DownloadBriefing
+              url={briefingFileUrl(gameId, current.consentBriefing.id)}
+            />
+          </div>
           {earlier.length > 0 && <EarlierDecisions decisions={earlier} />}
         </>
       )}
