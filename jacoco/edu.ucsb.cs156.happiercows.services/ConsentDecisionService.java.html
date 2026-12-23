@@ -128,34 +128,52 @@ import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 <span class="fc" id="L128">                        player.getId(), game.getId(), game.getConsentBriefingId());</span>
     }
 
+    /**
+     * A briefing that this player may read: one that they decided about in this
+     * game, or the one that the game asks them about now.
+     *
+     * @throws ConsentBriefingChangedException if it is neither
+     * @throws EntityNotFoundException if there is no such game
+     * @throws GameHiddenException if the game is hidden
+     * @throws CourseAccessDeniedException if the player may not join the game
+     */
+    @Transactional
+    public ConsentBriefing findBriefing(User player, long gameId, long briefingId) {
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (!consentDecisionRepository.existsByUserIdAndGameIdAndConsentBriefingId(player.getId(), gameId, briefingId)) {</span>
+<span class="fc" id="L143">            checkGameAsksAbout(player, gameId, briefingId);</span>
+        }
+<span class="fc" id="L145">        return consentBriefingRepository.findById(briefingId)</span>
+<span class="fc" id="L146">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, briefingId));</span>
+    }
+
     /** This player's own decisions, newest first, each with its briefing. */
     public List&lt;MyConsentDecision&gt; findMine(User player) {
-<span class="fc" id="L133">        List&lt;ConsentDecision&gt; decisions = consentDecisionRepository.findAllByUserIdOrderByIdDesc(player.getId());</span>
-<span class="fc" id="L134">        Map&lt;Long, String&gt; gameNames = StreamSupport.stream(</span>
-<span class="fc" id="L135">                gameRepository.findAllById(decisions.stream().map(ConsentDecision::getGameId).toList()).spliterator(),</span>
+<span class="fc" id="L151">        List&lt;ConsentDecision&gt; decisions = consentDecisionRepository.findAllByUserIdOrderByIdDesc(player.getId());</span>
+<span class="fc" id="L152">        Map&lt;Long, String&gt; gameNames = StreamSupport.stream(</span>
+<span class="fc" id="L153">                gameRepository.findAllById(decisions.stream().map(ConsentDecision::getGameId).toList()).spliterator(),</span>
                 false)
-<span class="fc" id="L137">                .collect(Collectors.toMap(Game::getId, Game::getName));</span>
-<span class="fc" id="L138">        Map&lt;Long, ConsentBriefing&gt; briefings = StreamSupport.stream(</span>
-<span class="fc" id="L139">                consentBriefingRepository.findAllById(</span>
-<span class="fc" id="L140">                        decisions.stream().map(ConsentDecision::getConsentBriefingId).toList()).spliterator(),</span>
+<span class="fc" id="L155">                .collect(Collectors.toMap(Game::getId, Game::getName));</span>
+<span class="fc" id="L156">        Map&lt;Long, ConsentBriefing&gt; briefings = StreamSupport.stream(</span>
+<span class="fc" id="L157">                consentBriefingRepository.findAllById(</span>
+<span class="fc" id="L158">                        decisions.stream().map(ConsentDecision::getConsentBriefingId).toList()).spliterator(),</span>
                 false)
-<span class="fc" id="L142">                .collect(Collectors.toMap(ConsentBriefing::getId, Function.identity()));</span>
-<span class="fc" id="L143">        return decisions.stream()</span>
-<span class="fc" id="L144">                .map(decision -&gt; view(decision,</span>
-<span class="fc" id="L145">                        gameNames.get(decision.getGameId()),</span>
-<span class="fc" id="L146">                        briefings.get(decision.getConsentBriefingId())))</span>
-<span class="fc" id="L147">                .toList();</span>
+<span class="fc" id="L160">                .collect(Collectors.toMap(ConsentBriefing::getId, Function.identity()));</span>
+<span class="fc" id="L161">        return decisions.stream()</span>
+<span class="fc" id="L162">                .map(decision -&gt; view(decision,</span>
+<span class="fc" id="L163">                        gameNames.get(decision.getGameId()),</span>
+<span class="fc" id="L164">                        briefings.get(decision.getConsentBriefingId())))</span>
+<span class="fc" id="L165">                .toList();</span>
     }
 
     private static MyConsentDecision view(ConsentDecision decision, String gameName, ConsentBriefing briefing) {
-<span class="fc" id="L151">        return new MyConsentDecision(</span>
-<span class="fc" id="L152">                decision.getId(),</span>
-<span class="fc" id="L153">                decision.getGameId(),</span>
+<span class="fc" id="L169">        return new MyConsentDecision(</span>
+<span class="fc" id="L170">                decision.getId(),</span>
+<span class="fc" id="L171">                decision.getGameId(),</span>
                 gameName,
                 briefing,
-<span class="fc" id="L156">                decision.isAgreed(),</span>
-<span class="fc" id="L157">                decision.getFullName(),</span>
-<span class="fc" id="L158">                decision.getDecidedAt());</span>
+<span class="fc" id="L174">                decision.isAgreed(),</span>
+<span class="fc" id="L175">                decision.getFullName(),</span>
+<span class="fc" id="L176">                decision.getDecidedAt());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
