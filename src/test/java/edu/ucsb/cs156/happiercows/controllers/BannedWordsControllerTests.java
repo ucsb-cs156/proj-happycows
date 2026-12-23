@@ -183,4 +183,45 @@ public class BannedWordsControllerTests extends ControllerTestCase {
     Map<String, Object> json = responseToJson(response);
     assertEquals("BannedWord with id 15 not found", json.get("message"));
   }
+
+  // Instructors can manage the one list too (see issue #498)
+
+  @WithMockUser(roles = { "INSTRUCTOR" })
+  @Test
+  public void instructor_can_get_all_banned_words() throws Exception {
+    List<BannedWord> words = List.of(BannedWord.builder().id(1L).word("darn").build());
+    when(bannedWordRepository.findAll()).thenReturn(words);
+
+    MvcResult response = mockMvc.perform(get("/api/admin/bannedwords/all"))
+        .andExpect(status().isOk()).andReturn();
+
+    assertEquals(mapper.writeValueAsString(words), response.getResponse().getContentAsString());
+  }
+
+  @WithMockUser(roles = { "INSTRUCTOR" })
+  @Test
+  public void instructor_can_add_a_word() throws Exception {
+    BannedWord expected = BannedWord.builder().word("darn").build();
+    when(bannedWordRepository.findByWord("darn")).thenReturn(Optional.empty());
+    when(bannedWordRepository.save(expected)).thenReturn(expected);
+
+    MvcResult response = mockMvc.perform(post("/api/admin/bannedwords/post").param("word", "Darn").with(csrf()))
+        .andExpect(status().isOk()).andReturn();
+
+    verify(bannedWordRepository, times(1)).save(expected);
+    assertEquals(mapper.writeValueAsString(expected), response.getResponse().getContentAsString());
+  }
+
+  @WithMockUser(roles = { "INSTRUCTOR" })
+  @Test
+  public void instructor_can_delete_a_word() throws Exception {
+    BannedWord word = BannedWord.builder().id(7L).word("darn").build();
+    when(bannedWordRepository.findById(7L)).thenReturn(Optional.of(word));
+
+    MvcResult response = mockMvc.perform(delete("/api/admin/bannedwords").param("id", "7").with(csrf()))
+        .andExpect(status().isOk()).andReturn();
+
+    verify(bannedWordRepository, times(1)).delete(word);
+    assertEquals("BannedWord with id 7 deleted", responseToJson(response).get("message"));
+  }
 }

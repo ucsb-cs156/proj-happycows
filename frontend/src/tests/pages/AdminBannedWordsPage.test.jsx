@@ -105,6 +105,10 @@ describe("AdminBannedWordsPage tests", () => {
         "Words and phrases on this list are censored with asterisks in game chat, and sending one puts the sender on a chat cooldown. Words are saved in lowercase.",
       ),
     ).toBeInTheDocument();
+    // See issue #498
+    expect(screen.getByTestId("AdminBannedWordsPage-shared")).toHaveTextContent(
+      /^There is one list for every game\. A word that you add or remove changes the chat in all games, including those of other instructors\.$/,
+    );
     expect(screen.getByTestId(`${formId}-word`)).toBeInTheDocument();
     expect(await screen.findByText("darn")).toBeInTheDocument();
     expect(screen.getByText("heck")).toBeInTheDocument();

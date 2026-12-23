@@ -17,7 +17,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-@Tag(name = "Banned words for chat (admin only)")
+// There is one list, and the chat of every game uses it. Instructors can
+// change it too (#498), so a change affects every instructor's games.
+@Tag(name = "Banned words for chat (admins and instructors)")
 @RequestMapping("/api/admin/bannedwords")
 @RestController
 public class BannedWordsController extends ApiController {
@@ -25,14 +27,14 @@ public class BannedWordsController extends ApiController {
     BannedWordRepository bannedWordRepository;
 
     @Operation(summary = "Get all banned words")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @GetMapping("/all")
     public Iterable<BannedWord> allBannedWords() {
         return bannedWordRepository.findAll();
     }
 
     @Operation(summary = "Add a banned word or phrase (stored lowercase)")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @PostMapping("/post")
     public Object addBannedWord(@Parameter(name = "word") @RequestParam String word) {
         // Collapse runs of whitespace so "darn   it" and "darn it" count as the same phrase
@@ -47,7 +49,7 @@ public class BannedWordsController extends ApiController {
     }
 
     @Operation(summary = "Delete a banned word by id")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
     @DeleteMapping("")
     public Object deleteBannedWord(@Parameter(name = "id") @RequestParam long id) {
         BannedWord bannedWord = bannedWordRepository.findById(id)

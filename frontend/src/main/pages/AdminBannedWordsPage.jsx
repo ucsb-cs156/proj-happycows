@@ -1,4 +1,5 @@
 import React from "react";
+import { Alert } from "react-bootstrap";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import BannedWordForm from "main/components/BannedWords/BannedWordForm";
 import BannedWordsTable from "main/components/BannedWords/BannedWordsTable";
@@ -39,6 +40,10 @@ export default function AdminBannedWordsPage() {
           chat, and sending one puts the sender on a chat cooldown. Words are
           saved in lowercase.
         </p>
+        <Alert variant="info" data-testid="AdminBannedWordsPage-shared">
+          There is one list for every game. A word that you add or remove
+          changes the chat in all games, including those of other instructors.
+        </Alert>
         <BannedWordForm submitAction={submitAction} />
         <BannedWordsTable words={words} />
       </div>
