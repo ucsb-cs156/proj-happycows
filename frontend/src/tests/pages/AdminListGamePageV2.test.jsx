@@ -140,6 +140,38 @@ describe("AdminListGamePageV2 tests", () => {
     expect(screen.getByTestId("AdminGameCard-Edit-1")).toBeInTheDocument();
   });
 
+  // See issue #500
+  test("in the instructor view, an admin sees only their own games, without the admin-only controls", async () => {
+    setupAdminUser();
+    axiosMock.onGet("/api/game/allplus").reply(200, []);
+    axiosMock
+      .onGet("/api/game/managedplus")
+      .reply(200, [gamePlusFixtures.threeGamePlus[0]]);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/instructor/listgamev2"]}>
+          <AdminListGamePageV2 />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId("AdminGameCard-1")).toBeInTheDocument();
+    expect(
+      axiosMock.history.get
+        .filter(({ url }) => url === "/api/game/managedplus")
+        .map(({ params }) => params),
+    ).toContainEqual({ ownOnly: true });
+    expect(
+      axiosMock.history.get.filter(({ url }) => url === "/api/game/allplus"),
+    ).toHaveLength(0);
+    expect(screen.queryByText("Download All Stats")).not.toBeInTheDocument();
+    expect(screen.queryByText("Research Data")).not.toBeInTheDocument();
+    expect(screen.getByTestId("AdminGameCard-Chat-1")).toHaveAttribute(
+      "href",
+      "/instructor/chat/1",
+    );
+  });
+
   test("an admin who is also an instructor sees all games", async () => {
     setupAdminUser();
     axiosMock.onGet("/api/currentUser").reply(200, {
@@ -288,8 +320,9 @@ describe("AdminListGamePageV2 tests", () => {
     mockedNavigate.mockClear();
     const queryClient = new QueryClient();
     // Simulate returning to the page with stale cached data from a prior visit
+    // the key has the parameters too, here none (#500)
     queryClient.setQueryData(
-      ["/api/game/allplus"],
+      ["/api/game/allplus", {}],
       gamePlusFixtures.threeGamePlus,
     );
 
