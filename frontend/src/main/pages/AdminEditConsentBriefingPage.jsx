@@ -8,6 +8,9 @@ import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefin
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { WHY_LOCKED } from "main/utils/consentBriefings";
 
+const TAKES_APPROVAL_AWAY =
+  "If you save changes, this briefing is no longer approved. An admin can approve it again once the Human Subjects Committee has approved the new text.";
+
 export default function AdminEditConsentBriefingPage() {
   const { id } = useParams();
   const [draftContents, setDraftContents] = useState(null);
@@ -45,15 +48,30 @@ export default function AdminEditConsentBriefingPage() {
     );
   }
 
+  const save = (content) => {
+    if (
+      briefing.betaTestMode ||
+      window.confirm(`${TAKES_APPROVAL_AWAY} Continue?`)
+    ) {
+      mutation.mutate(content);
+    }
+  };
+
   return (
     <BasicLayout>
       <h1>Edit Consent Briefing</h1>
+      {briefing?.betaTestMode === false && (
+        <p className="alert alert-warning" role="alert">
+          {TAKES_APPROVAL_AWAY} To keep the approved text, duplicate the
+          briefing, and edit the copy.
+        </p>
+      )}
       {briefing && (
         <div className="row g-4">
           <div className="col-lg-6">
             <ConsentBriefingForm
               initialContents={briefing.content}
-              onSubmit={(content) => mutation.mutate(content)}
+              onSubmit={save}
               onChange={setDraftContents}
               submitText="Save Changes"
               disabled={mutation.isLoading}
