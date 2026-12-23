@@ -39,6 +39,13 @@ import org.springframework.web.bind.annotation.RestController;
 <span class="fc" id="L39">        return researchDataService.listFiles(gameId);</span>
     }
 
+    @Operation(summary = &quot;How many players are left out of the file of a game because they agreed only to a test briefing&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @GetMapping(&quot;/left-out&quot;)
+    public int leftOut(@Parameter(name = &quot;gameId&quot;) @RequestParam long gameId) {
+<span class="fc" id="L46">        return researchDataService.countLeftOut(gameId);</span>
+    }
+
     @Operation(summary = &quot;Make a .zip file of research data for a game, after grades are final, and record who it is for&quot;)
     @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
     @PostMapping(&quot;/file&quot;)
@@ -47,12 +54,12 @@ import org.springframework.web.bind.annotation.RestController;
             @Parameter(name = &quot;madeFor&quot;, description = &quot;who the file is for, such as a research team&quot;) @RequestParam String madeFor,
             @Parameter(name = &quot;gradesFinal&quot;, description = &quot;true to confirm that grades are final&quot;) @RequestParam boolean gradesFinal)
             throws IOException {
-<span class="fc" id="L50">        ResearchDataService.Download download = researchDataService.makeFile(</span>
-<span class="fc" id="L51">                getCurrentUser().getUser(), gameId, madeFor, gradesFinal, Instant.now());</span>
-<span class="fc" id="L52">        return ResponseEntity.ok()</span>
-<span class="fc" id="L53">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=&quot; + download.fileName())</span>
-<span class="fc" id="L54">                .contentType(MediaType.parseMediaType(&quot;application/zip&quot;))</span>
-<span class="fc" id="L55">                .body(download.zip());</span>
+<span class="fc" id="L57">        ResearchDataService.Download download = researchDataService.makeFile(</span>
+<span class="fc" id="L58">                getCurrentUser().getUser(), gameId, madeFor, gradesFinal, Instant.now());</span>
+<span class="fc" id="L59">        return ResponseEntity.ok()</span>
+<span class="fc" id="L60">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=&quot; + download.fileName())</span>
+<span class="fc" id="L61">                .contentType(MediaType.parseMediaType(&quot;application/zip&quot;))</span>
+<span class="fc" id="L62">                .body(download.zip());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
@@ -58,7 +59,7 @@ import org.springframework.transaction.annotation.Transactional;
  * participant numbers are shuffled for each file, and are not saved.
  */
 @Service
-<span class="fc" id="L61">public class ResearchDataService {</span>
+<span class="fc" id="L62">public class ResearchDataService {</span>
 
     static final int MAX_MADE_FOR_LENGTH = 255;
 
@@ -76,10 +77,10 @@ import org.springframework.transaction.annotation.Transactional;
     @Autowired private UserRepository userRepository;
 
     /** Shuffles the participant numbers. Tests replace it, to know the order. */
-<span class="fc" id="L79">    Random random = new SecureRandom();</span>
+<span class="fc" id="L80">    Random random = new SecureRandom();</span>
 
     /** A .zip file of research data, and the name to save it under */
-<span class="fc" id="L82">    public record Download(String fileName, byte[] zip) {}</span>
+<span class="fc" id="L83">    public record Download(String fileName, byte[] zip) {}</span>
 
     /**
      * Makes a file of research data for a game, and records who made it, and
@@ -97,63 +98,66 @@ import org.springframework.transaction.annotation.Transactional;
     @Transactional
     public Download makeFile(User admin, long gameId, String madeFor, boolean gradesFinal, Instant now)
             throws IOException {
-<span class="fc" id="L100">        Game game = gameRepository.findById(gameId)</span>
-<span class="fc" id="L101">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
-<span class="fc" id="L102">        LocalDateTime pacificNow = LocalDateTime.ofInstant(now, PacificTimeUtils.ZONE);</span>
-<span class="fc" id="L103">        LocalDate today = pacificNow.toLocalDate();</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (!game.endDateHasPassed(pacificNow)) {</span>
-<span class="fc" id="L105">            throw new ResearchDataRefusedException(</span>
+<span class="fc" id="L101">        Game game = gameRepository.findById(gameId)</span>
+<span class="fc" id="L102">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
+<span class="fc" id="L103">        LocalDateTime pacificNow = LocalDateTime.ofInstant(now, PacificTimeUtils.ZONE);</span>
+<span class="fc" id="L104">        LocalDate today = pacificNow.toLocalDate();</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (!game.endDateHasPassed(pacificNow)) {</span>
+<span class="fc" id="L106">            throw new ResearchDataRefusedException(</span>
                     &quot;The data for game \&quot;%s\&quot; can be downloaded only after its last date, %s.&quot;
-<span class="fc" id="L107">                            .formatted(game.getName(), game.getLastDate().toLocalDate()));</span>
+<span class="fc" id="L108">                            .formatted(game.getName(), game.getLastDate().toLocalDate()));</span>
         }
-<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (!gradesFinal) {</span>
-<span class="fc" id="L110">            throw new ResearchDataRefusedException(</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (!gradesFinal) {</span>
+<span class="fc" id="L111">            throw new ResearchDataRefusedException(</span>
                     (&quot;Confirm that the grades for game \&quot;%s\&quot; are final. Until then, the file could tell &quot;
-<span class="fc" id="L112">                            + &quot;the instructor who agreed.&quot;).formatted(game.getName()));</span>
+<span class="fc" id="L113">                            + &quot;the instructor who agreed.&quot;).formatted(game.getName()));</span>
         }
-<span class="fc" id="L114">        String recipient = madeFor.strip();</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (recipient.isEmpty()) {</span>
-<span class="fc" id="L116">            throw new ResearchDataRefusedException(&quot;Say who the file is for, such as the name of the research team.&quot;);</span>
+<span class="fc" id="L115">        String recipient = madeFor.strip();</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (recipient.isEmpty()) {</span>
+<span class="fc" id="L117">            throw new ResearchDataRefusedException(&quot;Say who the file is for, such as the name of the research team.&quot;);</span>
         }
-<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (recipient.length() &gt; MAX_MADE_FOR_LENGTH) {</span>
-<span class="fc" id="L119">            throw new ResearchDataRefusedException(</span>
-<span class="fc" id="L120">                    &quot;Who the file is for can have at most %d characters.&quot;.formatted(MAX_MADE_FOR_LENGTH));</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (recipient.length() &gt; MAX_MADE_FOR_LENGTH) {</span>
+<span class="fc" id="L120">            throw new ResearchDataRefusedException(</span>
+<span class="fc" id="L121">                    &quot;Who the file is for can have at most %d characters.&quot;.formatted(MAX_MADE_FOR_LENGTH));</span>
         }
 
-<span class="fc" id="L123">        Map&lt;Long, ConsentDecision&gt; decisions =</span>
-<span class="fc" id="L124">                newestDecisions(consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId), now);</span>
-<span class="fc" id="L125">        List&lt;Farmer&gt; agreed = playersWhoAgreed(game, decisions);</span>
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (agreed.isEmpty()) {</span>
-<span class="fc" id="L127">            throw new ResearchDataRefusedException(</span>
+<span class="fc" id="L124">        List&lt;ConsentDecision&gt; allDecisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);</span>
+<span class="fc" id="L125">        Map&lt;Long, ConsentDecision&gt; decisions = newestDecisions(withoutTests(gameId, allDecisions), now);</span>
+<span class="fc" id="L126">        List&lt;Farmer&gt; agreed = playersWhoAgreed(game, decisions);</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (agreed.isEmpty()) {</span>
+<span class="fc" id="L128">            throw new ResearchDataRefusedException(</span>
                     &quot;No player in game \&quot;%s\&quot; has agreed to share their data, so there is nothing to download.&quot;
-<span class="fc" id="L129">                            .formatted(game.getName()));</span>
+<span class="fc" id="L130">                            .formatted(game.getName())</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">                            + (playersWhoAgreed(game, newestDecisions(allDecisions, now)).isEmpty() ? &quot;&quot;</span>
+<span class="fc" id="L132">                                    : &quot; Some agreed to a test briefing, but that doesn't count, because the game&quot;</span>
+                                            + &quot; has an approved one.&quot;));
         }
         // Only the shuffle decides the numbers, not the order of the database.
-<span class="fc" id="L132">        agreed.sort(Comparator.comparing(farmer -&gt; farmer.getUser().getId()));</span>
-<span class="fc" id="L133">        Collections.shuffle(agreed, random);</span>
+<span class="fc" id="L136">        agreed.sort(Comparator.comparing(farmer -&gt; farmer.getUser().getId()));</span>
+<span class="fc" id="L137">        Collections.shuffle(agreed, random);</span>
 
-<span class="fc" id="L135">        List&lt;Participant&gt; participants = participants(game, agreed, decisions);</span>
-<span class="fc bfc" id="L136" title="All 2 branches covered.">        Course course = game.getCourseId() == null</span>
-<span class="fc" id="L137">                ? null</span>
-<span class="fc" id="L138">                : courseRepository.findById(game.getCourseId()).orElse(null);</span>
-<span class="fc" id="L139">        Map&lt;String, String&gt; files = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L140">        files.put(&quot;README.txt&quot;, ResearchDataFiles.readme(game, participants, today));</span>
-<span class="fc" id="L141">        files.put(&quot;game.csv&quot;, ResearchDataFiles.gameCsv(game, course));</span>
-<span class="fc" id="L142">        files.put(&quot;participants.csv&quot;, ResearchDataFiles.participantsCsv(participants));</span>
-<span class="fc" id="L143">        files.put(&quot;days.csv&quot;, ResearchDataFiles.daysCsv(game, participants, list(gameStatsRepository.findAllByGameId(gameId))));</span>
+<span class="fc" id="L139">        List&lt;Participant&gt; participants = participants(game, agreed, decisions);</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">        Course course = game.getCourseId() == null</span>
+<span class="fc" id="L141">                ? null</span>
+<span class="fc" id="L142">                : courseRepository.findById(game.getCourseId()).orElse(null);</span>
+<span class="fc" id="L143">        Map&lt;String, String&gt; files = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L144">        files.put(&quot;README.txt&quot;, ResearchDataFiles.readme(game, participants, today));</span>
+<span class="fc" id="L145">        files.put(&quot;game.csv&quot;, ResearchDataFiles.gameCsv(game, course));</span>
+<span class="fc" id="L146">        files.put(&quot;participants.csv&quot;, ResearchDataFiles.participantsCsv(participants));</span>
+<span class="fc" id="L147">        files.put(&quot;days.csv&quot;, ResearchDataFiles.daysCsv(game, participants, list(gameStatsRepository.findAllByGameId(gameId))));</span>
 
-<span class="fc" id="L145">        boolean testData = participants.stream().anyMatch(participant -&gt; participant.briefing().isBetaTestMode());</span>
-<span class="fc" id="L146">        researchDataFileRepository.save(ResearchDataFile.builder()</span>
-<span class="fc" id="L147">                .gameId(gameId)</span>
-<span class="fc" id="L148">                .madeByUserId(admin.getId())</span>
-<span class="fc" id="L149">                .madeFor(recipient)</span>
-<span class="fc" id="L150">                .madeAt(now)</span>
-<span class="fc" id="L151">                .testData(testData)</span>
-<span class="fc" id="L152">                .build());</span>
+<span class="fc" id="L149">        boolean testData = participants.stream().anyMatch(participant -&gt; participant.briefing().isBetaTestMode());</span>
+<span class="fc" id="L150">        researchDataFileRepository.save(ResearchDataFile.builder()</span>
+<span class="fc" id="L151">                .gameId(gameId)</span>
+<span class="fc" id="L152">                .madeByUserId(admin.getId())</span>
+<span class="fc" id="L153">                .madeFor(recipient)</span>
+<span class="fc" id="L154">                .madeAt(now)</span>
+<span class="fc" id="L155">                .testData(testData)</span>
+<span class="fc" id="L156">                .build());</span>
 
-<span class="fc" id="L154">        String fileName = &quot;%shappycows-research-data-game-%d-%s.zip&quot;</span>
-<span class="fc bfc" id="L155" title="All 2 branches covered.">                .formatted(testData ? &quot;TEST-DATA-NOT-FOR-RESEARCH-&quot; : &quot;&quot;, gameId, today);</span>
-<span class="fc" id="L156">        return new Download(fileName, ResearchDataFiles.zip(files));</span>
+<span class="fc" id="L158">        String fileName = &quot;%shappycows-research-data-game-%d-%s.zip&quot;</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">                .formatted(testData ? &quot;TEST-DATA-NOT-FOR-RESEARCH-&quot; : &quot;&quot;, gameId, today);</span>
+<span class="fc" id="L160">        return new Download(fileName, ResearchDataFiles.zip(files));</span>
     }
 
     /**
@@ -167,84 +171,119 @@ import org.springframework.transaction.annotation.Transactional;
      */
     @Transactional(readOnly = true)
     public List&lt;ResearchDataFileInfo&gt; listFiles(long gameId) {
-<span class="fc" id="L170">        List&lt;ConsentDecision&gt; decisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);</span>
-<span class="fc" id="L171">        Map&lt;Long, ConsentDecision&gt; newestNow = newestDecisions(decisions, Instant.MAX);</span>
-<span class="fc" id="L172">        return researchDataFileRepository.findAllByGameIdOrderByIdDesc(gameId).stream()</span>
-<span class="fc" id="L173">                .map(file -&gt; {</span>
-<span class="fc" id="L174">                    int changedToNo = (int) newestDecisions(decisions, file.getMadeAt()).values().stream()</span>
-<span class="fc bfc" id="L175" title="All 4 branches covered.">                            .filter(then -&gt; then.isAgreed() &amp;&amp; !newestNow.get(then.getUserId()).isAgreed())</span>
-<span class="fc" id="L176">                            .count();</span>
-<span class="fc" id="L177">                    String madeBy = userRepository.findById(file.getMadeByUserId())</span>
-<span class="fc" id="L178">                            .map(User::getFullName)</span>
-<span class="fc" id="L179">                            .orElse(null);</span>
-<span class="fc" id="L180">                    return new ResearchDataFileInfo(</span>
-<span class="fc" id="L181">                            file.getId(), file.getMadeAt(), madeBy, file.getMadeFor(), file.isTestData(), changedToNo);</span>
+<span class="fc" id="L174">        List&lt;ConsentDecision&gt; allDecisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);</span>
+<span class="fc" id="L175">        List&lt;ConsentDecision&gt; decisionsWithoutTests = withoutTests(gameId, allDecisions);</span>
+<span class="fc" id="L176">        return researchDataFileRepository.findAllByGameIdOrderByIdDesc(gameId).stream()</span>
+<span class="fc" id="L177">                .map(file -&gt; {</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">                    List&lt;ConsentDecision&gt; decisions = file.isTestData() ? allDecisions : decisionsWithoutTests;</span>
+<span class="fc" id="L179">                    Map&lt;Long, ConsentDecision&gt; newestNow = newestDecisions(decisions, Instant.MAX);</span>
+<span class="fc" id="L180">                    int changedToNo = (int) newestDecisions(decisions, file.getMadeAt()).values().stream()</span>
+<span class="fc bfc" id="L181" title="All 4 branches covered.">                            .filter(then -&gt; then.isAgreed() &amp;&amp; !newestNow.get(then.getUserId()).isAgreed())</span>
+<span class="fc" id="L182">                            .count();</span>
+<span class="fc" id="L183">                    String madeBy = userRepository.findById(file.getMadeByUserId())</span>
+<span class="fc" id="L184">                            .map(User::getFullName)</span>
+<span class="fc" id="L185">                            .orElse(null);</span>
+<span class="fc" id="L186">                    return new ResearchDataFileInfo(</span>
+<span class="fc" id="L187">                            file.getId(), file.getMadeAt(), madeBy, file.getMadeFor(), file.isTestData(), changedToNo);</span>
                 })
-<span class="fc" id="L183">                .toList();</span>
+<span class="fc" id="L189">                .toList();</span>
+    }
+
+    /**
+     * How many players are left out of the file because they agreed only to a
+     * test briefing, although the game has an approved one.
+     *
+     * @throws EntityNotFoundException if there is no such game
+     */
+    @Transactional(readOnly = true)
+    public int countLeftOut(long gameId) {
+<span class="fc" id="L200">        Game game = gameRepository.findById(gameId)</span>
+<span class="fc" id="L201">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
+<span class="fc" id="L202">        List&lt;ConsentDecision&gt; decisions = consentDecisionRepository.findAllByGameIdOrderByIdDesc(gameId);</span>
+<span class="fc" id="L203">        return playersWhoAgreed(game, newestDecisions(decisions, Instant.MAX)).size()</span>
+<span class="fc" id="L204">                - playersWhoAgreed(game, newestDecisions(withoutTests(gameId, decisions), Instant.MAX)).size();</span>
+    }
+
+    /**
+     * The decisions that count (see issue #514). Once a game has an approved
+     * briefing, a yes to one of its test briefings is ignored, so that a trial
+     * before the approval doesn't turn the file into test data. A no always
+     * counts, whichever briefing it is about.
+     */
+    private List&lt;ConsentDecision&gt; withoutTests(long gameId, List&lt;ConsentDecision&gt; decisions) {
+<span class="fc" id="L214">        Set&lt;Long&gt; approved = consentBriefingRepository.findAllByGameIdOrderByAttachedAtDescIdDesc(gameId).stream()</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">                .filter(briefing -&gt; !briefing.isBetaTestMode())</span>
+<span class="fc" id="L216">                .map(ConsentBriefing::getId)</span>
+<span class="fc" id="L217">                .collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        return approved.isEmpty()</span>
+<span class="fc" id="L219">                ? decisions</span>
+<span class="fc" id="L220">                : decisions.stream()</span>
+<span class="fc bfc" id="L221" title="All 4 branches covered.">                        .filter(decision -&gt; !decision.isAgreed() || approved.contains(decision.getConsentBriefingId()))</span>
+<span class="fc" id="L222">                        .toList();</span>
     }
 
     /** Each player's newest decision at a time, from decisions newest first */
     private static Map&lt;Long, ConsentDecision&gt; newestDecisions(List&lt;ConsentDecision&gt; newestFirst, Instant at) {
-<span class="fc" id="L188">        Map&lt;Long, ConsentDecision&gt; newest = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L189" title="All 2 branches covered.">        for (ConsentDecision decision : newestFirst) {</span>
-<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (!decision.getDecidedAt().isAfter(at)) {</span>
-<span class="fc" id="L191">                newest.putIfAbsent(decision.getUserId(), decision);</span>
+<span class="fc" id="L227">        Map&lt;Long, ConsentDecision&gt; newest = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">        for (ConsentDecision decision : newestFirst) {</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">            if (!decision.getDecidedAt().isAfter(at)) {</span>
+<span class="fc" id="L230">                newest.putIfAbsent(decision.getUserId(), decision);</span>
             }
-<span class="fc" id="L193">        }</span>
-<span class="fc" id="L194">        return newest;</span>
+<span class="fc" id="L232">        }</span>
+<span class="fc" id="L233">        return newest;</span>
     }
 
     /** The players whose newest decision is yes, and who are on the roster */
     private List&lt;Farmer&gt; playersWhoAgreed(Game game, Map&lt;Long, ConsentDecision&gt; decisions) {
-<span class="fc bfc" id="L199" title="All 2 branches covered.">        List&lt;Student&gt; roster = game.getCourseId() == null</span>
-<span class="fc" id="L200">                ? null</span>
-<span class="fc" id="L201">                : list(studentRepository.findByCourseId(game.getCourseId()));</span>
-<span class="fc" id="L202">        List&lt;Farmer&gt; agreed = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L203" title="All 2 branches covered.">        for (Farmer farmer : farmerRepository.findByGameId(game.getId())) {</span>
-<span class="fc" id="L204">            ConsentDecision decision = decisions.get(farmer.getUser().getId());</span>
-<span class="fc bfc" id="L205" title="All 6 branches covered.">            if (decision != null &amp;&amp; decision.isAgreed() &amp;&amp; isOnRoster(farmer.getUser(), roster)) {</span>
-<span class="fc" id="L206">                agreed.add(farmer);</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        List&lt;Student&gt; roster = game.getCourseId() == null</span>
+<span class="fc" id="L239">                ? null</span>
+<span class="fc" id="L240">                : list(studentRepository.findByCourseId(game.getCourseId()));</span>
+<span class="fc" id="L241">        List&lt;Farmer&gt; agreed = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        for (Farmer farmer : farmerRepository.findByGameId(game.getId())) {</span>
+<span class="fc" id="L243">            ConsentDecision decision = decisions.get(farmer.getUser().getId());</span>
+<span class="fc bfc" id="L244" title="All 6 branches covered.">            if (decision != null &amp;&amp; decision.isAgreed() &amp;&amp; isOnRoster(farmer.getUser(), roster)) {</span>
+<span class="fc" id="L245">                agreed.add(farmer);</span>
             }
-<span class="fc" id="L208">        }</span>
-<span class="fc" id="L209">        return agreed;</span>
+<span class="fc" id="L247">        }</span>
+<span class="fc" id="L248">        return agreed;</span>
     }
 
     /** Whether a player is a student on the roster, or there is no roster */
     private static boolean isOnRoster(User user, List&lt;Student&gt; roster) {
-<span class="fc bfc" id="L214" title="All 2 branches covered.">        return roster == null</span>
-<span class="fc" id="L215">                || roster.stream()</span>
-<span class="fc bfc" id="L216" title="All 2 branches covered.">                        .anyMatch(student -&gt; CanonicalFormConverter.areEquivalentEmails(student.getEmail(), user.getEmail()));</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        return roster == null</span>
+<span class="fc" id="L254">                || roster.stream()</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">                        .anyMatch(student -&gt; CanonicalFormConverter.areEquivalentEmails(student.getEmail(), user.getEmail()));</span>
     }
 
     /** The players who agreed, numbered in their shuffled order */
     private List&lt;Participant&gt; participants(Game game, List&lt;Farmer&gt; agreed, Map&lt;Long, ConsentDecision&gt; decisions) {
-<span class="fc" id="L221">        Map&lt;Long, ConsentBriefing&gt; briefings = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L222">        consentBriefingRepository</span>
-<span class="fc" id="L223">                .findAllById(agreed.stream().map(farmer -&gt; decisions.get(farmer.getUser().getId()).getConsentBriefingId()).toList())</span>
-<span class="fc" id="L224">                .forEach(briefing -&gt; briefings.put(briefing.getId(), briefing));</span>
+<span class="fc" id="L260">        Map&lt;Long, ConsentBriefing&gt; briefings = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L261">        consentBriefingRepository</span>
+<span class="fc" id="L262">                .findAllById(agreed.stream().map(farmer -&gt; decisions.get(farmer.getUser().getId()).getConsentBriefingId()).toList())</span>
+<span class="fc" id="L263">                .forEach(briefing -&gt; briefings.put(briefing.getId(), briefing));</span>
         // The app records activity only in games that are linked to a course.
-<span class="fc bfc" id="L226" title="All 2 branches covered.">        Map&lt;Long, List&lt;FarmerActivity&gt;&gt; activities = game.getCourseId() == null</span>
-<span class="fc" id="L227">                ? null</span>
-<span class="fc" id="L228">                : farmerActivityRepository.findByFarmer_GameOrderByTimestampDesc(game).stream()</span>
-<span class="fc" id="L229">                        .collect(Collectors.groupingBy(activity -&gt; activity.getFarmer().getUser().getId()));</span>
-<span class="fc" id="L230">        return IntStream.range(0, agreed.size())</span>
-<span class="fc" id="L231">                .mapToObj(index -&gt; {</span>
-<span class="fc" id="L232">                    Farmer farmer = agreed.get(index);</span>
-<span class="fc" id="L233">                    long userId = farmer.getUser().getId();</span>
-<span class="fc" id="L234">                    List&lt;Profit&gt; profits = list(profitRepository.findAllByFarmer(farmer));</span>
-<span class="fc" id="L235">                    return new Participant(</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">        Map&lt;Long, List&lt;FarmerActivity&gt;&gt; activities = game.getCourseId() == null</span>
+<span class="fc" id="L266">                ? null</span>
+<span class="fc" id="L267">                : farmerActivityRepository.findByFarmer_GameOrderByTimestampDesc(game).stream()</span>
+<span class="fc" id="L268">                        .collect(Collectors.groupingBy(activity -&gt; activity.getFarmer().getUser().getId()));</span>
+<span class="fc" id="L269">        return IntStream.range(0, agreed.size())</span>
+<span class="fc" id="L270">                .mapToObj(index -&gt; {</span>
+<span class="fc" id="L271">                    Farmer farmer = agreed.get(index);</span>
+<span class="fc" id="L272">                    long userId = farmer.getUser().getId();</span>
+<span class="fc" id="L273">                    List&lt;Profit&gt; profits = list(profitRepository.findAllByFarmer(farmer));</span>
+<span class="fc" id="L274">                    return new Participant(</span>
                             index + 1,
-<span class="fc" id="L237">                            briefings.get(decisions.get(userId).getConsentBriefingId()),</span>
+<span class="fc" id="L276">                            briefings.get(decisions.get(userId).getConsentBriefingId()),</span>
                             farmer,
                             profits,
-<span class="fc bfc" id="L240" title="All 2 branches covered.">                            activities == null ? null : activities.getOrDefault(userId, List.of()),</span>
-<span class="fc" id="L241">                            chatMessageRepository.countByGameIdAndUserId(game.getId(), userId));</span>
+<span class="fc bfc" id="L279" title="All 2 branches covered.">                            activities == null ? null : activities.getOrDefault(userId, List.of()),</span>
+<span class="fc" id="L280">                            chatMessageRepository.countByGameIdAndUserId(game.getId(), userId));</span>
                 })
-<span class="fc" id="L243">                .toList();</span>
+<span class="fc" id="L282">                .toList();</span>
     }
 
     private static &lt;T&gt; List&lt;T&gt; list(Iterable&lt;T&gt; items) {
-<span class="fc" id="L247">        return StreamSupport.stream(items.spliterator(), false).toList();</span>
+<span class="fc" id="L286">        return StreamSupport.stream(items.spliterator(), false).toList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
