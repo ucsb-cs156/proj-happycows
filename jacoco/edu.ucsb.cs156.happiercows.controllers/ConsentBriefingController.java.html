@@ -88,41 +88,47 @@ public class ConsentBriefingController extends ApiController {
 <span class="fc" id="L88">        return repository.save(briefing);</span>
     }
 
+    /**
+     * A copy with the same title and text. So a copy of an approved briefing is
+     * approved too (#505), until somebody edits it; see {@link #update}.
+     */
     @PostMapping(&quot;/{id}/clone&quot;)
     public ConsentBriefing cloneBriefing(@PathVariable long id) {
-<span class="fc" id="L93">        ConsentBriefing original = get(id);</span>
-<span class="fc" id="L94">        ConsentBriefing copy = new ConsentBriefing();</span>
-<span class="fc" id="L95">        copy.setOwnerId(getCurrentUser().getUser().getId());</span>
-<span class="fc" id="L96">        copy.setClonedFromId(original.getId());</span>
-<span class="fc" id="L97">        copy.setContent(original.getContent());</span>
-<span class="fc" id="L98">        return repository.save(copy);</span>
+<span class="fc" id="L97">        ConsentBriefing original = get(id);</span>
+<span class="fc" id="L98">        ConsentBriefing copy = new ConsentBriefing();</span>
+<span class="fc" id="L99">        copy.setOwnerId(getCurrentUser().getUser().getId());</span>
+<span class="fc" id="L100">        copy.setClonedFromId(original.getId());</span>
+<span class="fc" id="L101">        copy.setContent(original.getContent());</span>
+<span class="fc" id="L102">        copy.setBetaTestMode(original.isBetaTestMode());</span>
+<span class="fc" id="L103">        copy.setProtocolReference(original.getProtocolReference());</span>
+<span class="fc" id="L104">        return repository.save(copy);</span>
     }
 
     @PostMapping(&quot;/{id}/approve&quot;)
     @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
     @Transactional
     public ConsentBriefing approve(@PathVariable long id, @RequestBody Map&lt;String, String&gt; request) {
-<span class="fc" id="L105">        ConsentBriefing briefing = forUpdate(id);</span>
-<span class="fc" id="L106">        requireUnlocked(briefing);</span>
-<span class="fc" id="L107">        String reference = request.get(&quot;protocolReference&quot;);</span>
-<span class="fc bfc" id="L108" title="All 4 branches covered.">        if (reference == null || reference.isBlank()) {</span>
-<span class="fc" id="L109">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Protocol or exemption reference is required&quot;);</span>
+<span class="fc" id="L111">        ConsentBriefing briefing = forUpdate(id);</span>
+<span class="fc" id="L112">        requireUnlocked(briefing);</span>
+<span class="fc" id="L113">        String reference = request.get(&quot;protocolReference&quot;);</span>
+<span class="fc bfc" id="L114" title="All 4 branches covered.">        if (reference == null || reference.isBlank()) {</span>
+<span class="fc" id="L115">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Protocol or exemption reference is required&quot;);</span>
         }
-<span class="fc bfc" id="L111" title="All 4 branches covered.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
-<span class="fc" id="L112">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing is incomplete&quot;);</span>
+<span class="fc bfc" id="L117" title="All 4 branches covered.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
+<span class="fc" id="L118">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing is incomplete&quot;);</span>
         }
-<span class="fc" id="L114">        briefing.setProtocolReference(reference.trim());</span>
-<span class="fc" id="L115">        briefing.setBetaTestMode(false);</span>
-<span class="fc" id="L116">        return repository.save(briefing);</span>
+<span class="fc" id="L120">        briefing.setProtocolReference(reference.trim());</span>
+<span class="fc" id="L121">        briefing.setBetaTestMode(false);</span>
+<span class="fc" id="L122">        return repository.save(briefing);</span>
     }
 
     @DeleteMapping(&quot;/{id}&quot;)
     @Transactional
     public Object delete(@PathVariable long id) {
-<span class="fc" id="L122">        ConsentBriefing briefing = forUpdate(id);</span>
-<span class="fc" id="L123">        requireUnlocked(briefing);</span>
-<span class="fc" id="L124">        repository.delete(briefing);</span>
-<span class="fc" id="L125">        return genericMessage(&quot;Consent briefing with id %s deleted&quot;.formatted(id));</span>
+<span class="fc" id="L128">        ConsentBriefing briefing = forUpdate(id);</span>
+<span class="fc" id="L129">        requireUnlocked(briefing);</span>
+<span class="fc" id="L130">        repository.delete(briefing);</span>
+<span class="fc" id="L131">        return genericMessage(&quot;Consent briefing with id %s deleted&quot;.formatted(id));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,37 +1,192 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsentBriefingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.services</a> &gt; <span class="el_source">ConsentBriefingService.java</span></div><h1>ConsentBriefingService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.services;
 
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
+import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.errors.ConsentBriefingRefusedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import edu.ucsb.cs156.happiercows.repositories.ConsentDecisionRepository;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Which consent briefings belong to a game, and which one it asks about (see
+ * issue #503).
+ *
+ * &lt;ul&gt;
+ * &lt;li&gt;A briefing is attached to no game, or to one.&lt;/li&gt;
+ * &lt;li&gt;It can be taken off its game until a player has decided about it. After
+ * that it stays, even if the game is deleted.&lt;/li&gt;
+ * &lt;li&gt;A game can have several, one after the other. Only the one that was
+ * attached last can be active: the one that players are asked about. A game that
+ * has stopped asking has no active briefing.&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * &lt;p&gt;Call these methods in the transaction that locked the game's row
+ * ({@code GameRepository.findForUpdate}). ConsentDecisionService locks it too, so
+ * nobody can decide about a briefing while it is being taken off the game.
+ */
 @Service
-public class ConsentBriefingService {
-    private final ConsentBriefingRepository repository;
+<span class="fc" id="L37">public class ConsentBriefingService {</span>
+    @Autowired
+    private ConsentBriefingRepository consentBriefingRepository;
 
-<span class="fc" id="L15">    public ConsentBriefingService(ConsentBriefingRepository repository) {</span>
-<span class="fc" id="L16">        this.repository = repository;</span>
-<span class="fc" id="L17">    }</span>
+    @Autowired
+    private ConsentDecisionRepository consentDecisionRepository;
+
+    @Autowired
+    private GameRepository gameRepository;
 
     /**
-     * Call within the transaction that records the game attachment, so the row
-     * lock and the permanent briefing lock are committed with the attachment.
+     * Makes this the game's active briefing, as chosen on the page for creating
+     * or editing the game. It is attached first, if it isn't yet.
+     *
+     * @param game a game that the user may manage, and that has been saved
+     * @param briefingId null to ask about none. The briefing that was active is
+     *     then taken off the game, unless a player has decided about it.
      */
     @Transactional
-    public ConsentBriefing lockForAttachment(long id, long userId, boolean admin) {
-<span class="fc" id="L25">        ConsentBriefing briefing = repository.findForUpdate(id)</span>
-<span class="fc" id="L26">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, id));</span>
-<span class="fc bfc" id="L27" title="All 4 branches covered.">        if (!admin &amp;&amp; briefing.getOwnerId() != userId) {</span>
-<span class="fc" id="L28">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+    public void chooseBriefing(Game game, Long briefingId, long userId, boolean admin) {
+<span class="fc" id="L57">        Long activeId = game.getConsentBriefingId();</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (Objects.equals(activeId, briefingId)) {</span>
+<span class="fc" id="L59">            return;</span>
         }
-<span class="fc bfc" id="L30" title="All 4 branches covered.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
-<span class="fc" id="L31">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing is incomplete&quot;);</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (briefingId == null) {</span>
+<span class="fc" id="L62">            stopAsking(game);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (!hasDecisions(activeId)) {</span>
+<span class="fc" id="L64">                release(findForUpdate(activeId));</span>
+            }
+<span class="fc" id="L66">            return;</span>
         }
-<span class="fc" id="L33">        briefing.setLocked(true);</span>
-<span class="fc" id="L34">        return repository.save(briefing);</span>
+
+<span class="fc" id="L69">        ConsentBriefing briefing = findForUpdate(briefingId);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (Objects.equals(briefing.getGameId(), game.getId())) {</span>
+<span class="fc" id="L71">            askAgainAbout(game, briefing);</span>
+        } else {
+<span class="fc" id="L73">            attach(game, briefing, userId, admin);</span>
+        }
+<span class="fc" id="L75">    }</span>
+
+    /** Nobody is asked any more, and the briefing stays attached to the game. */
+    @Transactional
+    public void stopAsking(Game game) {
+<span class="fc" id="L80">        game.setConsentBriefingId(null);</span>
+<span class="fc" id="L81">    }</span>
+
+    /** Players are asked again about the briefing that was attached to the game last. */
+    @Transactional
+    public void askAgain(Game game) {
+<span class="fc" id="L86">        List&lt;ConsentBriefing&gt; briefings = findAttached(game.getId());</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (briefings.isEmpty()) {</span>
+<span class="fc" id="L88">            throw new ConsentBriefingRefusedException(</span>
+<span class="fc" id="L89">                    &quot;Game \&quot;%s\&quot; has no consent briefing.&quot;.formatted(game.getName()));</span>
+        }
+<span class="fc" id="L91">        game.setConsentBriefingId(briefings.get(0).getId());</span>
+<span class="fc" id="L92">    }</span>
+
+    /**
+     * Takes a briefing off the game. If it was the active one, the one that was
+     * attached before it is active again.
+     *
+     * @throws ConsentBriefingRefusedException if it is not attached to this game,
+     *     or if a player has decided about it
+     */
+    @Transactional
+    public void detach(Game game, long briefingId) {
+<span class="fc" id="L103">        ConsentBriefing briefing = findForUpdate(briefingId);</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (!Objects.equals(briefing.getGameId(), game.getId())) {</span>
+<span class="fc" id="L105">            throw new ConsentBriefingRefusedException(&quot;Consent briefing %d is not attached to game \&quot;%s\&quot;.&quot;</span>
+<span class="fc" id="L106">                    .formatted(briefingId, game.getName()));</span>
+        }
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        if (hasDecisions(briefingId)) {</span>
+<span class="fc" id="L109">            throw new ConsentBriefingRefusedException(</span>
+                    &quot;Consent briefing %d stays with game \&quot;%s\&quot;, because a player has already decided about it.&quot;
+<span class="fc" id="L111">                            .formatted(briefingId, game.getName())</span>
+                            + &quot; The game can stop asking players instead.&quot;);
+        }
+<span class="fc" id="L114">        release(briefing);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (Objects.equals(game.getConsentBriefingId(), briefingId)) {</span>
+<span class="fc" id="L116">            game.setConsentBriefingId(findAttached(game.getId()).stream()</span>
+<span class="fc" id="L117">                    .map(ConsentBriefing::getId)</span>
+<span class="fc" id="L118">                    .findFirst()</span>
+<span class="fc" id="L119">                    .orElse(null));</span>
+        }
+<span class="fc" id="L121">    }</span>
+
+    /**
+     * Call this when a game is deleted. The briefings that nobody decided about
+     * can be used in another game. The others stay as they are, as a record of
+     * what players were asked.
+     */
+    @Transactional
+    public void releaseUndecided(long gameId) {
+<span class="fc" id="L130">        findAttached(gameId).stream()</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">                .filter(briefing -&gt; !hasDecisions(briefing.getId()))</span>
+<span class="fc" id="L132">                .forEach(this::release);</span>
+<span class="fc" id="L133">    }</span>
+
+    private void attach(Game game, ConsentBriefing briefing, long userId, boolean admin) {
+<span class="fc bfc" id="L136" title="All 4 branches covered.">        if (!admin &amp;&amp; briefing.getOwnerId() != userId) {</span>
+<span class="fc" id="L137">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+        }
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (briefing.getGameId() != null) {</span>
+<span class="fc" id="L140">            throw new ConsentBriefingRefusedException(</span>
+                    &quot;Consent briefing %d is already attached to %s. A briefing can be in only one game.&quot;
+<span class="fc" id="L142">                            .formatted(briefing.getId(), describeGame(briefing.getGameId()))</span>
+                            + &quot; To use the same text in this game, duplicate the briefing and choose the copy.&quot;);
+        }
+<span class="fc bfc" id="L145" title="All 4 branches covered.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
+<span class="fc" id="L146">            throw new ConsentBriefingRefusedException(</span>
+                    &quot;Consent briefing %d is not complete, so it cannot be attached to a game.&quot;
+<span class="fc" id="L148">                            .formatted(briefing.getId()));</span>
+        }
+<span class="fc" id="L150">        briefing.setGameId(game.getId());</span>
+<span class="fc" id="L151">        briefing.setAttachedAt(Instant.now());</span>
+<span class="fc" id="L152">        consentBriefingRepository.save(briefing);</span>
+<span class="fc" id="L153">        game.setConsentBriefingId(briefing.getId());</span>
+<span class="fc" id="L154">    }</span>
+
+    private void askAgainAbout(Game game, ConsentBriefing briefing) {
+<span class="fc" id="L157">        long newestId = findAttached(game.getId()).get(0).getId();</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (briefing.getId() != newestId) {</span>
+<span class="fc" id="L159">            throw new ConsentBriefingRefusedException(</span>
+                    &quot;Consent briefing %d is an earlier one of this game, and the game can only ask about the newest one.&quot;
+<span class="fc" id="L161">                            .formatted(briefing.getId())</span>
+                            + &quot; To use the earlier text again, duplicate the briefing and choose the copy.&quot;);
+        }
+<span class="fc" id="L164">        game.setConsentBriefingId(briefing.getId());</span>
+<span class="fc" id="L165">    }</span>
+
+    private void release(ConsentBriefing briefing) {
+<span class="fc" id="L168">        briefing.setGameId(null);</span>
+<span class="fc" id="L169">        briefing.setAttachedAt(null);</span>
+<span class="fc" id="L170">        consentBriefingRepository.save(briefing);</span>
+<span class="fc" id="L171">    }</span>
+
+    private ConsentBriefing findForUpdate(long briefingId) {
+<span class="fc" id="L174">        return consentBriefingRepository.findForUpdate(briefingId)</span>
+<span class="fc" id="L175">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, briefingId));</span>
+    }
+
+    private List&lt;ConsentBriefing&gt; findAttached(long gameId) {
+<span class="fc" id="L179">        return consentBriefingRepository.findAllByGameIdOrderByAttachedAtDescIdDesc(gameId);</span>
+    }
+
+    private boolean hasDecisions(long briefingId) {
+<span class="fc" id="L183">        return consentDecisionRepository.existsByConsentBriefingId(briefingId);</span>
+    }
+
+    private String describeGame(long gameId) {
+<span class="fc" id="L187">        return gameRepository.findById(gameId)</span>
+<span class="fc" id="L188">                .map(game -&gt; &quot;game \&quot;%s\&quot;&quot;.formatted(game.getName()))</span>
+<span class="fc" id="L189">                .orElse(&quot;a game that was deleted&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
