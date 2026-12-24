@@ -17,43 +17,45 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-@Tag(name = &quot;Banned words for chat (admin only)&quot;)
+// There is one list, and the chat of every game uses it. Instructors can
+// change it too (#498), so a change affects every instructor's games.
+@Tag(name = &quot;Banned words for chat (admins and instructors)&quot;)
 @RequestMapping(&quot;/api/admin/bannedwords&quot;)
 @RestController
-<span class="fc" id="L23">public class BannedWordsController extends ApiController {</span>
+<span class="fc" id="L25">public class BannedWordsController extends ApiController {</span>
     @Autowired
     BannedWordRepository bannedWordRepository;
 
     @Operation(summary = &quot;Get all banned words&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @GetMapping(&quot;/all&quot;)
     public Iterable&lt;BannedWord&gt; allBannedWords() {
-<span class="fc" id="L31">        return bannedWordRepository.findAll();</span>
+<span class="fc" id="L33">        return bannedWordRepository.findAll();</span>
     }
 
     @Operation(summary = &quot;Add a banned word or phrase (stored lowercase)&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @PostMapping(&quot;/post&quot;)
     public Object addBannedWord(@Parameter(name = &quot;word&quot;) @RequestParam String word) {
         // Collapse runs of whitespace so &quot;darn   it&quot; and &quot;darn it&quot; count as the same phrase
-<span class="fc" id="L39">        String normalized = word.trim().replaceAll(&quot;\\s+&quot;, &quot; &quot;).toLowerCase();</span>
-<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (normalized.isEmpty()) {</span>
-<span class="fc" id="L41">            return ResponseEntity.badRequest().body(genericMessage(&quot;Banned word cannot be blank&quot;));</span>
+<span class="fc" id="L41">        String normalized = word.trim().replaceAll(&quot;\\s+&quot;, &quot; &quot;).toLowerCase();</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (normalized.isEmpty()) {</span>
+<span class="fc" id="L43">            return ResponseEntity.badRequest().body(genericMessage(&quot;Banned word cannot be blank&quot;));</span>
         }
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (bannedWordRepository.findByWord(normalized).isPresent()) {</span>
-<span class="fc" id="L44">            return ResponseEntity.badRequest().body(genericMessage(&quot;'%s' is already banned&quot;.formatted(normalized)));</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (bannedWordRepository.findByWord(normalized).isPresent()) {</span>
+<span class="fc" id="L46">            return ResponseEntity.badRequest().body(genericMessage(&quot;'%s' is already banned&quot;.formatted(normalized)));</span>
         }
-<span class="fc" id="L46">        return bannedWordRepository.save(BannedWord.builder().word(normalized).build());</span>
+<span class="fc" id="L48">        return bannedWordRepository.save(BannedWord.builder().word(normalized).build());</span>
     }
 
     @Operation(summary = &quot;Delete a banned word by id&quot;)
-    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
     @DeleteMapping(&quot;&quot;)
     public Object deleteBannedWord(@Parameter(name = &quot;id&quot;) @RequestParam long id) {
-<span class="fc" id="L53">        BannedWord bannedWord = bannedWordRepository.findById(id)</span>
-<span class="fc" id="L54">                .orElseThrow(() -&gt; new EntityNotFoundException(BannedWord.class, id));</span>
-<span class="fc" id="L55">        bannedWordRepository.delete(bannedWord);</span>
-<span class="fc" id="L56">        return genericMessage(&quot;BannedWord with id %d deleted&quot;.formatted(id));</span>
+<span class="fc" id="L55">        BannedWord bannedWord = bannedWordRepository.findById(id)</span>
+<span class="fc" id="L56">                .orElseThrow(() -&gt; new EntityNotFoundException(BannedWord.class, id));</span>
+<span class="fc" id="L57">        bannedWordRepository.delete(bannedWord);</span>
+<span class="fc" id="L58">        return genericMessage(&quot;BannedWord with id %d deleted&quot;.formatted(id));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
