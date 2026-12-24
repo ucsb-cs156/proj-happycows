@@ -5,6 +5,7 @@ import { Button } from "react-bootstrap";
 import { Link } from "react-router";
 import { toast } from "react-toastify";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
+import { useViewPath } from "main/utils/instructorView";
 
 // lib-jobs job cancellation (POST /api/jobs/{id}/cancel): a queued job is
 // killed immediately; a running job is marked "cancelling" and stops at its
@@ -15,6 +16,7 @@ const CANCELLABLE_STATUSES = ["queued", "running"];
 // whoever started them, for an instructor. Only an admin can cancel a job.
 const PagedJobsTable = ({ ownJobsOnly = false }) => {
   const testId = "PagedJobsTable";
+  const viewPath = useViewPath();
   const refreshJobsIntervalMilliseconds = 5000;
 
   const [selectedPage, setSelectedPage] = React.useState(0);
@@ -116,7 +118,7 @@ const PagedJobsTable = ({ ownJobsOnly = false }) => {
         <>
           <Plaintext text={cell.row.original.log} />
           <Link
-            to={`/admin/jobs/logs/${cell.row.original.id}`}
+            to={viewPath(`/admin/jobs/logs/${cell.row.original.id}`)}
             data-testid={`${testId}-cell-row-${cell.row.index}-col-Log-link`}
           >
             See entire log

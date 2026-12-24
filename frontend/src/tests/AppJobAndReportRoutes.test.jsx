@@ -20,6 +20,11 @@ describe("Job and report routes", () => {
     ["/admin/jobs/logs/7", "job-log"],
     ["/admin/reports", "reports"],
     ["/admin/report/7", "report"],
+    // the same pages in the instructor view (#500)
+    ["/instructor/jobs", "jobs"],
+    ["/instructor/jobs/logs/7", "job-log"],
+    ["/instructor/reports", "reports"],
+    ["/instructor/report/7", "report"],
   ];
 
   const renderAppAs = (user, path) => {
@@ -51,10 +56,13 @@ describe("Job and report routes", () => {
     expect(await screen.findByText(page)).toBeInTheDocument();
   });
 
-  test("a player cannot open the jobs page", async () => {
-    renderAppAs(apiCurrentUserFixtures.userOnly, "/admin/jobs");
+  test.each(["/admin/jobs", "/instructor/jobs"])(
+    "a player cannot open %s",
+    async (path) => {
+      renderAppAs(apiCurrentUserFixtures.userOnly, path);
 
-    expect(await screen.findByText("not-found")).toBeInTheDocument();
-    expect(screen.queryByText("jobs")).not.toBeInTheDocument();
-  });
+      expect(await screen.findByText("not-found")).toBeInTheDocument();
+      expect(screen.queryByText("jobs")).not.toBeInTheDocument();
+    },
+  );
 });

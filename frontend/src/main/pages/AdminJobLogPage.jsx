@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { Button } from "react-bootstrap";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import { useBackend } from "main/utils/useBackend";
-import { isInstructorOnly, useCurrentUser } from "main/utils/currentUser";
+import { useInstructorView, useViewPath } from "main/utils/instructorView";
 
 // Full log for one job. The jobs table only shows a preview of the most
 // recent lines (lib-jobs v0.2.0+ stores logs one row per line in job_logs);
@@ -13,8 +13,8 @@ const AdminJobLogPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const { data: currentUser } = useCurrentUser();
-  const logUrl = isInstructorOnly(currentUser)
+  const viewPath = useViewPath();
+  const logUrl = useInstructorView()
     ? `/api/jobs/mine/logs/${id}`
     : `/api/jobs/logs/${id}`;
 
@@ -28,7 +28,7 @@ const AdminJobLogPage = () => {
   return (
     <BasicLayout>
       <Button
-        onClick={() => navigate("/admin/jobs")}
+        onClick={() => navigate(viewPath("/admin/jobs"))}
         data-testid="AdminJobLogPage-back-button"
       >
         Back to Job List

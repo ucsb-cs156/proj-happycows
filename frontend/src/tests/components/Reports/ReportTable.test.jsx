@@ -238,6 +238,19 @@ describe("ReportTable tests", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/admin/report/1");
   });
 
+  test("in the instructor view, the view page is in that view too", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/instructor/reports"]}>
+          <ReportTable reports={reportFixtures.threeReports} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    screen.getByTestId(`${testId}-cell-row-0-col-View Report-button`).click();
+    expect(mockNavigate).toHaveBeenLastCalledWith("/instructor/report/1");
+  });
+
   test("When on storybook, calls window.alert", async () => {
     // arrange
 

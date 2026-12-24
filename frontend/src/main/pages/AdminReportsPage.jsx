@@ -1,13 +1,15 @@
 import React from "react";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import { useBackend } from "main/utils/useBackend";
-import { isInstructorOnly, useCurrentUser } from "main/utils/currentUser";
+import { useInstructorView } from "main/utils/instructorView";
 import ReportTable from "main/components/Reports/ReportTable";
 
 export default function AdminReportsPage() {
-  const { data: currentUser } = useCurrentUser();
-  const ownGamesOnly = isInstructorOnly(currentUser);
+  // Only the reports on your own games in the instructor view, for an admin
+  // too, and without Purge (#500)
+  const ownGamesOnly = useInstructorView();
   const reportsUrl = ownGamesOnly ? "/api/reports/managed" : "/api/reports";
+  const params = ownGamesOnly ? { ownOnly: true } : {};
 
   // The key starts with "/api/reports" because ReportTable updates that key
   // after it deletes a report.
@@ -17,8 +19,8 @@ export default function AdminReportsPage() {
     error: _error,
     status: _status,
   } = useBackend(
-    ["/api/reports", reportsUrl],
-    { method: "GET", url: reportsUrl },
+    ["/api/reports", reportsUrl, params],
+    { method: "GET", url: reportsUrl, params },
     [],
   );
   // Stryker restore all

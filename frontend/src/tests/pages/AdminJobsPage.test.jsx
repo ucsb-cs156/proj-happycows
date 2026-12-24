@@ -147,6 +147,56 @@ describe("AdminJobsPage tests", () => {
     });
   });
 
+  describe("for an admin in the instructor view", () => {
+    test("offers only the jobs on a single game, and only their own games and jobs", async () => {
+      axiosMock.onGet("/api/game/all").reply(200, gameFixtures.threeGame);
+      axiosMock
+        .onGet("/api/game/managedplus")
+        .reply(200, [gamePlusFixtures.threeGamePlus[1]]);
+      axiosMock
+        .onGet("/api/jobs/mine/paginated")
+        .reply(200, pagedJobsFixtures.emptyPage);
+
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={["/instructor/jobs"]}>
+            <AdminJobsPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      expect(
+        await screen.findByText(/The jobs that ran on one of your games/),
+      ).toBeInTheDocument();
+      expect(
+        [...document.querySelectorAll(".accordion-header")].map(
+          (header) => header.textContent,
+        ),
+      ).toEqual([
+        "Set Cow Health for a Specific Game",
+        "Update Cow Health",
+        "Milk The Cows",
+        "Instructor Report (for specific game)",
+      ]);
+      expect(
+        await screen.findByTestId("SetCowHealthForm-game-2"),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(axiosMock.history.get.map((request) => request.url)).toContain(
+          "/api/jobs/mine/paginated",
+        ),
+      );
+      const urls = axiosMock.history.get.map((request) => request.url);
+      expect(urls).not.toContain("/api/game/all");
+      expect(urls).not.toContain("/api/jobs/paginated");
+      expect(
+        axiosMock.history.get
+          .filter((request) => request.url === "/api/game/managedplus")
+          .map((request) => request.params),
+      ).toContainEqual({ ownOnly: true });
+    });
+  });
+
   test("user can submit a test job", async () => {
     render(
       <QueryClientProvider client={queryClient}>

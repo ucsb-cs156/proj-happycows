@@ -92,8 +92,8 @@ describe("UpdateCowHealthForm tests", () => {
 
     await waitFor(() => {
       expect(useBackendSpy).toHaveBeenCalledWith(
-        ["/api/game/all"],
-        { url: "/api/game/all" },
+        ["/api/game/all", {}],
+        { url: "/api/game/all", params: {} },
         [],
       );
     });

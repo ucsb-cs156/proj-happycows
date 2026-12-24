@@ -11,15 +11,14 @@ import InstructorReportSpecificGameForm from "main/components/Jobs/InstructorRep
 import { toast } from "react-toastify";
 
 import { useBackendMutation } from "main/utils/useBackend";
-import { isInstructorOnly, useCurrentUser } from "main/utils/currentUser";
+import { useInstructorView } from "main/utils/instructorView";
 import SetCowHealthForm from "main/components/Jobs/SetCowHealthForm";
 
 const AdminJobsPage = () => {
-  const { data: currentUser } = useCurrentUser();
-
   // An instructor can run the jobs that work on a single game, on a game that
-  // they own (#439). The other jobs work on every game, or on no game.
-  const ownGamesOnly = isInstructorOnly(currentUser);
+  // they own (#439). The other jobs work on every game, or on no game. So can
+  // an admin in the instructor view (#500).
+  const ownGamesOnly = useInstructorView();
 
   // *** Test job ***
 

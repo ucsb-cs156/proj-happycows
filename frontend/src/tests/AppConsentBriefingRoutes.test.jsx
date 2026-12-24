@@ -45,6 +45,12 @@ describe("Consent briefing routes", () => {
     ["/admin/consent-briefings/7/edit", "consent-briefing-edit"],
     ["/admin/consent-briefings/7", "consent-briefing-view"],
     ["/admin/game-consent-briefings/12", "briefings-of-a-game"],
+    // the same pages in the instructor view (#500)
+    ["/instructor/consent-briefings", "consent-briefings-index"],
+    ["/instructor/consent-briefings/create", "consent-briefing-create"],
+    ["/instructor/consent-briefings/7/edit", "consent-briefing-edit"],
+    ["/instructor/consent-briefings/7", "consent-briefing-view"],
+    ["/instructor/game-consent-briefings/12", "briefings-of-a-game"],
   ])("instructor route %s renders its page", async (path, expectedText) => {
     window.history.pushState({}, "", path);
     const queryClient = new QueryClient({
