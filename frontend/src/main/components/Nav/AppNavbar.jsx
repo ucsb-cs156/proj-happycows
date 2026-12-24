@@ -114,6 +114,9 @@ export default function AppNavbar({
                     <NavDropdown.Item href="/admin/consent-briefings">
                       Consent Briefings
                     </NavDropdown.Item>
+                    <NavDropdown.Item href="/admin/bannedwords">
+                      Banned Words
+                    </NavDropdown.Item>
                     <NavDropdown.Item href="/admin/jobs">
                       Manage Jobs
                     </NavDropdown.Item>
