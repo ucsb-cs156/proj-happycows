@@ -7,12 +7,14 @@ import ConsentBriefingForm from "main/components/ConsentBriefings/ConsentBriefin
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { WHY_LOCKED } from "main/utils/consentBriefings";
+import { useViewPath } from "main/utils/instructorView";
 
 const TAKES_APPROVAL_AWAY =
   "If you save changes, this briefing is no longer approved. An admin can approve it again once the Human Subjects Committee has approved the new text.";
 
 export default function AdminEditConsentBriefingPage() {
   const { id } = useParams();
+  const viewPath = useViewPath();
   const [draftContents, setDraftContents] = useState(null);
   const { data: briefing } = useBackend([`/api/consent-briefings/${id}`], {
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
@@ -33,7 +35,7 @@ export default function AdminEditConsentBriefingPage() {
   );
 
   if (mutation.isSuccess) {
-    return <Navigate to={`/admin/consent-briefings/${id}`} />;
+    return <Navigate to={viewPath(`/admin/consent-briefings/${id}`)} />;
   }
 
   if (briefing?.locked) {
@@ -43,7 +45,9 @@ export default function AdminEditConsentBriefingPage() {
         <p className="alert alert-info" role="note">
           {WHY_LOCKED}
         </p>
-        <Button href={`/admin/consent-briefings/${id}`}>View briefing</Button>
+        <Button href={viewPath(`/admin/consent-briefings/${id}`)}>
+          View briefing
+        </Button>
       </BasicLayout>
     );
   }

@@ -9,7 +9,7 @@ import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefin
 import DownloadBriefing from "main/components/ConsentBriefings/DownloadBriefing";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
-import { hasRole, useCurrentUser } from "main/utils/currentUser";
+import { useAdminView, useViewPath } from "main/utils/instructorView";
 import { WHY_LOCKED, useDescribeGame } from "main/utils/consentBriefings";
 
 export default function AdminViewConsentBriefingPage() {
@@ -22,7 +22,10 @@ export default function AdminViewConsentBriefingPage() {
     url: `/api/consent-briefings/${id}`,
   });
   const describeGame = useDescribeGame();
-  const { data: currentUser } = useCurrentUser();
+  // the owner and the approval are only for admins, and not in the instructor
+  // view (#500)
+  const isAdmin = useAdminView();
+  const viewPath = useViewPath();
   const duplicateMutation = useBackendMutation(
     () => ({
       method: "POST",
@@ -31,7 +34,7 @@ export default function AdminViewConsentBriefingPage() {
     {
       onSuccess: (copy) => {
         toast("Consent briefing duplicated. This is the copy.");
-        navigate(`/admin/consent-briefings/${copy.id}`);
+        navigate(viewPath(`/admin/consent-briefings/${copy.id}`));
       },
     },
     ["/api/consent-briefings"],
@@ -52,13 +55,13 @@ export default function AdminViewConsentBriefingPage() {
   return (
     <BasicLayout>
       <ButtonGroup className="mb-3">
-        <Button variant="secondary" href="/admin/consent-briefings">
+        <Button variant="secondary" href={viewPath("/admin/consent-briefings")}>
           All Consent Briefings
         </Button>
         {briefing && !briefing.locked && (
           <Button
             variant="primary"
-            href={`/admin/consent-briefings/${briefing.id}/edit`}
+            href={viewPath(`/admin/consent-briefings/${briefing.id}/edit`)}
           >
             Edit
           </Button>
@@ -91,7 +94,7 @@ export default function AdminViewConsentBriefingPage() {
             {briefing.clonedFromId != null &&
               ` (duplicated from ${briefing.clonedFromId})`}{" "}
             ·{" "}
-            {hasRole(currentUser, "ROLE_ADMIN") && (
+            {isAdmin && (
               <>
                 Owner: <BriefingOwner briefing={briefing} /> ·{" "}
               </>
@@ -99,10 +102,7 @@ export default function AdminViewConsentBriefingPage() {
             Created: {formatDateTime(briefing.createdAt)} · Game:{" "}
             {describeGame(briefing)}
           </p>
-          <BriefingApproval
-            briefing={briefing}
-            isAdmin={hasRole(currentUser, "ROLE_ADMIN")}
-          />
+          <BriefingApproval briefing={briefing} isAdmin={isAdmin} />
           <ConsentBriefingView briefing={briefing} />
         </>
       )}

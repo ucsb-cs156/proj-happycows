@@ -1,4 +1,5 @@
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -39,7 +40,7 @@ describe("AdminGameConsentBriefingsPage", () => {
     vi.restoreAllMocks();
   });
 
-  const show = async (briefings) => {
+  const show = async (briefings, view = "admin") => {
     reply(briefings);
     render(
       <QueryClientProvider
@@ -47,10 +48,10 @@ describe("AdminGameConsentBriefingsPage", () => {
           new QueryClient({ defaultOptions: { queries: { retry: false } } })
         }
       >
-        <MemoryRouter initialEntries={["/admin/game-consent-briefings/12"]}>
+        <MemoryRouter initialEntries={[`/${view}/game-consent-briefings/12`]}>
           <Routes>
             <Route
-              path="/admin/game-consent-briefings/:gameId"
+              path="/:view/game-consent-briefings/:gameId"
               element={<AdminGameConsentBriefingsPage />}
             />
           </Routes>
@@ -154,6 +155,20 @@ describe("AdminGameConsentBriefingsPage", () => {
     );
     expect(cards()).toEqual([]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  test("in the instructor view, the links stay in that view", async () => {
+    await show(asking, "instructor");
+    expect(
+      card(9).getByRole("link", { name: "HappyCows research study" }),
+    ).toHaveAttribute("href", "/instructor/consent-briefings/9");
+    cleanup();
+
+    await show(none, "instructor");
+    expect(screen.getByRole("link", { name: "edit the game" })).toHaveAttribute(
+      "href",
+      "/instructor/editgame/12",
+    );
   });
 
   test("a game can stop asking, and ask again", async () => {

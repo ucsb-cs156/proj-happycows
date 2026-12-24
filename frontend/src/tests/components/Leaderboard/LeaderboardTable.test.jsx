@@ -343,6 +343,30 @@ describe("LeaderboardTable tests", () => {
     );
   });
 
+  test("in the instructor view, the links stay in that view (#500)", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/instructor/dashboard/1"]}>
+          <LeaderboardTable
+            leaderboardUsers={[
+              { ...leaderboardFixtures.fiveFarmerLB[0], student: true },
+            ]}
+            isAdminView={true}
+            isCourseLinkedGame={true}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("one")).toHaveAttribute(
+      "href",
+      "/instructor/play/1/user/1",
+    );
+    expect(
+      screen.getByTestId("LeaderboardTable-cell-row-0-col-Activity-button"),
+    ).toHaveAttribute("href", "/instructor/farmeractivity/1/user/1");
+  });
+
   test('Activity column shows "Not a student" for a non-student farmer', () => {
     const leaderboardUsers = [
       { ...leaderboardFixtures.fiveFarmerLB[0], student: false },

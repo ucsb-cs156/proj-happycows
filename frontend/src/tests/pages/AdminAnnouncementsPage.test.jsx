@@ -119,6 +119,21 @@ describe("AdminAnnouncementsPage tests", () => {
     );
   });
 
+  test("in the instructor view, Create Announcement stays in that view (#500)", async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/instructor/announcements/1"]}>
+          <AdminAnnouncementsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("Create Announcement")).toHaveAttribute(
+      "href",
+      "/instructor/announcements/1/create",
+    );
+  });
+
   test("renders empty table when backend returns no announcements", async () => {
     axiosMock.reset();
     axiosMock.resetHistory();

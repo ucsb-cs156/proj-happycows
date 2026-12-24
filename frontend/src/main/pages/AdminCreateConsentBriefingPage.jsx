@@ -5,8 +5,10 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingForm from "main/components/ConsentBriefings/ConsentBriefingForm";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import { useBackendMutation } from "main/utils/useBackend";
+import { useViewPath } from "main/utils/instructorView";
 
 export default function AdminCreateConsentBriefingPage() {
+  const viewPath = useViewPath();
   const [draftContents, setDraftContents] = useState();
   const mutation = useBackendMutation(
     (content) => ({
@@ -21,7 +23,7 @@ export default function AdminCreateConsentBriefingPage() {
   );
 
   if (mutation.isSuccess) {
-    return <Navigate to="/admin/consent-briefings" />;
+    return <Navigate to={viewPath("/admin/consent-briefings")} />;
   }
 
   return (

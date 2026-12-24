@@ -4,6 +4,7 @@ import OurTable from "main/components/OurTable";
 import PageSizeSelector from "main/components/Utils/PageSizeSelector";
 import { useBackend } from "main/utils/useBackend";
 import { formatPacificTimestamp } from "main/utils/dateUtils";
+import { useViewPath } from "main/utils/instructorView";
 
 const ACTIVITY_TYPE_LABELS = {
   0: "Viewed Play Page",
@@ -17,6 +18,7 @@ export default function FarmerActivityTable({
   testid = "FarmerActivityTable",
 }) {
   const [pageSize, setPageSize] = useState(10);
+  const viewPath = useViewPath();
 
   // When userId isn't given, this table shows activity for the whole game
   // (see AdminGameActivityPage) rather than for a single farmer.
@@ -59,7 +61,9 @@ export default function FarmerActivityTable({
               if (!farmer) {
                 return "";
               }
-              const farmerUrl = `/admin/farmeractivity/${farmer.gameId}/user/${farmer.userId}`;
+              const farmerUrl = viewPath(
+                `/admin/farmeractivity/${farmer.gameId}/user/${farmer.userId}`,
+              );
               return <Link to={farmerUrl}>{farmer.username}</Link>;
             },
           },

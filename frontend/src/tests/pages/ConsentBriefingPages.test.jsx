@@ -83,10 +83,11 @@ describe("Consent briefing management pages", () => {
       >
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route path="/admin/consent-briefings" element={page} />
-            <Route path="/admin/consent-briefings/create" element={page} />
-            <Route path="/admin/consent-briefings/:id/edit" element={page} />
-            <Route path="/admin/consent-briefings/:id" element={page} />
+            {/* at /admin/... and, in the instructor view, /instructor/... */}
+            <Route path="/:view/consent-briefings" element={page} />
+            <Route path="/:view/consent-briefings/create" element={page} />
+            <Route path="/:view/consent-briefings/:id/edit" element={page} />
+            <Route path="/:view/consent-briefings/:id" element={page} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -616,6 +617,157 @@ describe("Consent briefing management pages", () => {
     );
   });
 
+  // See issue #500
+  describe("for an admin in the instructor view", () => {
+    const setupAdmin = () => {
+      setup();
+      axiosMock
+        .onGet("/api/currentUser")
+        .reply(200, apiCurrentUserFixtures.adminUser);
+      axiosMock.onGet("/api/admin/owners").reply(200, {
+        people: [],
+        courses: {},
+        games: {},
+        briefings: {},
+      });
+    };
+    const urls = () => axiosMock.history.get.map(({ url }) => url);
+
+    test("the list has only their own briefings, no owners, and links in that view", async () => {
+      setupAdmin();
+      axiosMock.onGet("/api/consent-briefings").reply(200, [locked, unlocked]);
+      axiosMock
+        .onPost("/api/consent-briefings/8/clone")
+        .reply(200, { ...locked, id: 9, locked: false });
+
+      renderPage(
+        <AdminConsentBriefingsPage />,
+        "/instructor/consent-briefings",
+      );
+
+      expect(await screen.findByText("Attached briefing")).toBeInTheDocument();
+      await waitFor(() => expect(urls()).toContain("/api/currentUser"));
+      expect(
+        axiosMock.history.get
+          .filter(({ url }) => url === "/api/consent-briefings")
+          .map(({ params }) => params),
+      ).toEqual([{ ownOnly: true }]);
+      expect(
+        screen.queryByRole("columnheader", { name: "Owner" }),
+      ).not.toBeInTheDocument();
+      expect(urls()).not.toContain("/api/admin/owners");
+      expect(
+        screen.getByTestId("ConsentBriefingsTable-row-0-view"),
+      ).toHaveAttribute("href", "/instructor/consent-briefings/8");
+      expect(
+        screen.getByTestId("ConsentBriefingsTable-row-1-edit"),
+      ).toHaveAttribute("href", "/instructor/consent-briefings/7/edit");
+      expect(
+        screen.getByRole("button", { name: "Create Consent Briefing" }),
+      ).toHaveAttribute("href", "/instructor/consent-briefings/create");
+
+      fireEvent.click(
+        screen.getByTestId("ConsentBriefingsTable-row-0-duplicate"),
+      );
+      await waitFor(() =>
+        expect(mockedNavigate).toHaveBeenCalledWith(
+          "/instructor/consent-briefings/9",
+        ),
+      );
+    });
+
+    test("the view page has no owner and no approval buttons, and links in that view", async () => {
+      setupAdmin();
+      axiosMock.onGet("/api/consent-briefings/7").reply(200, unlocked);
+      axiosMock
+        .onPost("/api/consent-briefings/7/clone")
+        .reply(200, { ...unlocked, id: 12, betaTestMode: true });
+
+      renderPage(
+        <AdminViewConsentBriefingPage />,
+        "/instructor/consent-briefings/7",
+      );
+
+      expect(await screen.findByTestId("BriefingApproval")).toHaveTextContent(
+        /^Approved \(HSC-42\)\. .* needs a new approval\.$/,
+      );
+      await waitFor(() => expect(urls()).toContain("/api/currentUser"));
+      expect(
+        screen.queryByRole("button", { name: "Take the approval away" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(/^ID: 7/)).toHaveTextContent(
+        /^ID: 7 · Created: .* · Game: None$/,
+      );
+      expect(urls()).not.toContain("/api/admin/owners");
+      expect(
+        screen.getByRole("button", { name: "All Consent Briefings" }),
+      ).toHaveAttribute("href", "/instructor/consent-briefings");
+      expect(screen.getByText("Edit")).toHaveAttribute(
+        "href",
+        "/instructor/consent-briefings/7/edit",
+      );
+
+      fireEvent.click(screen.getByText("Duplicate"));
+      await waitFor(() =>
+        expect(mockedNavigate).toHaveBeenCalledWith(
+          "/instructor/consent-briefings/12",
+        ),
+      );
+    });
+
+    test("after saving, the edit page goes back to the briefing in that view", async () => {
+      setupAdmin();
+      axiosMock.onGet("/api/consent-briefings/7").reply(200, draft);
+      axiosMock
+        .onPut("/api/consent-briefings/7")
+        .reply(200, { ...unlocked, betaTestMode: true });
+
+      renderPage(
+        <AdminEditConsentBriefingPage />,
+        "/instructor/consent-briefings/7/edit",
+      );
+
+      fireEvent.click(await screen.findByTestId("ConsentBriefingForm-submit"));
+      expect(
+        await screen.findByTestId("redirect-destination"),
+      ).toHaveTextContent(/^\/instructor\/consent-briefings\/7$/);
+    });
+
+    test("a briefing that is in a game links to its view page in that view", async () => {
+      setupAdmin();
+      axiosMock.onGet("/api/consent-briefings/8").reply(200, locked);
+
+      renderPage(
+        <AdminEditConsentBriefingPage />,
+        "/instructor/consent-briefings/8/edit",
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "View briefing" }),
+      ).toHaveAttribute("href", "/instructor/consent-briefings/8");
+    });
+
+    test("after creating, the create page goes back to the list in that view", async () => {
+      setupAdmin();
+      axiosMock
+        .onPost("/api/consent-briefings")
+        .reply(200, { ...unlocked, id: 11, betaTestMode: true });
+
+      renderPage(
+        <AdminCreateConsentBriefingPage />,
+        "/instructor/consent-briefings/create",
+      );
+
+      fireEvent.change(await screen.findByTestId("ConsentBriefingForm-title"), {
+        target: { value: "New research briefing" },
+      });
+      fireEvent.click(screen.getByTestId("ConsentBriefingForm-submit"));
+      expect(
+        await screen.findByTestId("redirect-destination"),
+      ).toHaveTextContent(/^\/instructor\/consent-briefings$/);
+    });
+  });
+
   test.each([
     [
       "list",
@@ -689,7 +841,8 @@ describe("Consent briefing management pages", () => {
       "list",
       <AdminConsentBriefingsPage key="list" />,
       "/admin/consent-briefings",
-      ["/api/consent-briefings"],
+      // with the parameters, which in the instructor view ask for only your own
+      ["/api/consent-briefings", {}],
       [["/api/consent-briefings"], ["/api/consent-briefings"]],
     ],
     [

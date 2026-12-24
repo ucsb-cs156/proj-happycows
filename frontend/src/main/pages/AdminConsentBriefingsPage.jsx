@@ -8,11 +8,16 @@ import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { formatDateTime } from "main/utils/dateUtils";
 import { describeStatus, useDescribeGame } from "main/utils/consentBriefings";
 import BriefingOwner from "main/components/ConsentBriefings/BriefingOwner";
-import { hasRole, useCurrentUser } from "main/utils/currentUser";
+import {
+  useAdminView,
+  useOwnOnlyParams,
+  useViewPath,
+} from "main/utils/instructorView";
 
 // Outside of the component, so that Cell is the same function each time the
 // table is drawn. Otherwise, the window for changing the owner would close by
-// itself. Only for admins: an instructor sees only their own briefings.
+// itself. Only for admins: an instructor sees only their own briefings, and
+// so does an admin in the instructor view (#500).
 const OWNER_COLUMN = {
   Header: "Owner",
   id: "owner",
@@ -21,18 +26,19 @@ const OWNER_COLUMN = {
 
 export default function AdminConsentBriefingsPage() {
   const LIST_URL = "/api/consent-briefings";
-  const PAGE_URL = "/admin/consent-briefings";
+  const PAGE_URL = useViewPath()("/admin/consent-briefings");
+  const ownOnlyParams = useOwnOnlyParams();
+  const isAdmin = useAdminView();
   const navigate = useNavigate();
   const [briefingToDelete, setBriefingToDelete] = useState(null);
   const duplicating = useRef(false);
   const { data: briefings } = useBackend(
-    [LIST_URL],
+    [LIST_URL, ownOnlyParams],
     // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
-    { method: "GET", url: LIST_URL },
+    { method: "GET", url: LIST_URL, params: ownOnlyParams },
     [],
   );
   const describeGame = useDescribeGame();
-  const { data: currentUser } = useCurrentUser();
 
   const duplicateMutation = useBackendMutation(
     (briefing) => ({
@@ -76,7 +82,7 @@ export default function AdminConsentBriefingsPage() {
   const columns = [
     { Header: "ID", accessor: "id" },
     { Header: "Title", accessor: (row) => row.content?.title ?? "" },
-    ...(hasRole(currentUser, "ROLE_ADMIN") ? [OWNER_COLUMN] : []),
+    ...(isAdmin ? [OWNER_COLUMN] : []),
     {
       Header: "Created",
       accessor: "createdAt",

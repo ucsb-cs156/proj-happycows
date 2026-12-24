@@ -5,10 +5,12 @@ import { Row, Col } from "react-bootstrap";
 import { useParams } from "react-router";
 import { useBackend } from "main/utils/useBackend";
 import { useCurrentUser } from "main/utils/currentUser";
+import { useViewPath } from "main/utils/instructorView";
 import AnnouncementTable from "main/components/Announcement/AnnouncementTable";
 
 export default function AdminAnnouncementsPage() {
   const { gameId } = useParams();
+  const viewPath = useViewPath();
 
   // Stryker disable all
   const { data: gamePlus } = useBackend([`/api/game/plus?id=${gameId}`], {
@@ -52,7 +54,7 @@ export default function AdminAnnouncementsPage() {
           <Col style={buttonStyle}>
             <Button
               variant="primary"
-              href={`/admin/announcements/${gameId}/create`}
+              href={viewPath(`/admin/announcements/${gameId}/create`)}
             >
               Create Announcement
             </Button>

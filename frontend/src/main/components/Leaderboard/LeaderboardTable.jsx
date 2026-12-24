@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Button } from "react-bootstrap";
 import { useBackendMutation } from "main/utils/useBackend";
 import { useQueryClient } from "react-query";
+import { useViewPath } from "main/utils/instructorView";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100, 200, 500];
 const DEFAULT_PAGE_SIZE = 20;
@@ -24,6 +25,7 @@ export default function LeaderboardTable({
   gameId,
 }) {
   const queryClient = useQueryClient();
+  const viewPath = useViewPath();
   const removeFarmer = useBackendMutation(
     (userId) => ({
       method: "DELETE",
@@ -53,7 +55,7 @@ export default function LeaderboardTable({
     {
       Header: "Farmer",
       accessor: (row, _rowIndex) => {
-        const url = `/admin/play/${row.gameId}/user/${row.userId}`;
+        const url = viewPath(`/admin/play/${row.gameId}/user/${row.userId}`);
         return <Link to={url}>{row.username}</Link>;
       },
     },
@@ -71,7 +73,9 @@ export default function LeaderboardTable({
                   </span>
                 );
               }
-              const url = `/admin/farmeractivity/${row.gameId}/user/${row.userId}`;
+              const url = viewPath(
+                `/admin/farmeractivity/${row.gameId}/user/${row.userId}`,
+              );
               return (
                 <Button
                   as={Link}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter } from "react-router";
 import AppNavbar from "main/components/Nav/AppNavbar";
@@ -41,7 +41,26 @@ describe("AppNavbar tests", () => {
     expect(screen.getByTestId("AppNavbar")).toHaveClass("d-print-none");
   });
 
-  test("an instructor has an Instructor menu with their Courses", async () => {
+  // The items of an open menu, with their addresses
+  const itemsOf = (menu) =>
+    [...menu.querySelectorAll(".dropdown-item")].map((item) => [
+      item.textContent,
+      item.getAttribute("href"),
+    ]);
+
+  // See issue #500: the Instructor menu opens the instructor view
+  const INSTRUCTOR_ITEMS = [
+    ["Create Game", "/instructor/creategame"],
+    ["List Games", "/instructor/listgamev2"],
+    ["Courses", "/instructor/listcourses"],
+    ["Consent Briefings", "/instructor/consent-briefings"],
+    // See issue #498
+    ["Banned Words", "/instructor/bannedwords"],
+    ["Manage Jobs", "/instructor/jobs"],
+    ["Instructor Reports", "/instructor/reports"],
+  ];
+
+  test("an instructor has only the Instructor menu, with the pages for their own things", async () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
@@ -50,64 +69,52 @@ describe("AppNavbar tests", () => {
       </QueryClientProvider>,
     );
 
-    expect(
-      await screen.findByTestId("appnavbar-instructor-dropdown"),
-    ).toBeInTheDocument();
+    const menu = await screen.findByTestId("appnavbar-instructor-dropdown");
     expect(
       screen.queryByTestId("appnavbar-admin-dropdown"),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Instructor"));
-    expect(screen.getByText("Create Game")).toHaveAttribute(
-      "href",
-      "/admin/creategame",
-    );
-    expect(screen.getByText("List Games")).toHaveAttribute(
-      "href",
-      "/admin/listgamev2",
-    );
-    expect(await screen.findByText("Courses")).toHaveAttribute(
-      "href",
-      "/admin/listcourses",
-    );
-    expect(screen.getByText("Manage Jobs")).toHaveAttribute(
-      "href",
-      "/admin/jobs",
-    );
-    expect(screen.getByText("Instructor Reports")).toHaveAttribute(
-      "href",
-      "/admin/reports",
-    );
-    // See issue #498
-    expect(screen.getByText("Banned Words")).toHaveAttribute(
-      "href",
-      "/admin/bannedwords",
-    );
+    await screen.findByText("Courses");
+    expect(itemsOf(menu)).toEqual(INSTRUCTOR_ITEMS);
   });
 
-  test("an admin who is also an instructor has only the Admin menu", async () => {
-    const admin = currentUserFixtures.adminUser;
-    const adminAndInstructor = {
-      ...admin,
-      root: {
-        ...admin.root,
-        rolesList: [...admin.root.rolesList, "ROLE_INSTRUCTOR"],
-      },
-    };
-
+  test("an admin has both menus, each with its own id", async () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <AppNavbar currentUser={adminAndInstructor} />
+          <AppNavbar currentUser={currentUserFixtures.adminUser} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
 
-    expect(
-      await screen.findByTestId("appnavbar-admin-dropdown"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("appnavbar-instructor-dropdown"),
-    ).not.toBeInTheDocument();
+    const adminMenu = await screen.findByTestId("appnavbar-admin-dropdown");
+    const instructorMenu = screen.getByTestId("appnavbar-instructor-dropdown");
+    expect(screen.getByRole("button", { name: "Admin" }).id).toBe(
+      "appnavbar-admin-dropdown",
+    );
+    expect(screen.getByRole("button", { name: "Instructor" }).id).toBe(
+      "appnavbar-instructor-dropdown",
+    );
+
+    // the Instructor menu has no Users or Developer Info
+    fireEvent.click(screen.getByText("Instructor"));
+    await waitFor(() =>
+      expect(itemsOf(instructorMenu)).toEqual(INSTRUCTOR_ITEMS),
+    );
+    fireEvent.click(screen.getByText("Admin"));
+    await waitFor(() =>
+      expect(itemsOf(adminMenu)).toEqual([
+        ["Create Game", "/admin/creategame"],
+        ["List Games", "/admin/listgamev2"],
+        ["Courses", "/admin/listcourses"],
+        ["Consent Briefings", "/admin/consent-briefings"],
+        ["Users", "/admin/users"],
+        ["Banned Words", "/admin/bannedwords"],
+        ["Manage Jobs", "/admin/jobs"],
+        ["Instructor Reports", "/admin/reports"],
+        ["Developer Info", "/developer"],
+      ]),
+    );
   });
 
   test("renders correctly for admin user", async () => {
@@ -155,7 +162,7 @@ describe("AppNavbar tests", () => {
     const consentBriefingsLink = await screen.findByText("Consent Briefings");
     expect(consentBriefingsLink).toHaveAttribute(
       "href",
-      "/admin/consent-briefings",
+      "/instructor/consent-briefings",
     );
   });
 

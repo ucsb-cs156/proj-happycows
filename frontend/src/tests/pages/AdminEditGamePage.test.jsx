@@ -214,6 +214,27 @@ describe("AdminEditGamePage tests", () => {
       expect(screen.getByTestId("GameForm-consentBriefingId")).toHaveValue("7");
     });
 
+    test("in the instructor view, goes back to List Games in that view", async () => {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={["/instructor/editgame/5"]}>
+            <AdminEditGamePage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      const nameField = await screen.findByLabelText(/Game Name/);
+      await waitFor(() => expect(nameField).toHaveValue("Seths Common"));
+
+      fireEvent.change(nameField, { target: { value: "Phill's Game" } });
+      fireEvent.click(screen.getByText("Update"));
+
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenLastCalledWith({
+          to: "/instructor/listgamev2?focus=5",
+        }),
+      );
+    });
+
     test("Changes when you click Update", async () => {
       vi.spyOn(window, "confirm").mockReturnValue(true);
       render(

@@ -39,10 +39,10 @@ describe("FarmerActivityTable tests", () => {
     axiosMock.resetHistory();
   });
 
-  const renderTable = (props = {}) => {
+  const renderTable = (props = {}, address = "/admin/gameactivity/1") => {
     return render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[address]}>
           <FarmerActivityTable gameId={1} userId={2} {...props} />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -309,6 +309,18 @@ describe("FarmerActivityTable tests", () => {
         "href",
         "/admin/farmeractivity/1/user/5",
       );
+    });
+
+    test("in the instructor view, the link to a farmer's activity stays in that view (#500)", async () => {
+      axiosMock
+        .onGet("/api/farmeractivity/game", { params: { gameId: 1 } })
+        .reply(200, gameActivity);
+
+      renderTable({ userId: undefined }, "/instructor/gameactivity/1");
+
+      expect(
+        (await screen.findByText("farmerjoe")).closest("a"),
+      ).toHaveAttribute("href", "/instructor/farmeractivity/1/user/2");
     });
 
     test("renders an empty Farmer Name cell when a record has no farmer", async () => {
