@@ -10,7 +10,9 @@ import java.util.Map;
  * @param courses the id of the owner of each course, by course id. Courses
  *                with no owner are left out.
  * @param games   the same, for games
+ * @param briefings the owner of each consent briefing, by briefing id
  */
-<span class="fc" id="L14">public record Owners(List&lt;PossibleOwner&gt; people, Map&lt;Long, Long&gt; courses, Map&lt;Long, Long&gt; games) {</span>
+<span class="fc" id="L15">public record Owners(</span>
+        List&lt;PossibleOwner&gt; people, Map&lt;Long, Long&gt; courses, Map&lt;Long, Long&gt; games, Map&lt;Long, Long&gt; briefings) {
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
