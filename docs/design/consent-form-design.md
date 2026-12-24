@@ -239,6 +239,8 @@ If this is "beta tested" without such an approval in place, it should be made cl
 
   In the sample: **Your participation is voluntary**. While participation in the game may be required as a course activity,
   the instructor and the course staff never see the player's decision, so it *cannot and will not* affect their grade.
+  The instructor can see whether a player has answered, so that they can remind them, but not what they answered
+  ([#506](https://github.com/ucsb-cs156/proj-happycows/issues/506)).
   A player can change their decision at any time on their profile page, which they reach by clicking their email address
   in the upper right corner (on a phone or a small screen, it is in the menu, ☰).
 
