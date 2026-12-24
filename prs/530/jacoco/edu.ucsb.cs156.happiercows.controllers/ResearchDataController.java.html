@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResearchDataController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.controllers</a> &gt; <span class="el_source">ResearchDataController.java</span></div><h1>ResearchDataController.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.controllers;
+
+import edu.ucsb.cs156.happiercows.models.ResearchDataFileInfo;
+import edu.ucsb.cs156.happiercows.services.ResearchDataService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Files of research data, which admins give to researchers (see issue #447),
+ * and the list of the names and participant numbers in them (#515). Only
+ * admins: instructors are refused, for their own games too, because a file
+ * could tell them who agreed.
+ */
+@Tag(name = &quot;Research data (admins only)&quot;)
+@RequestMapping(&quot;/api/admin/research-data&quot;)
+@RestController
+<span class="fc" id="L31">public class ResearchDataController extends ApiController {</span>
+
+    @Autowired
+    ResearchDataService researchDataService;
+
+    @Operation(summary = &quot;The files of research data made for a game, newest first, and which ones need replacing&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @GetMapping(&quot;/files&quot;)
+    public List&lt;ResearchDataFileInfo&gt; files(@Parameter(name = &quot;gameId&quot;) @RequestParam long gameId) {
+<span class="fc" id="L40">        return researchDataService.listFiles(gameId);</span>
+    }
+
+    @Operation(summary = &quot;How many players are left out of the file of a game because they agreed only to a test briefing&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @GetMapping(&quot;/left-out&quot;)
+    public int leftOut(@Parameter(name = &quot;gameId&quot;) @RequestParam long gameId) {
+<span class="fc" id="L47">        return researchDataService.countLeftOut(gameId);</span>
+    }
+
+    @Operation(summary = &quot;Make a .zip file of research data for a game, after grades are final, and record who it is for&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PostMapping(&quot;/file&quot;)
+    public ResponseEntity&lt;byte[]&gt; makeFile(
+            @Parameter(name = &quot;gameId&quot;) @RequestParam long gameId,
+            @Parameter(name = &quot;madeFor&quot;, description = &quot;who the file is for, such as a research team&quot;) @RequestParam String madeFor,
+            @Parameter(name = &quot;gradesFinal&quot;, description = &quot;true to confirm that grades are final&quot;) @RequestParam boolean gradesFinal)
+            throws IOException {
+<span class="fc" id="L58">        ResearchDataService.Download download = researchDataService.makeFile(</span>
+<span class="fc" id="L59">                getCurrentUser().getUser(), gameId, madeFor, gradesFinal, Instant.now());</span>
+<span class="fc" id="L60">        return ResponseEntity.ok()</span>
+<span class="fc" id="L61">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=&quot; + download.fileName())</span>
+<span class="fc" id="L62">                .contentType(MediaType.parseMediaType(&quot;application/zip&quot;))</span>
+<span class="fc" id="L63">                .body(download.content());</span>
+    }
+
+    @Operation(summary = &quot;Make the list of names and participant numbers in the research data of a game, after grades are final, and record who it is for&quot;)
+    @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+    @PostMapping(&quot;/names&quot;)
+    public ResponseEntity&lt;byte[]&gt; makeNamesList(
+            @Parameter(name = &quot;gameId&quot;) @RequestParam long gameId,
+            @Parameter(name = &quot;madeFor&quot;, description = &quot;who the list is for, such as the person who links the homework&quot;) @RequestParam String madeFor,
+            @Parameter(name = &quot;gradesFinal&quot;, description = &quot;true to confirm that grades are final&quot;) @RequestParam boolean gradesFinal)
+            throws IOException {
+<span class="fc" id="L74">        ResearchDataService.Download download = researchDataService.makeNamesList(</span>
+<span class="fc" id="L75">                getCurrentUser().getUser(), gameId, madeFor, gradesFinal, Instant.now());</span>
+<span class="fc" id="L76">        return ResponseEntity.ok()</span>
+<span class="fc" id="L77">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=&quot; + download.fileName())</span>
+<span class="fc" id="L78">                .contentType(MediaType.parseMediaType(&quot;text/csv&quot;))</span>
+<span class="fc" id="L79">                .body(download.content());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
