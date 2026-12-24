@@ -1,0 +1,7 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./ChatMessageDisplay-CL2XFTpJ.js";import{n as a,t as o}from"./chatMessageFixtures-tkE5WKGN.js";var s,c,l,u,d,f,p;function m(){return(m=e((()=>{t(),r(),a(),s=n(),c={title:`components/Chat/ChatMessageDisplay`,component:i},l=e=>(0,s.jsx)(i,{...e}),u=l.bind({}),u.args={message:[]},d=l.bind({}),d.args={message:{...o.oneChatMessage[0],username:`John Doe`}},f=l.bind({}),f.args={message:o.oneChatMessage[0]},p=[`Empty`,`OneMessage`,`OneMessageNoUser`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <ChatMessageDisplay {...args} />;
+}`,...u.parameters?.docs?.source}}},d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`args => {
+  return <ChatMessageDisplay {...args} />;
+}`,...d.parameters?.docs?.source}}},f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`args => {
+  return <ChatMessageDisplay {...args} />;
+}`,...f.parameters?.docs?.source}}}})))()}m();export{u as Empty,d as OneMessage,f as OneMessageNoUser,p as __namedExportsOrder,c as default};
