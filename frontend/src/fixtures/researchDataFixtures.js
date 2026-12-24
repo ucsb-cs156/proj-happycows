@@ -2,11 +2,21 @@
 const researchDataFixtures = {
   files: [
     {
+      id: 4,
+      madeAt: "2026-12-20T18:05:00Z",
+      madeBy: "Phill Conrad",
+      madeFor: "Phill Conrad, to link the homework",
+      testData: false,
+      namesList: true,
+      playersWhoChangedToNo: 0,
+    },
+    {
       id: 3,
       madeAt: "2026-12-20T18:00:00Z",
       madeBy: "Phill Conrad",
       madeFor: "Dr. Storke",
       testData: false,
+      namesList: false,
       playersWhoChangedToNo: 0,
     },
     {
@@ -15,6 +25,7 @@ const researchDataFixtures = {
       madeBy: "Phill Conrad",
       madeFor: "The Isla Vista team",
       testData: false,
+      namesList: false,
       playersWhoChangedToNo: 2,
     },
     {
@@ -23,6 +34,7 @@ const researchDataFixtures = {
       madeBy: "Ada Admin",
       madeFor: "A trial of the download",
       testData: true,
+      namesList: false,
       playersWhoChangedToNo: 1,
     },
   ],

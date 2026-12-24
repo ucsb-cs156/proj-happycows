@@ -2,6 +2,7 @@ package edu.ucsb.cs156.happiercows.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,7 +64,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 // The research data that admins download, with the real endpoints and
 // database (see issue #447). Only the students who agreed are in it, without
-// anything that names them, and a later no shows which files to replace.
+// anything that names them, and a later no shows which files to replace. Their
+// identifiers stay the same, and the list of names, which only admins get,
+// tells who has which (#515).
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
@@ -173,6 +176,30 @@ public class ResearchDataIT {
                 .param("madeFor", "Research team").param("gradesFinal", gradesFinal);
     }
 
+    private MockHttpServletRequestBuilder makeNamesList() {
+        return post("/api/admin/research-data/names").param("gameId", String.valueOf(game.getId()))
+                .param("madeFor", "Homework linker").param("gradesFinal", "true");
+    }
+
+    private List<CSVRecord> namesList() throws Exception {
+        return rows(as(ADMIN, makeNamesList(), "USER", "ADMIN")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    /** The identifiers of the participants, by their final wealth */
+    private static Map<String, String> identifiersByWealth(List<CSVRecord> participants) {
+        Map<String, String> identifiers = new LinkedHashMap<>();
+        participants.forEach(row -> identifiers.put(row.get("final_wealth"), row.get("participant")));
+        return identifiers;
+    }
+
+    /** Whether an identifier is this game's number, followed by three digits from 100 */
+    private boolean isIdentifierOfTheGame(String identifier) {
+        long number = Long.parseLong(identifier) - game.getId() * 1000;
+        return number >= 100 && number <= 999;
+    }
+
     private Map<String, String> download() throws Exception {
         byte[] zip = as(ADMIN, makeFile("true"), "USER", "ADMIN")
                 .andExpect(status().isOk())
@@ -192,6 +219,7 @@ public class ResearchDataIT {
     @Test
     public void the_instructor_who_owns_the_game_gets_nothing() throws Exception {
         as(OWNER, makeFile("true"), "USER", "INSTRUCTOR").andExpect(status().isForbidden());
+        as(OWNER, makeNamesList(), "USER", "INSTRUCTOR").andExpect(status().isForbidden());
         as(OWNER, get("/api/admin/research-data/files").param("gameId", String.valueOf(game.getId())),
                 "USER", "INSTRUCTOR").andExpect(status().isForbidden());
     }
@@ -210,7 +238,10 @@ public class ResearchDataIT {
         Map<String, String> files = download();
 
         List<CSVRecord> participants = rows(files.get("participants.csv"));
-        assertEquals(List.of("1", "2"), participants.stream().map(row -> row.get("participant")).toList());
+        List<String> identifiers = participants.stream().map(row -> row.get("participant")).toList();
+        assertEquals(2, identifiers.size());
+        assertTrue(identifiers.stream().allMatch(this::isIdentifierOfTheGame), identifiers.toString());
+        assertTrue(Long.parseLong(identifiers.get(0)) < Long.parseLong(identifiers.get(1)), identifiers.toString());
         assertEquals(List.of("1111.11", "4444.44"),
                 participants.stream().map(row -> row.get("final_wealth")).sorted().toList());
         CSVRecord annsRow = participants.stream().filter(row -> row.get("final_wealth").equals("1111.11"))
@@ -239,7 +270,7 @@ public class ResearchDataIT {
 
     @Test
     public void after_a_player_changes_to_no_the_old_file_is_marked_and_the_next_leaves_them_out() throws Exception {
-        download();
+        Map<String, String> first = identifiersByWealth(rows(download().get("participants.csv")));
         String files = "/api/admin/research-data/files";
         as(ADMIN, get(files).param("gameId", String.valueOf(game.getId())), "USER", "ADMIN")
                 .andExpect(jsonPath("$.length()").value(1))
@@ -257,11 +288,50 @@ public class ResearchDataIT {
                 .andExpect(jsonPath("$[0].playersWhoChangedToNo").value(1));
         List<CSVRecord> participants = rows(download().get("participants.csv"));
         assertEquals(List.of("4444.44"), participants.stream().map(row -> row.get("final_wealth")).toList());
-        assertEquals("1", participants.get(0).get("participant"));
+        // Dee keeps her identifier.
+        assertEquals(first.get("4444.44"), participants.get(0).get("participant"));
         as(ADMIN, get(files).param("gameId", String.valueOf(game.getId())), "USER", "ADMIN")
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].playersWhoChangedToNo").value(0))
                 .andExpect(jsonPath("$[1].playersWhoChangedToNo").value(1));
+    }
+
+    @Test
+    public void the_list_of_names_tells_an_admin_who_has_which_identifier() throws Exception {
+        Map<String, String> identifiers = identifiersByWealth(rows(download().get("participants.csv")));
+
+        List<CSVRecord> names = namesList();
+
+        assertEquals(List.of("participant", "name", "email", "student_id"), names.get(0).getParser().getHeaderNames());
+        Map<String, User> players = Map.of("1111.11", ann, "4444.44", everyone.get(3));
+        assertEquals(
+                players.keySet().stream().map(identifiers::get).sorted().toList(),
+                names.stream().map(row -> row.get("participant")).toList());
+        players.forEach((wealth, user) -> {
+            CSVRecord row = names.stream().filter(name -> name.get("participant").equals(identifiers.get(wealth)))
+                    .findFirst().orElseThrow();
+            assertEquals(List.of(user.getFullName(), user.getEmail(), "perm-" + user.getId()),
+                    List.of(row.get("name"), row.get("email"), row.get("student_id")));
+        });
+        // The same again, and the file that comes after it
+        assertEquals(names.toString(), namesList().toString());
+        assertEquals(identifiers, identifiersByWealth(rows(download().get("participants.csv"))));
+        as(ADMIN, get("/api/admin/research-data/files").param("gameId", String.valueOf(game.getId())), "USER", "ADMIN")
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].namesList").value(false))
+                .andExpect(jsonPath("$[1].namesList").value(true))
+                .andExpect(jsonPath("$[1].madeFor").value("Homework linker"))
+                .andExpect(jsonPath("$[3].namesList").value(false));
+    }
+
+    @Test
+    public void the_list_of_names_can_come_first_and_the_file_has_its_identifiers() throws Exception {
+        List<String> listed = namesList().stream().map(row -> row.get("participant")).toList();
+
+        List<String> inTheFile = rows(download().get("participants.csv")).stream()
+                .map(row -> row.get("participant")).toList();
+
+        assertEquals(listed, inTheFile);
     }
 
     // The game was tried out with a test briefing before the approved one (see

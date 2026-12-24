@@ -4,6 +4,12 @@ import { useBackend } from "main/utils/useBackend";
 
 const FILES_URL = "/api/admin/research-data/files";
 const LEFT_OUT_URL = "/api/admin/research-data/left-out";
+// A file of research data, or the list of names and participant numbers in it,
+// which is only for admins (see issue #515)
+const MAKE_URLS = {
+  file: "/api/admin/research-data/file",
+  names: "/api/admin/research-data/names",
+};
 
 const COULD_NOT_MAKE_FILE =
   "The file could not be made. Please try again in a moment.";
@@ -55,17 +61,18 @@ export async function messageFrom(error) {
   }
 }
 
-// Makes a file and saves it on the admin's computer. If the backend refuses,
-// the error has a message to show.
+// Makes a file of research data (kind "file"), or the list of names (kind
+// "names"), and saves it on the admin's computer. If the backend refuses, the
+// error has a message to show.
 export function useMakeResearchDataFile(gameId) {
   const queryClient = useQueryClient();
 
   return useMutation(
-    async ({ madeFor, gradesFinal }) => {
+    async ({ kind, madeFor, gradesFinal }) => {
       try {
         const response = await axios({
           method: "POST",
-          url: "/api/admin/research-data/file",
+          url: MAKE_URLS[kind],
           params: { gameId, madeFor, gradesFinal },
           responseType: "blob",
         });

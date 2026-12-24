@@ -20,9 +20,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Files of research data, which admins give to researchers (see issue #447).
- * Only admins: instructors are refused, for their own games too, because a
- * file could tell them who agreed.
+ * Files of research data, which admins give to researchers (see issue #447),
+ * and the list of the names and participant numbers in them (#515). Only
+ * admins: instructors are refused, for their own games too, because a file
+ * could tell them who agreed.
  */
 @Tag(name = "Research data (admins only)")
 @RequestMapping("/api/admin/research-data")
@@ -59,6 +60,22 @@ public class ResearchDataController extends ApiController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + download.fileName())
                 .contentType(MediaType.parseMediaType("application/zip"))
-                .body(download.zip());
+                .body(download.content());
+    }
+
+    @Operation(summary = "Make the list of names and participant numbers in the research data of a game, after grades are final, and record who it is for")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PostMapping("/names")
+    public ResponseEntity<byte[]> makeNamesList(
+            @Parameter(name = "gameId") @RequestParam long gameId,
+            @Parameter(name = "madeFor", description = "who the list is for, such as the person who links the homework") @RequestParam String madeFor,
+            @Parameter(name = "gradesFinal", description = "true to confirm that grades are final") @RequestParam boolean gradesFinal)
+            throws IOException {
+        ResearchDataService.Download download = researchDataService.makeNamesList(
+                getCurrentUser().getUser(), gameId, madeFor, gradesFinal, Instant.now());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + download.fileName())
+                .contentType(MediaType.parseMediaType("text/csv"))
+                .body(download.content());
     }
 }

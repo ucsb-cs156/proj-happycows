@@ -12,6 +12,7 @@ import edu.ucsb.cs156.happiercows.entities.FarmerActivity;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.GameStats;
 import edu.ucsb.cs156.happiercows.entities.Profit;
+import edu.ucsb.cs156.happiercows.helpers.ResearchDataFiles.NamedParticipant;
 import edu.ucsb.cs156.happiercows.helpers.ResearchDataFiles.Participant;
 import edu.ucsb.cs156.happiercows.strategies.CowHealthUpdateStrategies;
 import java.io.ByteArrayInputStream;
@@ -77,7 +78,7 @@ public class ResearchDataFilesTests {
     // 10-05 and 10-07; sold on 10-06. Milked twice on 10-05, listed out of
     // order, and on 10-07 with no cows left.
     private final Participant first = new Participant(
-            1,
+            12101,
             beta,
             Farmer.builder().totalWealth(6243.499).numOfCows(65).cowHealth(88.255)
                     .cowsBought(80).cowsSold(10).cowDeaths(5).build(),
@@ -98,7 +99,7 @@ public class ResearchDataFilesTests {
 
     // No cows at the end, never milked, and no record of activity
     private final Participant second = new Participant(
-            2,
+            12555,
             approved,
             Farmer.builder().totalWealth(8926.14).numOfCows(0).cowHealth(0)
                     .cowsBought(25).cowsSold(25).cowDeaths(0).build(),
@@ -136,8 +137,8 @@ public class ResearchDataFilesTests {
         assertEquals("""
                 participant,briefing,final_wealth,final_cows,final_health,cows_bought,cows_sold,cow_deaths,\
                 days_visited,chat_messages\r
-                1,HappyCows research study,6243.5,65,88.26,80,10,5,3,12\r
-                2,"HappyCows research, version 2",8926.14,0,,25,25,0,,0\r
+                12101,HappyCows research study,6243.5,65,88.26,80,10,5,3,12\r
+                12555,"HappyCows research, version 2",8926.14,0,,25,25,0,,0\r
                 """, ResearchDataFiles.participantsCsv(List.of(first, second)));
     }
 
@@ -153,12 +154,12 @@ public class ResearchDataFilesTests {
 
         assertEquals("""
                 participant,date,cows,health,visits,cows_bought,cows_sold,over_capacity\r
-                1,2026-10-05,25,99.5,2,15,0,no\r
-                1,2026-10-06,,,1,0,3,\r
-                1,2026-10-07,0,,0,1,0,yes\r
-                2,2026-10-05,,,,,,no\r
-                2,2026-10-06,,,,,,\r
-                2,2026-10-07,,,,,,yes\r
+                12101,2026-10-05,25,99.5,2,15,0,no\r
+                12101,2026-10-06,,,1,0,3,\r
+                12101,2026-10-07,0,,0,1,0,yes\r
+                12555,2026-10-05,,,,,,no\r
+                12555,2026-10-06,,,,,,\r
+                12555,2026-10-07,,,,,,yes\r
                 """, ResearchDataFiles.daysCsv(game, List.of(first, second), stats));
     }
 
@@ -175,9 +176,10 @@ public class ResearchDataFilesTests {
                 Made on 2026-12-18.
                 Approved by the UCSB Human Subjects Committee: Protocol 2026-123
 
-                This file has data from the players who agreed to share it for research. The
-                participant numbers are random, and are different in every download. Please do
-                not try to find out who anyone is.
+                This file has data from the players who agreed to share it for research. Each
+                has a participant number: the number of the game, followed by a random
+                three-digit number. It is the same in every file for this game. Please do not
+                try to find out who anyone is.
 
                 If you get a newer file for this game, delete this one and use the newer one.
 
@@ -187,13 +189,20 @@ public class ResearchDataFilesTests {
 
                 Money and health are rounded to two decimal places.\
                 """), readme);
-        assertTrue(readme.contains("\nparticipants.csv: one row for each participant\n"));
+        assertTrue(readme.contains("""
+                participants.csv: one row for each participant
+                  participant          participant number: the number of the game,
+                                       followed by a random number from 100 to 999
+                """), readme);
+        assertTrue(readme.contains("""
+                  participant          the same participant number as in participants.csv
+                """), readme);
         assertTrue(readme.endsWith("at the end of the day, or empty if not recorded\n"));
     }
 
     @Test
     public void the_readme_of_approved_data_names_each_briefing_and_approval_once() {
-        Participant another = new Participant(3, approved, second.farmer(), List.of(), null, 0);
+        Participant another = new Participant(12987, approved, second.farmer(), List.of(), null, 0);
 
         String readme = ResearchDataFiles.readme(game, List.of(second, another), LocalDate.parse("2026-12-18"));
 
@@ -221,6 +230,17 @@ public class ResearchDataFilesTests {
 
                 This file has data"""), readme);
         assertFalse(readme.contains("Approved by"));
+    }
+
+    @Test
+    public void the_list_of_names_has_one_row_for_each_participant() throws IOException {
+        assertEquals("""
+                participant,name,email,student_id\r
+                12101,"Gaucho, Chris",cgaucho@ucsb.edu,1234567\r
+                12555,Ann Arbor,ann@example.org,\r
+                """, ResearchDataFiles.namesCsv(List.of(
+                        new NamedParticipant(12101, "Gaucho, Chris", "cgaucho@ucsb.edu", "1234567"),
+                        new NamedParticipant(12555, "Ann Arbor", "ann@example.org", null))));
     }
 
     @Test

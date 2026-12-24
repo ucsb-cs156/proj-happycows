@@ -27,9 +27,9 @@ import org.apache.commons.csv.CSVPrinter;
 
 /**
  * Writes the files of research data for a game, as the research data design
- * document describes (docs/design/research-data.md, issue #447). Everything
- * here is about players who agreed. Choosing them, and giving them their
- * numbers, is up to the caller.
+ * document describes (docs/design/research-data.md, issues #447 and #515).
+ * Everything here is about players who agreed. Choosing them, and giving them
+ * their identifiers, is up to the caller.
  */
 public class ResearchDataFiles {
 
@@ -38,7 +38,8 @@ public class ResearchDataFiles {
     /**
      * A player who agreed, with everything that the files say about them.
      *
-     * @param number their random participant number, from 1
+     * @param identifier their participant identifier: the game id, then their
+     *     random three-digit number (see ParticipantNumberService)
      * @param briefing the briefing that they agreed to
      * @param activities their visits, purchases and sales, or null if the app
      *     does not record them for this game, because it is not linked to a
@@ -46,7 +47,7 @@ public class ResearchDataFiles {
      * @param chatMessages how many chat messages they wrote
      */
     public record Participant(
-            int number,
+            long identifier,
             ConsentBriefing briefing,
             Farmer farmer,
             List<Profit> profits,
@@ -96,7 +97,15 @@ public class ResearchDataFiles {
         return out.toString();
     }
 
-    /** One row for each participant, in the order of their numbers */
+    /**
+     * A player in the list of names and participant identifiers (#515), which
+     * only admins get
+     *
+     * @param studentId their perm number on the roster of the course, or null
+     */
+    public record NamedParticipant(long identifier, String name, String email, String studentId) {}
+
+    /** One row for each participant, in the order of their identifiers */
     public static String participantsCsv(List<Participant> participants) throws IOException {
         StringBuilder out = new StringBuilder();
         CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);
@@ -106,7 +115,7 @@ public class ResearchDataFiles {
         for (Participant participant : participants) {
             Farmer farmer = participant.farmer();
             csv.printRecord(
-                    participant.number(),
+                    participant.identifier(),
                     participant.briefing().getContent().getTitle(),
                     money(farmer.getTotalWealth()),
                     farmer.getNumOfCows(),
@@ -121,8 +130,23 @@ public class ResearchDataFiles {
     }
 
     /**
+     * The list of names and participant identifiers (#515), in the order of the
+     * identifiers. With it, an admin can link the homework of the players who
+     * agreed to their research data.
+     */
+    public static String namesCsv(List<NamedParticipant> participants) throws IOException {
+        StringBuilder out = new StringBuilder();
+        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);
+        csv.printRecord("participant", "name", "email", "student_id");
+        for (NamedParticipant participant : participants) {
+            csv.printRecord(participant.identifier(), participant.name(), participant.email(), participant.studentId());
+        }
+        return out.toString();
+    }
+
+    /**
      * One row for each participant and day of the game, in the order of the
-     * participant numbers and then the dates
+     * participant identifiers and then the dates
      */
     public static String daysCsv(Game game, List<Participant> participants, List<GameStats> stats)
             throws IOException {
@@ -149,7 +173,7 @@ public class ResearchDataFiles {
                 List<FarmerActivity> activity = activities == null ? null : activities.getOrDefault(day, List.of());
                 GameStats dayStats = lastStats.get(day);
                 csv.printRecord(
-                        participant.number(),
+                        participant.identifier(),
                         day,
                         milking == null ? null : milking.getNumCows(),
                         milking == null || milking.getNumCows() == 0 ? null : money(milking.getAvgCowHealth()),
@@ -200,9 +224,10 @@ public class ResearchDataFiles {
     }
 
     private static final String ABOUT = """
-            This file has data from the players who agreed to share it for research. The
-            participant numbers are random, and are different in every download. Please do
-            not try to find out who anyone is.
+            This file has data from the players who agreed to share it for research. Each
+            has a participant number: the number of the game, followed by a random
+            three-digit number. It is the same in every file for this game. Please do not
+            try to find out who anyone is.
 
             If you get a newer file for this game, delete this one and use the newer one.
             """;
@@ -229,7 +254,8 @@ public class ResearchDataFiles {
               chat_shown           whether players could use the chat
 
             participants.csv: one row for each participant
-              participant          random participant number, from 1
+              participant          participant number: the number of the game,
+                                   followed by a random number from 100 to 999
               briefing             title of the briefing that they agreed to
               final_wealth         money at the end
               final_cows           cows at the end
@@ -243,7 +269,7 @@ public class ResearchDataFiles {
               chat_messages        chat messages that they wrote
 
             days.csv: one row for each participant and day of the game
-              participant          the same number as in participants.csv
+              participant          the same participant number as in participants.csv
               date                 the date
               cows                 cows when they were milked, normally at 4:00, or
                                    empty if they were not milked that day

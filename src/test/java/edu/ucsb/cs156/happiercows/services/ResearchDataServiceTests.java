@@ -42,12 +42,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -86,8 +86,13 @@ public class ResearchDataServiceTests {
     @MockBean ChatMessageRepository chatMessageRepository;
     @MockBean ResearchDataFileRepository researchDataFileRepository;
     @MockBean UserRepository userRepository;
+    @MockBean ParticipantNumberService participantNumberService;
 
     @Autowired ResearchDataService service;
+
+    // The identifiers that the players get. By default, the game times 1000,
+    // plus 100, plus the user id, so that a row tells who it is.
+    private final Map<Long, Long> identifiers = new HashMap<>();
 
     private final User admin = User.builder().id(1L).email("admin@ucsb.edu").fullName("Ada Admin").build();
     private final ConsentBriefing beta = briefing(BETA, "HappyCows research study", true);
@@ -149,7 +154,12 @@ public class ResearchDataServiceTests {
             }
             return found;
         });
-        service.random = new Random(447);
+        when(participantNumberService.identifiers(any(), any(), any())).thenAnswer(invocation -> {
+            Collection<Long> userIds = invocation.getArgument(1);
+            Map<Long, Long> given = new HashMap<>();
+            userIds.forEach(userId -> given.put(userId, identifiers.getOrDefault(userId, GAME * 1000 + 100 + userId)));
+            return given;
+        });
     }
 
     // Newest first, like the database
@@ -170,7 +180,7 @@ public class ResearchDataServiceTests {
         return files;
     }
 
-    /** The participant number and the wealth in each row of participants.csv */
+    /** The participant identifier and the wealth in each row of participants.csv */
     private static List<String> participantRows(Map<String, String> files) throws IOException {
         return CSVParser.parse(files.get("participants.csv"), CSVFormat.DEFAULT).getRecords().stream()
                 .skip(1)
@@ -179,7 +189,7 @@ public class ResearchDataServiceTests {
     }
 
     @Test
-    public void includes_the_students_whose_newest_decision_is_yes_numbered_at_random() throws IOException {
+    public void includes_the_students_whose_newest_decision_is_yes_in_the_order_of_their_identifiers() throws IOException {
         // In the database's order, which is not by user id
         Farmer agreedLater = farmer(7, "cara@ucsb.edu");
         Farmer agreed = farmer(2, "ann@ucsb.edu");
@@ -204,21 +214,21 @@ public class ResearchDataServiceTests {
         // exactly when the file is made
         decide(5, true, APPROVED, "2026-10-08T07:00:00Z");
 
-        Map<String, String> files = unzip(makeFile().zip());
+        identifiers.putAll(Map.of(7L, 12101L, 5L, 12555L, 2L, 12987L));
 
-        List<Long> expected = new ArrayList<>(List.of(2L, 5L, 7L));
-        Collections.shuffle(expected, new Random(447));
+        Map<String, String> files = unzip(makeFile().content());
+
         // neither the database's order nor the order of the user ids
-        assertEquals(List.of(2L, 7L, 5L), expected);
-        assertEquals(List.of("1 200", "2 700", "3 500"), participantRows(files));
+        assertEquals(List.of("12101 700", "12555 500", "12987 200"), participantRows(files));
+        verify(participantNumberService).identifiers(game, List.of(7L, 2L, 5L), AFTER_THE_GAME);
         assertEquals(List.of("README.txt", "game.csv", "participants.csv", "days.csv"), List.copyOf(files.keySet()));
         // each with the briefing of their newest decision
         assertEquals(List.of(
                         "participant,briefing,final_wealth,final_cows,final_health,cows_bought,cows_sold,cow_deaths,"
                                 + "days_visited,chat_messages",
-                        "1,HappyCows research study,200,1,50,0,0,0,0,0",
-                        "2,\"HappyCows research, version 2\",700,1,50,0,0,0,0,0",
-                        "3,\"HappyCows research, version 2\",500,1,50,0,0,0,0,0"),
+                        "12101,\"HappyCows research, version 2\",700,1,50,0,0,0,0,0",
+                        "12555,\"HappyCows research, version 2\",500,1,50,0,0,0,0,0",
+                        "12987,HappyCows research study,200,1,50,0,0,0,0,0"),
                 List.of(files.get("participants.csv").split("\r\n")));
     }
 
@@ -228,13 +238,13 @@ public class ResearchDataServiceTests {
         when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(farmer(6, "ta@ucsb.edu")));
         decide(6, true, APPROVED, "2026-10-01T10:00:00Z");
 
-        Map<String, String> files = unzip(makeFile().zip());
+        Map<String, String> files = unzip(makeFile().content());
 
-        assertEquals(List.of("1 600"), participantRows(files));
+        assertEquals(List.of("12106 600"), participantRows(files));
         // no course, and no record of activity
         assertEquals("CHEM 123 Game 1,,,2026-10-05,2026-10-07,", files.get("game.csv").split("\r\n")[1].substring(0, 40));
-        assertEquals("1,\"HappyCows research, version 2\",600,1,50,0,0,0,,0", files.get("participants.csv").split("\r\n")[1]);
-        assertEquals("1,2026-10-05,,,,,,", files.get("days.csv").split("\r\n")[1]);
+        assertEquals("12106,\"HappyCows research, version 2\",600,1,50,0,0,0,,0", files.get("participants.csv").split("\r\n")[1]);
+        assertEquals("12106,2026-10-05,,,,,,", files.get("days.csv").split("\r\n")[1]);
         verifyNoInteractions(studentRepository, courseRepository, farmerActivityRepository);
     }
 
@@ -247,7 +257,6 @@ public class ResearchDataServiceTests {
                 Student.builder().email("ann@ucsb.edu").build(), Student.builder().email("bo@ucsb.edu").build()));
         decide(2, true, APPROVED, "2026-10-01T10:00:00Z");
         decide(3, true, APPROVED, "2026-10-01T10:00:00Z");
-        service.random = new Random(1);
         when(profitRepository.findAllByFarmer(ann)).thenReturn(List.of(
                 Profit.builder().farmer(ann).timestamp(LocalDateTime.parse("2026-10-05T04:00:00")).numCows(20)
                         .avgCowHealth(100).build()));
@@ -261,19 +270,19 @@ public class ResearchDataServiceTests {
                 GameStats.builder().createDate(Instant.parse("2026-10-05T11:00:00Z")).numCows(200).effectiveCapacity(100)
                         .build()));
 
-        Map<String, String> files = unzip(makeFile().zip());
+        Map<String, String> files = unzip(makeFile().content());
 
         List<String> participants = List.of(files.get("participants.csv").split("\r\n"));
-        assertEquals("1,\"HappyCows research, version 2\",200,1,50,0,0,0,0,12", participants.get(1));
-        assertEquals("2,\"HappyCows research, version 2\",300,1,50,0,0,0,1,0", participants.get(2));
+        assertEquals("12102,\"HappyCows research, version 2\",200,1,50,0,0,0,0,12", participants.get(1));
+        assertEquals("12103,\"HappyCows research, version 2\",300,1,50,0,0,0,1,0", participants.get(2));
         assertEquals(List.of(
                         "participant,date,cows,health,visits,cows_bought,cows_sold,over_capacity",
-                        "1,2026-10-05,20,100,0,20,0,yes",
-                        "1,2026-10-06,,,0,0,0,",
-                        "1,2026-10-07,,,0,0,0,",
-                        "2,2026-10-05,,,0,0,0,yes",
-                        "2,2026-10-06,,,1,0,0,",
-                        "2,2026-10-07,,,0,0,0,"),
+                        "12102,2026-10-05,20,100,0,20,0,yes",
+                        "12102,2026-10-06,,,0,0,0,",
+                        "12102,2026-10-07,,,0,0,0,",
+                        "12103,2026-10-05,,,0,0,0,yes",
+                        "12103,2026-10-06,,,1,0,0,",
+                        "12103,2026-10-07,,,0,0,0,"),
                 List.of(files.get("days.csv").split("\r\n")));
         assertEquals("CHEM 123 Game 1,CHEM 123,F26,", files.get("game.csv").split("\r\n")[1].substring(0, 29));
         assertTrue(files.get("README.txt").startsWith("""
@@ -311,7 +320,7 @@ public class ResearchDataServiceTests {
         ResearchDataService.Download download = makeFile();
 
         assertEquals("TEST-DATA-NOT-FOR-RESEARCH-happycows-research-data-game-12-2026-10-08.zip", download.fileName());
-        assertEquals("TEST DATA, NOT FOR RESEARCH.", unzip(download.zip()).get("README.txt").substring(0, 28));
+        assertEquals("TEST DATA, NOT FOR RESEARCH.", unzip(download.content()).get("README.txt").substring(0, 28));
         ArgumentCaptor<ResearchDataFile> saved = ArgumentCaptor.forClass(ResearchDataFile.class);
         verify(researchDataFileRepository).save(saved.capture());
         assertEquals(true, saved.getValue().isTestData());
@@ -376,6 +385,7 @@ public class ResearchDataServiceTests {
         assertEquals("No player in game \"CHEM 123 Game 1\" has agreed to share their data, so there is nothing to "
                 + "download.", refused.getMessage());
         verify(researchDataFileRepository, never()).save(any());
+        verifyNoInteractions(participantNumberService);
     }
 
     @Test
@@ -398,13 +408,13 @@ public class ResearchDataServiceTests {
                 ResearchDataFile.builder().id(31).gameId(GAME).madeByUserId(1L).madeFor("Second team")
                         .madeAt(Instant.parse(t6)).testData(true).build(),
                 ResearchDataFile.builder().id(30).gameId(GAME).madeByUserId(9L).madeFor("First team")
-                        .madeAt(Instant.parse(t2)).build()));
+                        .madeAt(Instant.parse(t2)).namesList(true).build()));
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
         when(userRepository.findById(9L)).thenReturn(Optional.of(User.builder().id(9L).fullName("Bea Admin").build()));
 
         assertEquals(List.of(
-                        new ResearchDataFileInfo(31, Instant.parse(t6), "Ada Admin", "Second team", true, 1),
-                        new ResearchDataFileInfo(30, Instant.parse(t2), "Bea Admin", "First team", false, 2)),
+                        new ResearchDataFileInfo(31, Instant.parse(t6), "Ada Admin", "Second team", true, false, 1),
+                        new ResearchDataFileInfo(30, Instant.parse(t2), "Bea Admin", "First team", false, true, 2)),
                 service.listFiles(GAME));
     }
 
@@ -430,9 +440,9 @@ public class ResearchDataServiceTests {
 
         ResearchDataService.Download download = makeFile();
 
-        Map<String, String> files = unzip(download.zip());
-        assertEquals(List.of("1 300"), participantRows(files));
-        assertEquals("1,\"HappyCows research, version 2\",300,1,50,0,0,0,0,0", files.get("participants.csv").split("\r\n")[1]);
+        Map<String, String> files = unzip(download.content());
+        assertEquals(List.of("12103 300"), participantRows(files));
+        assertEquals("12103,\"HappyCows research, version 2\",300,1,50,0,0,0,0,0", files.get("participants.csv").split("\r\n")[1]);
         assertFalse(files.get("README.txt").contains("TEST DATA"));
         assertEquals("happycows-research-data-game-12-2026-10-08.zip", download.fileName());
         ArgumentCaptor<ResearchDataFile> saved = ArgumentCaptor.forClass(ResearchDataFile.class);
@@ -504,13 +514,109 @@ public class ResearchDataServiceTests {
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
 
         assertEquals(List.of(
-                        new ResearchDataFileInfo(31, Instant.parse(made), "Ada Admin", "Research team", false, 1),
-                        new ResearchDataFileInfo(30, Instant.parse(made), "Ada Admin", "A trial", true, 2)),
+                        new ResearchDataFileInfo(31, Instant.parse(made), "Ada Admin", "Research team", false, false, 1),
+                        new ResearchDataFileInfo(30, Instant.parse(made), "Ada Admin", "A trial", true, false, 2)),
                 service.listFiles(GAME));
     }
 
+    // The list of names and participant identifiers (#515)
+
+    private Farmer named(long userId, String email, String fullName) {
+        Farmer farmer = farmer(userId, email);
+        farmer.getUser().setFullName(fullName);
+        return farmer;
+    }
+
+    private static List<String> lines(ResearchDataService.Download download) {
+        return List.of(new String(download.content(), StandardCharsets.UTF_8).split("\r\n"));
+    }
+
     @Test
-    public void the_random_numbers_are_secure_by_default() {
-        assertEquals("java.security.SecureRandom", new ResearchDataService().random.getClass().getName());
+    public void the_list_of_names_has_the_same_players_and_identifiers_as_the_file() throws IOException {
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(
+                named(7, "cara@ucsb.edu", "Cara Chen"), named(2, "ann@ucsb.edu", "Ann Lee"),
+                named(3, "bo@ucsb.edu", "Bo Diaz")));
+        when(studentRepository.findByCourseId(COURSE)).thenReturn(List.of(
+                Student.builder().email("ann@ucsb.edu").perm("1234567").build(),
+                Student.builder().email("bo@ucsb.edu").perm("2345678").build(),
+                Student.builder().email("Cara@UCSB.edu").perm("7654321").build()));
+        decide(2, true, APPROVED, "2026-10-01T10:00:00Z");
+        decide(7, true, APPROVED, "2026-10-01T10:00:00Z");
+        decide(3, false, APPROVED, "2026-10-01T10:00:00Z");
+        identifiers.putAll(Map.of(7L, 12101L, 2L, 12987L));
+
+        ResearchDataService.Download list =
+                service.makeNamesList(admin, GAME, "  Homework linker  ", true, AFTER_THE_GAME);
+
+        assertEquals("happycows-names-and-participant-numbers-game-12-2026-10-08.csv", list.fileName());
+        assertEquals(List.of(
+                        "participant,name,email,student_id",
+                        "12101,Cara Chen,cara@ucsb.edu,7654321",
+                        "12987,Ann Lee,ann@ucsb.edu,1234567"),
+                lines(list));
+        verify(participantNumberService).identifiers(game, List.of(7L, 2L), AFTER_THE_GAME);
+        ArgumentCaptor<ResearchDataFile> saved = ArgumentCaptor.forClass(ResearchDataFile.class);
+        verify(researchDataFileRepository).save(saved.capture());
+        assertEquals(ResearchDataFile.builder().gameId(GAME).madeByUserId(1L).madeFor("Homework linker")
+                .madeAt(AFTER_THE_GAME).testData(false).namesList(true).build(), saved.getValue());
+
+        assertEquals(List.of("12101 700", "12987 200"), participantRows(unzip(makeFile().content())));
+    }
+
+    @Test
+    public void the_list_of_names_of_a_game_without_a_course_has_no_student_ids() throws IOException {
+        game.setCourseId(null);
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(named(6, "ta@ucsb.edu", "Tess Assistant")));
+        decide(6, true, APPROVED, "2026-10-01T10:00:00Z");
+
+        ResearchDataService.Download list =
+                service.makeNamesList(admin, GAME, "Homework linker", true, AFTER_THE_GAME);
+
+        assertEquals(List.of("participant,name,email,student_id", "12106,Tess Assistant,ta@ucsb.edu,"), lines(list));
+        verifyNoInteractions(studentRepository);
+    }
+
+    @Test
+    public void marks_a_list_of_names_of_test_data() throws IOException {
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(named(2, "ann@ucsb.edu", "Ann Lee")));
+        when(studentRepository.findByCourseId(COURSE)).thenReturn(List.of(Student.builder().email("ann@ucsb.edu").build()));
+        decide(2, true, BETA, "2026-10-01T10:00:00Z");
+
+        ResearchDataService.Download list =
+                service.makeNamesList(admin, GAME, "Homework linker", true, AFTER_THE_GAME);
+
+        assertEquals("TEST-DATA-NOT-FOR-RESEARCH-happycows-names-and-participant-numbers-game-12-2026-10-08.csv",
+                list.fileName());
+        // a student without a perm number on the roster
+        assertEquals("12102,Ann Lee,ann@ucsb.edu,", lines(list).get(1));
+        ArgumentCaptor<ResearchDataFile> saved = ArgumentCaptor.forClass(ResearchDataFile.class);
+        verify(researchDataFileRepository).save(saved.capture());
+        assertTrue(saved.getValue().isTestData());
+        assertTrue(saved.getValue().isNamesList());
+    }
+
+    @Test
+    public void refuses_a_list_of_names_under_the_same_conditions_as_the_file() {
+        when(farmerRepository.findByGameId(GAME)).thenReturn(List.of(named(2, "ann@ucsb.edu", "Ann Lee")));
+        when(studentRepository.findByCourseId(COURSE)).thenReturn(List.of(Student.builder().email("ann@ucsb.edu").build()));
+        decide(2, false, APPROVED, "2026-10-01T10:00:00Z");
+
+        assertThrows(EntityNotFoundException.class,
+                () -> service.makeNamesList(admin, 13L, "Homework linker", true, AFTER_THE_GAME));
+        assertEquals("The data for game \"CHEM 123 Game 1\" can be downloaded only after its last date, 2026-10-07.",
+                assertThrows(ResearchDataRefusedException.class, () -> service.makeNamesList(
+                        admin, GAME, "Homework linker", true, Instant.parse("2026-10-08T06:59:00Z"))).getMessage());
+        assertEquals("Confirm that the grades for game \"CHEM 123 Game 1\" are final. Until then, the file could tell "
+                        + "the instructor who agreed.",
+                assertThrows(ResearchDataRefusedException.class, () -> service.makeNamesList(
+                        admin, GAME, "Homework linker", false, AFTER_THE_GAME)).getMessage());
+        assertEquals("Say who the file is for, such as the name of the research team.",
+                assertThrows(ResearchDataRefusedException.class, () -> service.makeNamesList(
+                        admin, GAME, " ", true, AFTER_THE_GAME)).getMessage());
+        assertEquals("No player in game \"CHEM 123 Game 1\" has agreed to share their data, so there is nothing to "
+                        + "download.",
+                assertThrows(ResearchDataRefusedException.class, () -> service.makeNamesList(
+                        admin, GAME, "Homework linker", true, AFTER_THE_GAME)).getMessage());
+        verifyNoInteractions(participantNumberService, researchDataFileRepository);
     }
 }
