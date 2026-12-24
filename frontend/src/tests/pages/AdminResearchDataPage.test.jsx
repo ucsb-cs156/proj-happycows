@@ -29,7 +29,10 @@ describe("AdminResearchDataPage", () => {
   const FILES = "/api/admin/research-data/files";
   const LEFT_OUT = "/api/admin/research-data/left-out";
   const MAKE = "/api/admin/research-data/file";
+  const MAKE_NAMES = "/api/admin/research-data/names";
   const FILE_NAME = "happycows-research-data-game-3-2026-12-21.zip";
+  const NAMES_FILE_NAME =
+    "happycows-names-and-participant-numbers-game-3-2026-12-21.csv";
   const gamePlus = {
     ...gamePlusFixtures.threeGamePlus[0],
     game: {
@@ -94,6 +97,14 @@ describe("AdminResearchDataPage", () => {
   };
 
   const madeFor = () => screen.getByLabelText("Who is this file for?");
+  const fileKind = () =>
+    screen.getByLabelText(
+      "A file of research data, without names, for researchers (.zip)",
+    );
+  const namesKind = () =>
+    screen.getByLabelText(
+      "The list of names and participant numbers, only for admins, to link the homework (.csv)",
+    );
   const gradesFinal = () =>
     screen.getByLabelText(
       "The players in this game have been given their final grades.",
@@ -136,6 +147,16 @@ describe("AdminResearchDataPage", () => {
         "You can make a file once the last date of the game (2026-12-05) has passed and grades are final, so that no one's decision can affect their grade.",
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Each player in it has a participant number, which is the same in every file for this game. To link the homework of these players to their data, make the list of names and participant numbers. The list is only for admins: do not give it to the researchers, or to the instructor.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "What do you want to make?" }),
+    ).toContainElement(namesKind());
+    expect(fileKind()).toBeChecked();
+    expect(namesKind()).not.toBeChecked();
     expect(madeFor()).toHaveValue("");
     expect(madeFor()).toHaveAttribute(
       "placeholder",
@@ -165,6 +186,7 @@ describe("AdminResearchDataPage", () => {
     );
     for (const [column, header] of [
       ["madeAt", "Made"],
+      ["kind", "Kind"],
       ["madeFor", "Made for"],
       ["madeBy", "Made by"],
       ["use", "Use"],
@@ -174,23 +196,30 @@ describe("AdminResearchDataPage", () => {
         screen.getByTestId(`AdminResearchDataPage-files-header-${column}`),
       ).toHaveTextContent(header);
     }
-    expect(cell(0, "madeAt")).toHaveTextContent(
-      formatDateTime(files[0].madeAt),
+    expect(cell(0, "kind")).toHaveTextContent("List of names");
+    expect(cell(0, "madeFor")).toHaveTextContent(
+      "Phill Conrad, to link the homework",
     );
-    expect(cell(0, "madeFor")).toHaveTextContent("Dr. Storke");
-    expect(cell(0, "madeBy")).toHaveTextContent("Phill Conrad");
-    expect(cell(0, "use")).toHaveTextContent(/^Research$/);
-    expect(cell(0, "playersWhoChangedToNo")).toHaveTextContent("0 players");
-    expect(cell(1, "playersWhoChangedToNo")).toHaveTextContent("2 players");
-    expect(cell(2, "use")).toHaveTextContent("Test only, not for research");
-    expect(cell(2, "playersWhoChangedToNo")).toHaveTextContent(/^1 player$/);
+    expect(cell(1, "madeAt")).toHaveTextContent(
+      formatDateTime(files[1].madeAt),
+    );
+    expect(cell(1, "kind")).toHaveTextContent("Research data");
+    expect(cell(1, "madeFor")).toHaveTextContent("Dr. Storke");
+    expect(cell(1, "madeBy")).toHaveTextContent("Phill Conrad");
+    expect(cell(1, "use")).toHaveTextContent(/^Research$/);
+    expect(cell(1, "playersWhoChangedToNo")).toHaveTextContent("0 players");
+    expect(cell(2, "playersWhoChangedToNo")).toHaveTextContent("2 players");
+    expect(cell(3, "use")).toHaveTextContent("Test only, not for research");
+    expect(cell(3, "playersWhoChangedToNo")).toHaveTextContent(/^1 player$/);
 
-    const toReplace = within(
-      screen.getByTestId("AdminResearchDataPage-replace"),
-    ).getAllByRole("listitem");
+    const replace = screen.getByTestId("AdminResearchDataPage-replace");
+    expect(replace).toHaveTextContent(
+      "Some players changed their decision to no after these files were made. For each one, if you have not already done so, make a new one of the same kind for the same people, and ask them to delete the old one.",
+    );
+    const toReplace = within(replace).getAllByRole("listitem");
     expect(toReplace.map((item) => item.textContent)).toEqual([
-      `The Isla Vista team, made ${formatDateTime(files[1].madeAt)}: 2 players`,
-      `A trial of the download, made ${formatDateTime(files[2].madeAt)}: 1 player`,
+      `Research data for The Isla Vista team, made ${formatDateTime(files[2].madeAt)}: 2 players`,
+      `Research data for A trial of the download, made ${formatDateTime(files[3].madeAt)}: 1 player`,
     ]);
     expect(
       screen.queryByText("No files have been made for this game."),
@@ -205,8 +234,25 @@ describe("AdminResearchDataPage", () => {
     expect(queryClient.getQueryData([FILES, "3"])).toEqual(files);
   });
 
+  test("says when a list of names needs replacing", async () => {
+    axiosMock
+      .onGet(FILES, { params: { gameId: "3" } })
+      .reply(200, [{ ...files[0], playersWhoChangedToNo: 3 }]);
+    renderPage();
+
+    expect(
+      await screen.findByTestId("AdminResearchDataPage-replace"),
+    ).toContainElement(
+      screen.getByText(
+        `List of names for Phill Conrad, to link the homework, made ${formatDateTime(files[0].madeAt)}: 3 players`,
+      ),
+    );
+  });
+
   test("says nothing about replacing files when no one changed to no", async () => {
-    axiosMock.onGet(FILES, { params: { gameId: "3" } }).reply(200, [files[0]]);
+    axiosMock
+      .onGet(FILES, { params: { gameId: "3" } })
+      .reply(200, files.slice(0, 2));
     renderPage();
 
     await screen.findByTestId(
@@ -281,6 +327,7 @@ describe("AdminResearchDataPage", () => {
     ).toBeDisabled();
     await waitFor(() => expect(sendFile).toBeDefined());
     const [request] = axiosMock.history.post;
+    expect(request.url).toBe(MAKE);
     expect(request.params).toEqual({
       gameId: "3",
       madeFor: "Dr. Storke",
@@ -288,7 +335,7 @@ describe("AdminResearchDataPage", () => {
     });
     expect(request.responseType).toBe("blob");
 
-    axiosMock.onGet(FILES, { params: { gameId: "3" } }).reply(200, [files[0]]);
+    axiosMock.onGet(FILES, { params: { gameId: "3" } }).reply(200, [files[1]]);
     const blob = zip();
     sendFile([
       200,
@@ -309,6 +356,41 @@ describe("AdminResearchDataPage", () => {
     expect(makeButton()).toBeEnabled();
     expect(madeFor()).toHaveValue("");
     expect(gradesFinal()).not.toBeChecked();
+  });
+
+  test("makes the list of names, and downloads it", async () => {
+    axiosMock.onPost(MAKE_NAMES).reply(200, new Blob(["participant"]), {
+      "content-disposition": `attachment; filename=${NAMES_FILE_NAME}`,
+    });
+    renderPage();
+    await screen.findByRole("heading", { name: "Research data: Chem 123" });
+
+    fireEvent.click(namesKind());
+
+    expect(namesKind()).toBeChecked();
+    expect(fileKind()).not.toBeChecked();
+    expect(madeFor()).toHaveAttribute(
+      "placeholder",
+      "Such as your own name, or that of the admin who links the homework",
+    );
+    fillInAndSubmit();
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(`Downloaded ${NAMES_FILE_NAME}`),
+    );
+    expect(clickedLinks).toEqual([
+      { href: "blob:research-data", download: NAMES_FILE_NAME },
+    ]);
+    const [request] = axiosMock.history.post;
+    expect(request.url).toBe(MAKE_NAMES);
+    expect(request.params).toEqual({
+      gameId: "3",
+      madeFor: "Dr. Storke",
+      gradesFinal: true,
+    });
+    expect(request.responseType).toBe("blob");
+    // ready for the file of research data
+    expect(fileKind()).toBeChecked();
   });
 
   test("keeps showing why the backend refused, until the admin tries again", async () => {

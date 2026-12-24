@@ -17,5 +17,6 @@ public record ResearchDataFileInfo(
         String madeBy,
         String madeFor,
         boolean testData,
+        boolean namesList,
         int playersWhoChangedToNo) {
 }

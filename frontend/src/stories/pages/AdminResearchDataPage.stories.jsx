@@ -37,9 +37,11 @@ const handlers = (files, leftOut, makeFile) => [
     HttpResponse.json(leftOut),
   ),
   http.post("/api/admin/research-data/file", makeFile),
+  http.post("/api/admin/research-data/names", makeFile),
 ];
 
-// Making a file is refused, as when the game has not ended.
+// Making a file, or the list of names, is refused, as when the game has not
+// ended.
 export const NoFilesYet = Template.bind({});
 NoFilesYet.parameters = {
   msw: handlers([], 0, () =>
@@ -55,7 +57,7 @@ NoFilesYet.parameters = {
 };
 
 // Two of the files need replacing, and some players agreed only to a test.
-// Making a file downloads an empty one.
+// Making a file, or the list of names, downloads an empty one.
 export const SomeFilesNeedReplacing = Template.bind({});
 SomeFilesNeedReplacing.parameters = {
   msw: handlers(

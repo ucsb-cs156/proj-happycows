@@ -8,8 +8,8 @@ This document says what data researchers get from HappyCows, and how far it is a
 
 * An admin downloads a .zip file for one game ([#447](https://github.com/ucsb-cs156/proj-happycows/issues/447)), after grades are final, and gives it to the researchers.
 * It has data only from players who agreed.
-* It has **no names or email addresses**. Each player has a random **participant number**.
-* There is only one version of the file. There is no version with names.
+* It has **no names or email addresses**. Each player has a **participant number**, such as `12345` in game 12: the number of the game, followed by three random digits. A player keeps their number in every file of the game.
+* Only admins can also download the **list of names and participant numbers** ([#515](https://github.com/ucsb-cs156/proj-happycows/issues/515)). With it, they link the homework of the players who agreed to the file, outside the app, and replace the names with the numbers. Researchers and instructors never get the list.
 * Admins and the instructor, who can see everyone's numbers in the app, can still match the file to names. Players and other people can't. See [How anonymous is it?](#how-anonymous-is-it)
 
 ## Decisions
@@ -27,7 +27,7 @@ This document says what data researchers get from HappyCows, and how far it is a
 | Totals for the whole game (`GameStats`) | Only whether the pasture was over capacity | See decision 3. |
 | Chat messages (`ChatMessage`) | Only how many each player wrote | See decision 2. |
 
-These are never included: names, email addresses, student id numbers, user ids, Google account details, pictures, job logs, and signatures.
+These are never in the file for researchers: names, email addresses, student id numbers, user ids, Google account details, pictures, job logs, and signatures.
 
 If the game is linked to a course, only students on its roster are included. Instructors and TAs who play are not.
 
@@ -43,27 +43,31 @@ One fact is included for each day: whether the pasture was **over capacity**, as
 
 ### 4. How is each player labeled?
 
-With a random **participant number**:
+With a **participant number** ([#515](https://github.com/ucsb-cs156/proj-happycows/issues/515)): the number of the game, followed by a random number from 100 to 999. In game 12, a player might be `12345`.
 
-1. Take the players who agreed. Call the number of them *n*.
-2. Shuffle the numbers from 1 to *n*, and give one to each player.
-3. Put the rows in the order of these numbers.
+1. The first time a player is in a file of a game, the app draws a random number from 100 to 999 that nobody in the game has had, and saves it.
+2. The player keeps it in every later file of the game, and in the list of names. If they change to no, they are left out, and nobody else gets their number. If they change back to yes, they have the same number again.
+3. The rows are in the order of the numbers.
 
-So neither the number nor the order of the rows says who a player is, and there are no gaps that show that somebody is missing.
+So neither the number nor the order of the rows says who a player is. The numbers are random, so there are always gaps between them, and a gap doesn't show that somebody is missing. The number of the game comes first, so two participants never have the same number, even in different games. The same player has different numbers in two games.
 
-The numbers are shuffled again for **each download**, and the app does not save them. So there is no list of names and numbers to protect. It also means that the same player has different numbers in two games, or in two downloads of the same game.
+A game can have at most 900 participants. If more players agree, the app refuses to make the file, and says why.
 
 ### 5. Is there a version with names?
 
-**No.** Researchers who do not teach the course don't get names or email addresses. There is nobody else to make that version for: an instructor who got it would see who agreed, and the consent form design says that instructors never see that.
+**Not for researchers, and not for instructors.** Researchers who do not teach the course don't get names or email addresses. An instructor who got them would see who agreed, and the consent form design says that instructors never see that.
 
-This has one cost. Researchers can't combine the file with other data, such as the results of a pre-test and a post-test, because they can't tell which participant is which student. If a study needs that, the app could let an admin upload the test results, and add them to the file next to the participant number. This is not part of [#447](https://github.com/ucsb-cs156/proj-happycows/issues/447).
+**Admins can download a list of names and participant numbers** ([#515](https://github.com/ucsb-cs156/proj-happycows/issues/515)). It has one row for each player in the file: their participant number, name, email address and, if the game is linked to a course, their student id from the roster. Researchers often need to combine the file with other data, such as homework, or a pre-test and a post-test. An admin does that outside the app: they separate the homework of the players who agreed, and replace the names with the participant numbers, before the researchers get it. The list itself is never given to researchers or to the instructor.
+
+The list has the same players and numbers as a file made at the same time, and may be made under the same conditions. The app records it like a file: who made it, who it is for, and when.
 
 ### 6. What happens to data that was already handed over?
 
 When a player changes from yes to no, they are left out of every later download. The admin makes a new file and sends it to the researchers who have an older one. They delete the older one and use the new one.
 
-No list of names and numbers is needed for this, because the whole file is replaced. Results that were already published do not change. The briefing should say so.
+The same goes for a list of names: the admin makes a new one, deletes the old one, and leaves that player's homework out of what the researchers get from then on. The other players keep their participant numbers, so homework that was already linked to them still matches the new file.
+
+Results that were already published do not change. The briefing should say so.
 
 ## The files
 
@@ -97,11 +101,11 @@ One row, with the settings of the game at the time of the download. The app does
 
 ### `participants.csv`
 
-One row for each participant, in the order of their numbers.
+One row for each participant, in the order of their participant numbers.
 
 | Column | Meaning | Example |
 | --- | --- | --- |
-| `participant` | Random participant number, from 1 | `1` |
+| `participant` | Participant number: the number of the game, followed by a random number from 100 to 999 | `12345` |
 | `briefing` | Briefing that they agreed to | `HappyCows research, version 2` |
 | `final_wealth` | Money at the end | `6243.5` |
 | `final_cows` | Cows at the end | `65` |
@@ -114,8 +118,8 @@ One row for each participant, in the order of their numbers.
 
 ```csv
 participant,briefing,final_wealth,final_cows,final_health,cows_bought,cows_sold,cow_deaths,days_visited,chat_messages
-1,"HappyCows research, version 2",6243.5,65,88.25,80,10,5,31,12
-2,"HappyCows research, version 2",8926.14,25,91.4,25,0,0,9,0
+12345,"HappyCows research, version 2",6243.5,65,88.25,80,10,5,31,12
+12871,"HappyCows research, version 2",8926.14,25,91.4,25,0,0,9,0
 ```
 
 ### `days.csv`
@@ -124,7 +128,7 @@ One row for each participant and day, in the order of the participant numbers an
 
 | Column | Meaning | Example |
 | --- | --- | --- |
-| `participant` | The same number as in `participants.csv` | `1` |
+| `participant` | The same participant number as in `participants.csv` | `12345` |
 | `date` | The date, in Pacific time | `2026-10-05` |
 | `cows` | Cows when they were milked, normally at 4:00 | `20` |
 | `health` | Average health of the cows at that time, or empty if there were none | `100` |
@@ -135,10 +139,10 @@ One row for each participant and day, in the order of the participant numbers an
 
 ```csv
 participant,date,cows,health,visits,cows_bought,cows_sold,over_capacity
-1,2026-10-05,20,100,2,10,0,no
-1,2026-10-06,30,100,0,0,0,no
-2,2026-10-05,0,,1,25,0,no
-2,2026-10-06,25,100,0,0,0,no
+12345,2026-10-05,20,100,2,10,0,no
+12345,2026-10-06,30,100,0,0,0,no
+12871,2026-10-05,0,,1,25,0,no
+12871,2026-10-06,25,100,0,0,0,no
 ```
 
 ### `README.txt`
@@ -148,15 +152,33 @@ HappyCows research data
 Game: CHEM 123 Game 1
 Made on 2026-12-18. Approved by the UCSB Human Subjects Committee: <number>
 
-This file has data from the players who agreed to share it for research. The
-participant numbers are random, and are different in every download. Please do
-not try to find out who anyone is.
+This file has data from the players who agreed to share it for research. Each
+has a participant number: the number of the game, followed by a random
+three-digit number. It is the same in every file for this game. Please do not
+try to find out who anyone is.
 
 If you get a newer file for this game, delete this one and use the newer one.
 
 Briefings that the players agreed to: "HappyCows research, version 2"
 
 <the meaning of each file and column>
+```
+
+### The list of names
+
+Only for admins ([#515](https://github.com/ucsb-cs156/proj-happycows/issues/515)): a .csv file, such as `happycows-names-and-participant-numbers-game-12-2026-12-18.csv`, with one row for each participant in the order of their numbers.
+
+| Column | Meaning | Example |
+| --- | --- | --- |
+| `participant` | The same participant number as in `participants.csv` | `12345` |
+| `name` | Name of the player in the app | `Chris Gaucho` |
+| `email` | Email address of the player | `cgaucho@ucsb.edu` |
+| `student_id` | Student id (perm number) on the roster of the course, or empty if the game is not linked to a course | `1234567` |
+
+```csv
+participant,name,email,student_id
+12345,Chris Gaucho,cgaucho@ucsb.edu,1234567
+12871,Pat Storke,pstorke@ucsb.edu,7654321
 ```
 
 ### Where the numbers come from
@@ -178,7 +200,7 @@ The app does not store a player's wealth over time, when cows died, or earlier s
 
 | Who | What they see in the app, with names | What the file would add |
 | --- | --- | --- |
-| Admins | Everything in the file, and who agreed | Nothing |
+| Admins | Everything in the file, who agreed, and the list of names | Nothing |
 | The instructor who owns the game, after [#438](https://github.com/ucsb-cs156/proj-happycows/issues/438) and [#439](https://github.com/ucsb-cs156/proj-happycows/issues/439) | Results, and what each player did each day | Who agreed |
 
 So the one thing to protect is **who agreed**, and only from the instructor and the course staff. Two rules do that:
@@ -197,10 +219,10 @@ Issue [#448](https://github.com/ucsb-cs156/proj-happycows/issues/448) has a list
 
 Issue [#447](https://github.com/ucsb-cs156/proj-happycows/issues/447) was written with two versions in mind, one of them with names. With the decisions above:
 
-* There is one version, and no choice to make.
+* There is one version of the file for researchers. Admins can also make the list of names ([#515](https://github.com/ucsb-cs156/proj-happycows/issues/515)).
 * The app also records **who each file is for**, and not only who downloaded it. Otherwise nobody knows who needs a new file when a player changes their decision.
 * For each game, the app shows admins which files were made before a player changed from yes to no, so that they can be replaced.
-* Tests check that the participant numbers are exactly 1 to *n*, that the rows are in that order, and that they are shuffled.
+* Tests check that participant numbers are drawn at random from 100 to 999, that a number is never given twice in a game, that players keep their numbers in later files, and that the list of names has the same players and numbers as the file.
 
 ### How the app does it
 
@@ -208,13 +230,19 @@ Issue [#447](https://github.com/ucsb-cs156/proj-happycows/issues/447) was writte
   page lists the earlier files, and shows which ones need replacing.
 * Only admins can make a file (`POST /api/admin/research-data/file`). The app refuses until the game's last date has passed, in
   Pacific time, and until the admin confirms that grades are final. The admin also says who the file is for.
-* The app records who made each file, who it is for, and when (`research_data_files`). It does not record the participant
-  numbers, or who was in the file.
+* On the same page, the admin can choose to make the list of names instead (`POST /api/admin/research-data/names`), under the
+  same conditions as the file. Only admins can make it.
+* The app records who made each file or list of names, who it is for, and when (`research_data_files`, where `names_list` says
+  which of the two it is). It does not record who was in the file.
+* The participant numbers are in `participant_numbers`: one row for each player who has been in a file of a game, with their
+  number and when they got it. Rows are only ever added. Like `research_data_files`, the table has no foreign key to the game,
+  so the numbers stay if the game is deleted. Two admins who make files at the same moment don't draw the same number: the app
+  locks the game while it gives out numbers, and the database refuses a number twice in a game.
 * To show which files need replacing (`GET /api/admin/research-data/files`), the app works out who was in each file from the
   decisions that count: a player was in it if their newest decision was yes when it was made. Decisions are never changed or deleted, so
   this needs no list. It can count a player who agreed but was not in the file, such as one who had left the game. Then the
   admin replaces a file without need, which does no harm.
 * If any player in the file agreed to a briefing in beta test mode, which is possible only if the game never had an approved one, the file name starts with `TEST-DATA-NOT-FOR-RESEARCH-`,
-  and so does the first line of the README.
+  and so does the first line of the README. The name of a list of names starts the same way.
 * The file is made while the admin waits. For a class of a few hundred students, that takes a moment, so it is not a job.
 

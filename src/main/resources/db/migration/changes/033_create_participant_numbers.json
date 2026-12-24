@@ -1,0 +1,56 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "033-create-participant-numbers",
+        "author": "pconrad",
+        "comment": "The participant number of each player in the research data of a game (see issue #515): a random number from 100 to 999, drawn once and kept, so that the files of research data and the list of names have the same numbers. A number is never reused in a game. There is no foreign key to game on purpose, as in research_data_files: the numbers stay when the game is deleted, because researchers may still have its data. The column names_list of research_data_files marks the records of a list of names and numbers.",
+        "changes": [
+          {
+            "createTable": {
+              "tableName": "participant_numbers",
+              "columns": [
+                { "column": { "name": "id", "type": "BIGINT", "autoIncrement": true, "constraints": { "primaryKey": true, "nullable": false } } },
+                { "column": { "name": "game_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "user_id", "type": "BIGINT", "constraints": { "nullable": false } } },
+                { "column": { "name": "participant_number", "type": "INT", "constraints": { "nullable": false } } },
+                { "column": { "name": "assigned_at", "type": "TIMESTAMP", "constraints": { "nullable": false } } }
+              ]
+            }
+          },
+          {
+            "addUniqueConstraint": {
+              "tableName": "participant_numbers",
+              "columnNames": "game_id, user_id",
+              "constraintName": "UK_PARTICIPANT_NUMBER_GAME_USER"
+            }
+          },
+          {
+            "addUniqueConstraint": {
+              "tableName": "participant_numbers",
+              "columnNames": "game_id, participant_number",
+              "constraintName": "UK_PARTICIPANT_NUMBER_GAME_NUMBER"
+            }
+          },
+          {
+            "addForeignKeyConstraint": {
+              "baseTableName": "participant_numbers",
+              "baseColumnNames": "user_id",
+              "constraintName": "FK_PARTICIPANT_NUMBER_USER",
+              "referencedTableName": "users",
+              "referencedColumnNames": "id"
+            }
+          },
+          {
+            "addColumn": {
+              "tableName": "research_data_files",
+              "columns": [
+                { "column": { "name": "names_list", "type": "BOOLEAN", "defaultValueBoolean": false, "constraints": { "nullable": false } } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

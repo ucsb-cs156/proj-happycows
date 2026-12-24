@@ -13,13 +13,13 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
 /**
- * A record that an admin made a file of research data for a game, and who it
- * is for (see issue #447). When a player in it later changes their decision to
- * no, the admin sends those researchers a new file, and they delete this one.
+ * A record that an admin made a file of research data for a game, or a list
+ * of the names and participant numbers in it, and who it is for (see issues
+ * #447 and #515). When a player in it later changes their decision to no, the
+ * admin sends those people a new file, and they delete this one.
  *
- * <p>The participant numbers in the file are not saved, so there is no list of
- * names and numbers to protect. Who was in the file follows from the dates of
- * the consent decisions, which are never changed or deleted.
+ * <p>Who was in the file follows from the dates of the consent decisions,
+ * which are never changed or deleted.
  */
 @Data
 @NoArgsConstructor
@@ -46,4 +46,7 @@ public class ResearchDataFile {
 
     /** Whether a player in the file agreed to a briefing in beta test mode. */
     private boolean testData;
+
+    /** Whether it was the list of names and participant numbers (#515). */
+    private boolean namesList;
 }
