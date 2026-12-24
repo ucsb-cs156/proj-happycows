@@ -47,7 +47,7 @@ After this research is completed, we may present the data at conferences and in 
 
 ## Your participation is voluntary
 
-You can refuse to take part in this research. Playing HappyCows may be required in this course, but saying yes to the research is not. Your instructor and the course staff cannot see whether you said yes or no, so your decision cannot affect your grade in this course.
+You can refuse to take part in this research. Playing HappyCows may be required in this course, but saying yes to the research is not. Your instructor and the course staff cannot see whether you said yes or no, so your decision cannot affect your grade in this course. Your instructor can see whether you have answered this question, so that they can remind you to answer, but not what you answered.
 
 You can change your decision at any time. Log in to HappyCows, and click your email address in the upper right corner (on a phone or a small screen, it is in the menu, ☰). That page lists your decisions, and lets you change them. If you change from yes to no, your data is left out of every later copy of the data, and researchers who have an older copy are asked to delete it. Results that were already published cannot be changed.
 
