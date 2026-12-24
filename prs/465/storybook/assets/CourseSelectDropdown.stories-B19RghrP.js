@@ -1,5 +1,0 @@
-import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{c as t,s as n}from"./cookieStore-ByZikWOO.js";import{n as r,t as i}from"./http-D_zhcvLr.js";import{t as a}from"./jsx-runtime-ATHzeHXA.js";import{n as o,t as s}from"./index.esm-BDDIig2_.js";import{n as c,t as l}from"./CourseSelectDropdown-B519Jzt1.js";import{n as u,t as d}from"./coursesFixtures-C8L0zYwJ.js";var f,p,m,h,g;function _(){return(_=e((()=>{s(),r(),t(),c(),u(),f=a(),p={title:`components/Courses/CourseSelectDropdown`,component:l,render:function(e){let{register:t}=o();return(0,f.jsx)(l,{...e,register:t})},parameters:{msw:[i.get(`/api/course/all`,()=>n.json(d.threeCourses))]}},m={},h={args:{includeNoCourseOption:!0}},g=[`RequiredCourse`,`OptionalCourse`],m.parameters={...m.parameters,docs:{...m.parameters?.docs,source:{originalSource:`{}`,...m.parameters?.docs?.source}}},h.parameters={...h.parameters,docs:{...h.parameters?.docs,source:{originalSource:`{
-  args: {
-    includeNoCourseOption: true
-  }
-}`,...h.parameters?.docs?.source}}}})))()}_();export{h as OptionalCourse,m as RequiredCourse,g as __namedExportsOrder,p as default};
