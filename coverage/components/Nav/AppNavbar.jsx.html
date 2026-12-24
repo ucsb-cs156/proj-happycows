@@ -32,7 +32,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>19/19</span>
+                <span class='fraction'>18/18</span>
             </div>
         
             
@@ -222,8 +222,7 @@
 <a name='L157'></a><a href='#L157'>157</a>
 <a name='L158'></a><a href='#L158'>158</a>
 <a name='L159'></a><a href='#L159'>159</a>
-<a name='L160'></a><a href='#L160'>160</a>
-<a name='L161'></a><a href='#L161'>161</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L160'></a><a href='#L160'>160</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -234,9 +233,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1483x</span>
-<span class="cline-any cline-yes">1483x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1553x</span>
+<span class="cline-any cline-yes">1553x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -385,7 +383,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { Button, Container, Nav, Navbar, NavDropdown } from "react-bootstrap";
 import { Link } from "react-router";
-import { hasRole } from "main/utils/currentUser";
+import { canManageCourses, hasRole } from "main/utils/currentUser";
 import AppNavbarLocalhost from "main/components/Nav/AppNavbarLocalhost";
 &nbsp;
 export default function AppNavbar({
@@ -479,37 +477,36 @@ export default function AppNavbar({
                   &lt;/NavDropdown.Item&gt;
                 &lt;/NavDropdown&gt;
               )}
-              {/* An admin already has all of these in the Admin menu */}
-              {hasRole(currentUser, "ROLE_INSTRUCTOR") &amp;&amp;
-                !hasRole(currentUser, "ROLE_ADMIN") &amp;&amp; (
-                  &lt;NavDropdown
-                    title="Instructor"
-                    id="appnavbar-instructor-dropdown"
-                    data-testid="appnavbar-instructor-dropdown"
-                  &gt;
-                    &lt;NavDropdown.Item href="/admin/creategame"&gt;
-                      Create Game
-                    &lt;/NavDropdown.Item&gt;
-                    &lt;NavDropdown.Item href="/admin/listgamev2"&gt;
-                      List Games
-                    &lt;/NavDropdown.Item&gt;
-                    &lt;NavDropdown.Item href="/admin/listcourses"&gt;
-                      Courses
-                    &lt;/NavDropdown.Item&gt;
-                    &lt;NavDropdown.Item href="/admin/consent-briefings"&gt;
-                      Consent Briefings
-                    &lt;/NavDropdown.Item&gt;
-                    &lt;NavDropdown.Item href="/admin/bannedwords"&gt;
-                      Banned Words
-                    &lt;/NavDropdown.Item&gt;
-                    &lt;NavDropdown.Item href="/admin/jobs"&gt;
-                      Manage Jobs
-                    &lt;/NavDropdown.Item&gt;
-                    &lt;NavDropdown.Item href="/admin/reports"&gt;
-                      Instructor Reports
-                    &lt;/NavDropdown.Item&gt;
-                  &lt;/NavDropdown&gt;
-                )}
+              {/* Only your own things, for an admin too (#500) */}
+              {canManageCourses(currentUser) &amp;&amp; (
+                &lt;NavDropdown
+                  title="Instructor"
+                  id="appnavbar-instructor-dropdown"
+                  data-testid="appnavbar-instructor-dropdown"
+                &gt;
+                  &lt;NavDropdown.Item href="/instructor/creategame"&gt;
+                    Create Game
+                  &lt;/NavDropdown.Item&gt;
+                  &lt;NavDropdown.Item href="/instructor/listgamev2"&gt;
+                    List Games
+                  &lt;/NavDropdown.Item&gt;
+                  &lt;NavDropdown.Item href="/instructor/listcourses"&gt;
+                    Courses
+                  &lt;/NavDropdown.Item&gt;
+                  &lt;NavDropdown.Item href="/instructor/consent-briefings"&gt;
+                    Consent Briefings
+                  &lt;/NavDropdown.Item&gt;
+                  &lt;NavDropdown.Item href="/instructor/bannedwords"&gt;
+                    Banned Words
+                  &lt;/NavDropdown.Item&gt;
+                  &lt;NavDropdown.Item href="/instructor/jobs"&gt;
+                    Manage Jobs
+                  &lt;/NavDropdown.Item&gt;
+                  &lt;NavDropdown.Item href="/instructor/reports"&gt;
+                    Instructor Reports
+                  &lt;/NavDropdown.Item&gt;
+                &lt;/NavDropdown&gt;
+              )}
             &lt;/Nav&gt;
 &nbsp;
             &lt;Nav className="ml-auto"&gt;
@@ -550,7 +547,7 @@ export default function AppNavbar({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-24T21:39:26.554Z
+                at 2026-12-24T23:05:43.963Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
