@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 
@@ -19,6 +20,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.ConsentDecision;
+import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.User;
 import jakarta.persistence.EntityManager;
 
@@ -36,6 +39,12 @@ public class ConsentDecisionRepositoryTests {
 
     @Autowired
     ConsentBriefingRepository briefingRepository;
+
+    @Autowired
+    GameRepository gameRepository;
+
+    @Autowired
+    FarmerRepository farmerRepository;
 
     @Autowired
     EntityManager entityManager;
@@ -100,6 +109,51 @@ public class ConsentDecisionRepositoryTests {
         assertFalse(repository.existsByConsentBriefingId(otherBriefing));
     }
 
+    // Somebody without a name in the app is listed by their email address.
+    @Test
+    void it_names_each_player_who_decided_about_a_briefing_once_whatever_they_decided() {
+        long zoe = userRepository.save(User.builder().email("a@example.org").fullName("Zoe Zebra").build()).getId();
+        long ann = userRepository.save(User.builder().email("z@example.org").fullName("Ann Antelope").build()).getId();
+        decide(zoe, 1, briefing, true);
+        decide(ann, 1, briefing, true);
+        decide(ann, 1, briefing, false);
+        decide(pat, 1, briefing, false);
+        decide(sam, 1, otherBriefing, true);
+
+        assertEquals(List.of("Ann Antelope", "Zoe Zebra", "pat@example.org"),
+                repository.findNamesOfPlayersWhoDecided(briefing));
+        assertEquals(List.of("sam@example.org"), repository.findNamesOfPlayersWhoDecided(otherBriefing));
+    }
+
+    @Test
+    void it_names_the_players_in_a_game_who_have_not_decided_about_a_briefing() {
+        Game game = saveGame();
+        Game otherGame = saveGame();
+        User zoe = userRepository.save(User.builder().email("a@example.org").fullName("Zoe Zebra").build());
+        User ann = userRepository.save(User.builder().email("z@example.org").fullName("Ann Antelope").build());
+        User elsewhere = userRepository.save(User.builder().email("else@example.org").build());
+        for (User player : List.of(zoe, ann, userRepository.findById(pat).get(), userRepository.findById(sam).get())) {
+            join(player, game);
+        }
+        join(elsewhere, otherGame);
+        decide(pat, game.getId(), briefing, false);
+        decide(sam, game.getId(), otherBriefing, true);
+
+        assertEquals(List.of("Ann Antelope", "Zoe Zebra", "sam@example.org"),
+                repository.findNamesOfPlayersWhoHaveNotDecided(game.getId(), briefing));
+    }
+
+    private Game saveGame() {
+        return gameRepository.save(Game.builder().name("Chem Cows")
+                .startingDate(LocalDateTime.parse("2026-01-01T00:00:00"))
+                .lastDate(LocalDateTime.parse("2026-02-01T00:00:00")).build());
+    }
+
+    private void join(User player, Game game) {
+        farmerRepository.save(Farmer.builder().user(player).game(game).build());
+        entityManager.flush();
+    }
+
     @Test
     void a_decision_is_never_changed() {
         ConsentDecision decision = decide(pat, 1, briefing, true);
@@ -127,12 +181,14 @@ public class ConsentDecisionRepositoryTests {
         assertEquals(List.of(third.getId(), second.getId(), first.getId()), ids);
     }
 
+    // The ones that find names tell nobody what a player decided (see issue #506).
     @Test
-    void the_repository_can_only_add_decisions_and_find_a_players_own_or_a_games_for_research_or_whether_there_are_any() {
+    void the_repository_can_only_add_decisions_and_find_a_players_own_or_a_games_for_research_or_who_has_decided() {
         List<String> methods = Arrays.stream(ConsentDecisionRepository.class.getDeclaredMethods())
                 .map(Method::getName).sorted().toList();
         assertEquals(List.of("existsByConsentBriefingId", "existsByUserIdAndGameIdAndConsentBriefingId",
-                        "findAllByGameIdOrderByIdDesc", "findAllByUserIdOrderByIdDesc", "save"),
+                        "findAllByGameIdOrderByIdDesc", "findAllByUserIdOrderByIdDesc",
+                        "findNamesOfPlayersWhoDecided", "findNamesOfPlayersWhoHaveNotDecided", "save"),
                 methods);
     }
 

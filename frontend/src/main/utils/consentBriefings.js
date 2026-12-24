@@ -68,3 +68,37 @@ export const useWithdrawApproval = (id) =>
     {},
     briefingKey(id),
   );
+
+const GAME_BRIEFINGS_URL = "/api/game/consent-briefings";
+
+/** A game's briefings, and who has decided about them, but not what they decided (see issue #506). */
+export const useGameBriefings = (gameId) =>
+  useBackend([GAME_BRIEFINGS_URL, gameId], {
+    // Stryker disable next-line StringLiteral: Axios defaults an empty method to GET.
+    method: "GET",
+    url: GAME_BRIEFINGS_URL,
+    params: { gameId },
+  });
+
+const useChangeGameBriefings = (gameId, method, path) =>
+  useBackendMutation(
+    (params) => ({
+      method,
+      url: `${GAME_BRIEFINGS_URL}${path}`,
+      params: { gameId, ...params },
+    }),
+    {},
+    [GAME_BRIEFINGS_URL, gameId],
+  );
+
+/** For mutate({ briefingId }). It is refused once a player has decided about the briefing. */
+export const useDetachBriefing = (gameId) =>
+  useChangeGameBriefings(gameId, "DELETE", "");
+
+/** For mutate(). Players are no longer asked, and the briefings stay with the game. */
+export const useStopAsking = (gameId) =>
+  useChangeGameBriefings(gameId, "PUT", "/stop");
+
+/** For mutate(). Players are asked about the game's newest briefing again. */
+export const useAskAgain = (gameId) =>
+  useChangeGameBriefings(gameId, "PUT", "/ask");

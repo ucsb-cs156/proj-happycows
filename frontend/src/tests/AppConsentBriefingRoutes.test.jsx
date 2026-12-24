@@ -18,6 +18,12 @@ vi.mock("main/pages/AdminEditConsentBriefingPage", () => ({
 vi.mock("main/pages/AdminViewConsentBriefingPage", () => ({
   default: () => "consent-briefing-view",
 }));
+vi.mock("main/pages/AdminGameConsentBriefingsPage", () => ({
+  default: () => "briefings-of-a-game",
+}));
+vi.mock("main/pages/NotFoundPage", () => ({
+  default: () => "not-found",
+}));
 vi.mock("main/pages/MyConsentDecisionPage", () => ({
   default: () => "my-consent-decision",
 }));
@@ -38,6 +44,7 @@ describe("Consent briefing routes", () => {
     ["/admin/consent-briefings/create", "consent-briefing-create"],
     ["/admin/consent-briefings/7/edit", "consent-briefing-edit"],
     ["/admin/consent-briefings/7", "consent-briefing-view"],
+    ["/admin/game-consent-briefings/12", "briefings-of-a-game"],
   ])("instructor route %s renders its page", async (path, expectedText) => {
     window.history.pushState({}, "", path);
     const queryClient = new QueryClient({
@@ -73,6 +80,25 @@ describe("Consent briefing routes", () => {
     expect(
       await screen.findByText("consent-briefings-index"),
     ).toBeInTheDocument();
+  });
+
+  test("a player can't open the briefings of a game", async () => {
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.userOnly);
+    window.history.pushState({}, "", "/admin/game-consent-briefings/12");
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    );
+
+    // The roles arrive after the first render, when no one is logged in.
+    await vi.waitFor(() =>
+      expect(axiosMock.history.post.length).toBeGreaterThan(0),
+    );
+    expect(await screen.findByText("not-found")).toBeInTheDocument();
   });
 
   test("a player can open their own decision about a game", async () => {

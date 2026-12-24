@@ -11,13 +11,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.ConsentDecision;
 import edu.ucsb.cs156.happiercows.entities.ConsentElement;
+import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.User;
 import edu.ucsb.cs156.happiercows.errors.ConsentBriefingRefusedException;
 import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
 import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
+import edu.ucsb.cs156.happiercows.models.GameConsentBriefings;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.ConsentDecisionRepository;
+import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -50,6 +53,9 @@ class ConsentBriefingServiceTests {
 
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    FarmerRepository farmerRepository;
 
     @Autowired
     EntityManager entityManager;
@@ -119,6 +125,36 @@ class ConsentBriefingServiceTests {
 
     private String refusal(Runnable action) {
         return assertThrows(ConsentBriefingRefusedException.class, action::run).getMessage();
+    }
+
+    @Test
+    void it_describes_the_briefings_of_a_game_without_saying_what_anybody_decided() {
+        long first = attachNew(game);
+        decide(first);
+        ConsentBriefing second = briefingRepository.findById(saveBriefing()).get();
+        second.getContent().setTitle("Approved study");
+        second.setBetaTestMode(false);
+        second.setProtocolReference("Protocol 7");
+        service.chooseBriefing(game, second.getId(), owner, false);
+        attachNew(otherGame);
+        User pat = userRepository.save(User.builder().email("pat@example.org").fullName("Pat Player").build());
+        farmerRepository.save(Farmer.builder().user(pat).game(game).build());
+
+        Instant firstAttached = find(first).getAttachedAt();
+        Instant secondAttached = find(second.getId()).getAttachedAt();
+        List<GameConsentBriefings.Briefing> expected = List.of(
+                new GameConsentBriefings.Briefing(second.getId(), "Approved study", secondAttached, true, false,
+                        "Protocol 7", true, List.of()),
+                new GameConsentBriefings.Briefing(first, "Study", firstAttached, false, true, null, false,
+                        List.of("owner@example.org")));
+        assertEquals(new GameConsentBriefings("Chem Cows", expected, List.of("Pat Player")), service.describe(game));
+
+        service.stopAsking(game);
+
+        GameConsentBriefings stopped = service.describe(game);
+        assertEquals(List.of(false, false),
+                stopped.briefings().stream().map(GameConsentBriefings.Briefing::active).toList());
+        assertEquals(List.of(), stopped.notDecided());
     }
 
     @Test

@@ -24,6 +24,7 @@ import AdminListGamePageV2 from "main/pages/AdminListGamePageV2";
 import InstructorAdminShowPage from "main/pages/InstructorAdminShowPage";
 import AdminChatPage from "main/pages/AdminChatPage";
 import AdminReportsPage from "main/pages/AdminReportsPage";
+import AdminGameConsentBriefingsPage from "main/pages/AdminGameConsentBriefingsPage";
 import AdminResearchDataPage from "main/pages/AdminResearchDataPage";
 import {
   canManageCourses,
@@ -85,6 +86,10 @@ function App() {
       <Route
         path="/admin/gameactivity/:gameId"
         element={<AdminGameActivityPage />}
+      />
+      <Route
+        path="/admin/game-consent-briefings/:gameId"
+        element={<AdminGameConsentBriefingsPage />}
       />
       <Route
         path="/admin/announcements/:gameId"

@@ -956,6 +956,23 @@ describe("AdminGameCard tests", () => {
     expect(chatButton).toHaveTextContent("Chat");
   });
 
+  test("a button opens the page with the consent briefings of the game", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminGameCard
+            commonItem={gamePlusFixtures.threeGamePlus[0]}
+            currentUser={currentUserFixtures.instructorUser}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const button = screen.getByTestId("AdminGameCard-ConsentBriefings-1");
+    expect(button).toHaveTextContent("Consent Briefings");
+    expect(button).toHaveAttribute("href", "/admin/game-consent-briefings/1");
+  });
+
   test("dashboard button renders with correct href and testid", () => {
     const queryClient = new QueryClient();
     const commonItem = gamePlusFixtures.threeGamePlus[0];

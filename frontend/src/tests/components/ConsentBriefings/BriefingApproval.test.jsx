@@ -218,7 +218,11 @@ describe("BriefingApproval", () => {
   });
 
   test.each([
-    ["in a game", { locked: true }, /^Beta testing\..* take it off the game/],
+    [
+      "in a game",
+      { locked: true },
+      /^Beta testing\..* take it off the game first: List Games has a Consent Briefings button for each game\./,
+    ],
     [
       "not complete",
       { content: { title: "Study", complete: false } },
