@@ -1,0 +1,1 @@
+import{t as e}from"./iframe-D_1xftth.js";e();
