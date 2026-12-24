@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+    <link rel="stylesheet" type="text/css" href="../style.css">
+</head>
+<body>
+
+
+<h1>ConsentElement.java</h1>
+
+<table class="src">
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_1'/>
+1
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_1'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>package edu.ucsb.cs156.happiercows.entities;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_2'/>
+2
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_2'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_3'/>
+3
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_3'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import jakarta.persistence.Column;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_4'/>
+4
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_4'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import jakarta.persistence.Embeddable;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_5'/>
+5
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_5'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import lombok.Data;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_6'/>
+6
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_6'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_7'/>
+7
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_7'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>@Data</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_8'/>
+8
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_8'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>@Embeddable</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_9'/>
+9
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_9'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>public class ConsentElement {</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_10'/>
+10
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_10'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    @Column(length = 1048576)</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_11'/>
+11
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_11'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    private String text;</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_12'/>
+12
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_12'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    private boolean notApplicable;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_13'/>
+13
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_13'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_14'/>
+14
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_14'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public boolean isComplete() {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_15'/>
+15
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_15'>4</a>
+<span>
+1. isComplete : negated conditional &rarr; KILLED<br/>
+2. isComplete : negated conditional &rarr; KILLED<br/>
+3. isComplete : replaced boolean return with true for edu/ucsb/cs156/happiercows/entities/ConsentElement::isComplete &rarr; KILLED<br/>
+4. isComplete : negated conditional &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return notApplicable || (text != null &#38;&#38; !text.isBlank());</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_16'/>
+16
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_16'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@56f3270_17'/>
+17
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_17'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>}</span></pre></td></tr>
+
+
+
+<tr><td></td><td></td><td><h2>Mutations</h2></td></tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@56f3270_15'>15</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@56f3270_15'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>isComplete<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:a_briefing_without_content_has_only_empty_sections()]</span></span> negated conditional &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>isComplete<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:a_briefing_without_content_has_only_empty_sections()]</span></span> negated conditional &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>3.<span><b>3</b><br/><b>Location : </b>isComplete<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:a_briefing_without_content_has_only_empty_sections()]</span></span> replaced boolean return with true for edu/ucsb/cs156/happiercows/entities/ConsentElement::isComplete &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>4.<span><b>4</b><br/><b>Location : </b>isComplete<br/><b>Killed by : </b>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[test-template:approvalNeedsAReference(java.lang.String)]/[test-template-invocation:#2]</span></span> negated conditional &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+</table>
+
+
+<h2>Active mutators</h2>
+<ul>
+<li class='mutator'>CONDITIONALS_BOUNDARY</li>
+<li class='mutator'>EMPTY_RETURNS</li>
+<li class='mutator'>FALSE_RETURNS</li>
+<li class='mutator'>INCREMENTS</li>
+<li class='mutator'>INVERT_NEGS</li>
+<li class='mutator'>MATH</li>
+<li class='mutator'>NEGATE_CONDITIONALS</li>
+<li class='mutator'>NULL_RETURNS</li>
+<li class='mutator'>PRIMITIVE_RETURNS</li>
+<li class='mutator'>TRUE_RETURNS</li>
+<li class='mutator'>VOID_METHOD_CALLS</li>
+
+</ul>
+
+<h2>Tests examined</h2>
+<ul>
+<li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[test-template:approvalNeedsAReference(java.lang.String)]/[test-template-invocation:#1] (2 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[test-template:approvalNeedsAReference(java.lang.String)]/[test-template-invocation:#2] (2 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:a_briefing_without_content_has_only_empty_sections()] (0 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:anIncompleteBriefingCannotBeApproved()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:createStartsInBetaAndBelongsToCaller()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:adminCanManageOthersButCannotChangeLockedBriefing()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:theReferenceOfAnApprovedBriefingCanBeCorrectedInAGameToo()] (2 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:the_file_for_the_committee_has_everything_that_players_will_read()] (1 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:characters_that_a_file_cannot_have_are_left_out(edu.ucsb.cs156.happiercows.documents.DocumentFormat)]/[test-template-invocation:#3] (1 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:sections_that_do_not_apply_or_are_empty_say_so()] (0 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:a_game_without_briefings_cannot_ask_again()] (2 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:choosing_a_briefing_attaches_it_and_makes_it_active()] (2 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:choosing_the_same_briefing_or_still_none_changes_nothing()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:adminListsEveryBriefingOrOnlyTheirOwn()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:a_replaced_briefing_stays_attached_and_is_not_active()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:a_file_of_an_approved_briefing_has_its_reference()] (2 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:theApprovalOfABriefingCanBeTakenAwayUnlessItIsInAGame()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:copyOfABriefingInBetaTestModeIsInBetaTestModeAndBelongsToCaller()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:aReferenceMustFitInItsColumn()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:an_earlier_briefing_cannot_be_chosen_again()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:only_the_owner_or_an_admin_can_attach_a_briefing()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:adminApprovesABriefingAndEditingResetsIt()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.GameControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.GameControllerTests]/[method:eligiblePlayerCanReadGameConsentBriefing()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:copyOfAnApprovedBriefingIsApprovedButNotLocked()] (2 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:only_a_briefing_of_this_game_can_be_detached()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:detaching_the_only_briefing_leaves_none()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:the_briefings_of_a_game_follow_its_owner_the_others_do_not()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:choosing_none_takes_the_briefing_off_the_game_if_nobody_has_decided()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:a_game_can_stop_asking_and_ask_again_about_its_newest_briefing()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:choosing_none_keeps_a_briefing_that_a_player_decided_about_and_it_can_be_chosen_again()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:detaching_a_briefing_that_is_not_active_changes_nothing_else()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[method:a_player_s_copy_of_a_test_says_that_it_is_a_test()] (9 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:a_briefing_stays_with_the_game_once_a_player_has_decided()] (4 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentDecisionControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentDecisionControllerTests]/[method:anyone_gets_only_their_own_decisions()] (3 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:deleting_a_game_frees_only_its_briefings_that_nobody_decided_about()] (5 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:after_the_active_briefing_is_detached_the_one_before_it_is_active()] (7 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:only_a_briefing_that_is_in_no_game_gets_another_owner()] (7 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:a_briefing_can_be_in_only_one_game()] (9 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:only_a_complete_briefing_can_be_attached()] (15 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:characters_that_a_file_cannot_have_are_left_out(edu.ucsb.cs156.happiercows.documents.DocumentFormat)]/[test-template-invocation:#1] (22 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingServiceTests]/[method:it_describes_the_briefings_of_a_game_without_saying_what_anybody_decided()] (10 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:a_file_is_named_after_the_briefing(java.lang.String, java.lang.String)]/[test-template-invocation:#6] (39 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentDecisionControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentDecisionControllerTests]/[method:a_player_records_a_decision_for_themselves()] (15 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:a_file_is_named_after_the_briefing(java.lang.String, java.lang.String)]/[test-template-invocation:#5] (41 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:a_file_is_named_after_the_briefing(java.lang.String, java.lang.String)]/[test-template-invocation:#4] (43 ms)</li><li>edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.controllers.ConsentBriefingControllerTests]/[method:instructorListsOnlyOwnAndCannotAccessOthers()] (38 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:a_file_is_named_after_the_briefing(java.lang.String, java.lang.String)]/[test-template-invocation:#3] (46 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:characters_that_a_file_cannot_have_are_left_out(edu.ucsb.cs156.happiercows.documents.DocumentFormat)]/[test-template-invocation:#2] (54 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:a_file_is_named_after_the_briefing(java.lang.String, java.lang.String)]/[test-template-invocation:#2] (58 ms)</li><li>edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.services.ConsentBriefingFileServiceTests]/[test-template:a_file_is_named_after_the_briefing(java.lang.String, java.lang.String)]/[test-template-invocation:#1] (87 ms)</li><li>edu.ucsb.cs156.happiercows.integration.CreateGameForSomebodyElseIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.CreateGameForSomebodyElseIT]/[method:an_admin_creates_a_game_for_an_instructor_in_their_course_with_their_briefing()] (907 ms)</li><li>edu.ucsb.cs156.happiercows.integration.OwnOnlyIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.OwnOnlyIT]/[test-template:own_only_makes_a_difference_only_for_admins(java.lang.String)]/[test-template-invocation:#4] (958 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT]/[method:a_yes_must_be_for_the_briefing_now_but_a_no_is_always_possible_and_decisions_stay()] (963 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT]/[method:nobody_else_sees_a_decision()] (1006 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentDecisionsIT]/[method:a_player_must_decide_before_joining_and_either_decision_will_do()] (1034 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT]/[method:the_owner_sees_who_has_decided_and_nothing_that_depends_on_what()] (1014 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT]/[method:a_briefing_can_be_attached_to_a_new_game()] (1082 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ResearchDataIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ResearchDataIT]/[method:after_a_player_changes_to_no_the_old_file_is_marked_and_the_next_leaves_them_out()] (1028 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT]/[method:a_briefing_follows_the_rules_from_its_first_game_to_its_last()] (1163 ms)</li><li>edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT.[engine:junit-jupiter]/[class:edu.ucsb.cs156.happiercows.integration.ConsentBriefingsOfAGameIT]/[method:a_briefing_cannot_be_detached_while_a_player_is_deciding()] (1450 ms)</li>
+</ul>
+
+<br/>
+
+Report generated by <a href='https://pitest.org'>PIT</a> 1.22.1
+
+</body>
+</html>
