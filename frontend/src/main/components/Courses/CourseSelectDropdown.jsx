@@ -3,7 +3,8 @@ import { useBackend } from "main/utils/useBackend";
 
 // A dropdown for selecting a Course, backed by coursesUrl (by default
 // /api/course/all; forms that link something to a course use
-// /api/course/managed, the courses the user may manage, see #438).
+// /api/course/managed, the courses the user may manage, see #438), with the
+// request parameters coursesParams (in the instructor view, ownOnly, #500).
 // When includeNoCourseOption is true, a "No Course" option is added at the
 // top, and the field is optional; its value is submitted as null (see
 // issue #251).
@@ -18,11 +19,13 @@ function CourseSelectDropdown({
   includeNoCourseOption = false,
   testIdPrefix = "CourseSelectDropdown",
   coursesUrl = "/api/course/all",
+  coursesParams = {},
 }) {
   // Stryker disable all
-  const { data: courses } = useBackend([coursesUrl], {
+  const { data: courses } = useBackend([coursesUrl, coursesParams], {
     method: "GET",
     url: coursesUrl,
+    params: coursesParams,
   });
   // Stryker restore all
 

@@ -1376,9 +1376,10 @@ describe("GameForm tests", () => {
         },
       );
     });
-    expect(useBackendSpy).toHaveBeenCalledWith("/api/consent-briefings", {
+    expect(useBackendSpy).toHaveBeenCalledWith(["/api/consent-briefings", {}], {
       method: "GET",
       url: "/api/consent-briefings",
+      params: {},
     });
     useBackendSpy.mockRestore();
   });
@@ -1407,7 +1408,7 @@ describe("GameForm tests", () => {
       data:
         key === "/api/game/defaults"
           ? defaultValuesData
-          : key === "/api/consent-briefings"
+          : key[0] === "/api/consent-briefings"
             ? []
             : healthUpdateStrategyListFixtures.real,
     }));
