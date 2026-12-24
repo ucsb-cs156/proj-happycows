@@ -35,7 +35,6 @@ public class MockCurrentUserServiceImpl extends CurrentUserServiceImpl {
 
 
     if (principal instanceof org.springframework.security.core.userdetails.User) {
-      log.info("principal instance of org.springframework.security.core.userdetails.User");
       user = (org.springframework.security.core.userdetails.User) principal;
       googleSub = "fake_" + user.getUsername();
       email = user.getUsername() + "@example.org";
@@ -64,14 +63,10 @@ public class MockCurrentUserServiceImpl extends CurrentUserServiceImpl {
     .lastOnline(lastOnline)
     .build();
     
-    log.info("************** ALERT **********************");
-    log.info("************* MOCK USER********************");
-    log.info("authentication={}",authentication);
-    log.info("securityContext={}",securityContext);
-    log.info("principal={}",principal);
-    log.info("user (spring security) ={}",user);
-    log.info("u (our custom user entity)={}",u);
-    log.info("************** END ALERT ******************");
+    // Only at debug level, because tests ask for the current user very often
+    // (see issue #521). To see it, set
+    // logging.level.edu.ucsb.cs156.happiercows.testconfig=DEBUG
+    log.debug("mock user {} for principal {}", u, principal);
 
     return u;
   }
