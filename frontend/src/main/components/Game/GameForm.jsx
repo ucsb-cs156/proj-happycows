@@ -715,6 +715,7 @@ function GameForm({
               <Form.Label>Owner</Form.Label>
               <Form.Select
                 data-testid={`${testid}-ownerId`}
+                /* Stryker disable next-line StringLiteral : with no owner, the first option has the value "", and React selects the first option when none has the value */
                 value={gameOwnerId ?? ""}
                 disabled={inCourse}
                 onChange={(event) =>
