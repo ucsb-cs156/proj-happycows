@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameConsentBriefings.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.models</a> &gt; <span class="el_source">GameConsentBriefings.java</span></div><h1>GameConsentBriefings.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.models;
+
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * The consent briefings of a game, for the people who manage it: which players
+ * have decided about each, but not what they decided (see issue #506).
+ *
+ * &lt;p&gt;Instructors must never learn that, so do not add anything here that
+ * depends on it. That includes when a player decided, and how often: it would
+ * show that somebody changed their mind.
+ *
+ * @param briefings the one that was attached last comes first
+ * @param notDecided the names of the players in the game who have not decided
+ *     about the active briefing. It is empty if none is active.
+ */
+<span class="fc" id="L18">public record GameConsentBriefings(String gameName, List&lt;Briefing&gt; briefings, List&lt;String&gt; notDecided) {</span>
+
+    /**
+     * @param active whether players are asked about this one now
+     * @param detachable whether no player has decided about it yet
+     * @param decided the names of the players who have decided about it
+     */
+<span class="fc" id="L25">    public record Briefing(</span>
+            long id,
+            String title,
+            Instant attachedAt,
+            boolean active,
+            boolean betaTestMode,
+            String protocolReference,
+            boolean detachable,
+            List&lt;String&gt; decided) {}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
