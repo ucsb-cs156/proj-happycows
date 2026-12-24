@@ -1,3 +1,0 @@
-import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./Footer-BSH-Z4aS.js";import{n as a,t as o}from"./systemInfoFixtures-C_-IBhcY.js";var s,c,l,u,d;function f(){return(f=e((()=>{t(),r(),o(),s=n(),c={title:`layouts/BasicLayout/Footer`,component:i},l=()=>(0,s.jsx)(i,{systemInfo:a.showingAll}),u=l.bind({}),d=[`Default`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`() => {
-  return <Footer systemInfo={systemInfoFixtures.showingAll} />;
-}`,...u.parameters?.docs?.source}}}})))()}f();export{u as Default,d as __namedExportsOrder,c as default};
