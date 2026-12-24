@@ -60,7 +60,7 @@ export function getConsentBriefingSections() {
       guidance:
         "Explain that participation is voluntary, refusal has no penalty, and participants may withdraw without penalty.",
       example:
-        "While participation in the game may be required as a course activity, your informed consent decision (i.e. whether you say yes or no below) will not be made available to the instructor or course staff before course grades are assigned, and therefore cannot and will not impact your grade in this course. In addition, if you change your mind about participation, you may update your consent decision at any time by logging into the HappyCows website, and then clicking on your email address in the upper right hand corner (on a phone or a small screen, it is in the menu, ☰). There you will find a place where you can see your previous informed consent decisions and update them.",
+        "While participation in the game may be required as a course activity, your informed consent decision (i.e. whether you say yes or no below) will not be made available to the instructor or course staff before course grades are assigned, and therefore cannot and will not impact your grade in this course. Your instructor can see whether you have answered this question, so that they can remind you to answer, but not what you answered. In addition, if you change your mind about participation, you may update your consent decision at any time by logging into the HappyCows website, and then clicking on your email address in the upper right hand corner (on a phone or a small screen, it is in the menu, ☰). There you will find a place where you can see your previous informed consent decisions and update them.",
     },
     {
       key: "element9",
