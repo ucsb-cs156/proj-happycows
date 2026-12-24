@@ -55,7 +55,8 @@ const AdminCreateGamePage = () => {
   return (
     <BasicLayout>
       <h2>Create Game</h2>
-      <GameForm submitAction={submitAction} />
+      {/* an admin can create the game for somebody else (#499) */}
+      <GameForm submitAction={submitAction} chooseOwner />
     </BasicLayout>
   );
 };

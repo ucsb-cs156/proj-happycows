@@ -47,4 +47,8 @@ public class CreateGameParams {
 
     // Optional id of the consent briefing attached to this game.
     private Long consentBriefingId;
+
+    // Optional id of the owner of the game (#499). Only an admin may choose
+    // somebody else; null means whoever creates the game.
+    private Long ownerId;
 }

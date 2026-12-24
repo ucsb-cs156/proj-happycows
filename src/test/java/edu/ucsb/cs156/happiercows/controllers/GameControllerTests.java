@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -598,6 +599,116 @@ public class GameControllerTests extends ControllerTestCase {
         Map<String, Object> json = responseToJson(response);
         assertEquals("CourseManagementDeniedException", json.get("type"));
         assertEquals(message, json.get("message"));
+    }
+
+    // See issue #499: an admin can choose the owner of a new game.
+
+    private CreateGameParams paramsWithOwner(Long ownerId, Long courseId) {
+        CreateGameParams params = validGameParamsInCourse(courseId);
+        params.setOwnerId(ownerId);
+        params.setConsentBriefingId(8L);
+        return params;
+    }
+
+    /** Creates the game, and returns the owner that it was saved with. */
+    private Long createAndGetOwner(CreateGameParams params) throws Exception {
+        when(gameRepository.save(any(Game.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(params)))
+                .andExpect(status().isOk());
+        ArgumentCaptor<Game> saved = ArgumentCaptor.forClass(Game.class);
+        verify(gameRepository).save(saved.capture());
+        return saved.getValue().getOwnerId();
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @ParameterizedTest
+    @CsvSource({ "true,false", "false,true", "true,true" })
+    public void an_admin_can_create_a_game_for_an_instructor_or_an_admin(boolean instructor, boolean admin) throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(
+                User.builder().id(7L).fullName("Ines Instructor").instructor(instructor).admin(admin).build()));
+
+        assertEquals(7L, createAndGetOwner(paramsWithOwner(7L, 5L)));
+
+        // the course and the briefing must be the new owner's, and those
+        // checks know who is asking
+        ArgumentCaptor<CurrentUser> asking = ArgumentCaptor.forClass(CurrentUser.class);
+        verify(courseAccessService).checkCanLinkGameToCourse(asking.capture(), eq(7L), eq("Game"), eq(5L));
+        assertEquals(1L, asking.getValue().getUser().getId());
+        ArgumentCaptor<Game> game = ArgumentCaptor.forClass(Game.class);
+        verify(consentBriefingService).chooseBriefing(game.capture(), eq(8L), eq(1L), eq(true));
+        assertEquals(7L, game.getValue().getOwnerId());
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @ParameterizedTest
+    @CsvSource(value = { "NULL", "1" }, nullValues = "NULL")
+    public void a_game_belongs_to_the_admin_who_creates_it_unless_they_choose_somebody_else(Long ownerId) throws Exception {
+        assertEquals(1L, createAndGetOwner(paramsWithOwner(ownerId, null)));
+
+        verify(userRepository, never()).findById(any());
+        verify(courseAccessService).checkCanLinkGameToCourse(any(), eq(1L), eq("Game"), isNull());
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @ParameterizedTest
+    @CsvSource(value = { "NULL", "1" }, nullValues = "NULL")
+    public void an_instructor_s_game_is_their_own(Long ownerId) throws Exception {
+        assertEquals(1L, createAndGetOwner(paramsWithOwner(ownerId, 5L)));
+    }
+
+    @WithMockUser(roles = {"INSTRUCTOR"})
+    @Test
+    public void an_instructor_can_t_create_a_game_for_somebody_else() throws Exception {
+        MvcResult response = mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(paramsWithOwner(7L, null))))
+                .andExpect(status().isForbidden())
+                .andReturn();
+
+        assertEquals(Map.of(
+                "type", "GameOwnerChoiceDeniedException",
+                "message", "Only an admin can create a game for somebody else. Leave out the owner, and the game will be yours."),
+                responseToJson(response));
+        verify(userRepository, never()).findById(any());
+        verify(gameRepository, never()).save(any(Game.class));
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @ParameterizedTest
+    @CsvSource(value = { "Pat Player,pat@ucsb.edu,Pat Player", "NULL,pat@ucsb.edu,pat@ucsb.edu" }, nullValues = "NULL")
+    public void an_admin_can_t_create_a_game_for_somebody_who_can_t_own_one(String fullName, String email, String named) throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(
+                User.builder().id(7L).fullName(fullName).email(email).build()));
+
+        MvcResult response = mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(paramsWithOwner(7L, null))))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+
+        assertEquals(Map.of(
+                "type", "GameOwnerRefusedException",
+                "message", named + " can't own a game, because they are not an instructor or an admin."
+                        + " Choose another owner, or first make them an instructor on the Users page."),
+                responseToJson(response));
+        verify(gameRepository, never()).save(any(Game.class));
+    }
+
+    @WithMockUser(roles = {"ADMIN"})
+    @Test
+    public void an_admin_can_t_create_a_game_for_a_user_who_doesn_t_exist() throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.empty());
+
+        MvcResult response = mockMvc.perform(post("/api/game/new").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(paramsWithOwner(7L, null))))
+                .andExpect(status().isNotFound())
+                .andReturn();
+
+        assertEquals("User with id 7 not found", responseToJson(response).get("message"));
+        verify(gameRepository, never()).save(any(Game.class));
     }
 
     /** Checks that the course was checked for this user, and their game. */
@@ -2873,15 +2984,20 @@ public class GameControllerTests extends ControllerTestCase {
         return captor.getValue();
     }
 
+    // Since #499, an admin can choose the owner of a new game, but editing a
+    // game never changes its owner (that is done on the List Games page).
     @WithMockUser(roles = {"ADMIN"})
     @Test
-    public void a_new_game_is_owned_by_its_creator_whatever_the_request_says() throws Exception {
+    public void a_new_game_gets_the_owner_that_an_admin_chooses() throws Exception {
+        when(userRepository.findById(42L))
+                .thenReturn(Optional.of(User.builder().id(42L).instructor(true).build()));
+
         mockMvc.perform(post("/api/game/new").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(GAME_REQUEST_WITH_AN_OWNER))
                 .andExpect(status().isOk());
 
-        assertEquals(1L, savedGame().getOwnerId());
+        assertEquals(42L, savedGame().getOwnerId());
     }
 
     @WithMockUser(roles = {"ADMIN"})

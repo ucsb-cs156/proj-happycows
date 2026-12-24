@@ -82,6 +82,32 @@ describe("AdminCreateGamePage tests", () => {
     expect(await screen.findByText("Create Game")).toBeInTheDocument();
   });
 
+  // See issue #499
+  test("an admin can choose the owner of the game", async () => {
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.adminUser);
+    axiosMock.onGet("/api/admin/owners").reply(200, {
+      people: [
+        { id: 1, fullName: "Ada Admin", email: "a@ucsb.edu", canOwn: true },
+      ],
+      courses: {},
+      games: {},
+    });
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminCreateGamePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByLabelText("Owner")).toHaveDisplayValue(
+      "Ada Admin (a@ucsb.edu)",
+    );
+  });
+
   test("When you fill in form and click submit, the right things happens", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     axiosMock.onPost("/api/game/new").reply(200, {

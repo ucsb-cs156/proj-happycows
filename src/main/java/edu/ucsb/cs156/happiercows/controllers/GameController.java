@@ -14,9 +14,12 @@ import edu.ucsb.cs156.happiercows.models.DashboardSettingsParams;
 import edu.ucsb.cs156.happiercows.models.HealthUpdateStrategyList;
 import edu.ucsb.cs156.happiercows.errors.CourseAccessDeniedException;
 import edu.ucsb.cs156.happiercows.errors.GameHiddenException;
+import edu.ucsb.cs156.happiercows.errors.GameOwnerChoiceDeniedException;
+import edu.ucsb.cs156.happiercows.errors.GameOwnerRefusedException;
 import edu.ucsb.cs156.happiercows.errors.ConsentDecisionRequiredException;
 import edu.ucsb.cs156.happiercows.repositories.GameStatsRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.repositories.UserRepository;
 import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
 import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.services.CourseAccessService;
@@ -88,6 +91,9 @@ public class GameController extends ApiController {
 
     @Autowired
     ConsentBriefingService consentBriefingService;
+
+    @Autowired
+    UserRepository userRepository;
 
     @Value("${app.game.default.startingBalance}")
     private double defaultStartingBalance;
@@ -319,7 +325,7 @@ public class GameController extends ApiController {
             @Parameter(name="request body") @RequestBody CreateGameParams params
     ) throws JsonProcessingException {
 
-        Long ownerId = getCurrentUser().getUser().getId();
+        Long ownerId = chooseOwner(getCurrentUser().getUser(), params.getOwnerId());
         courseAccessService.checkCanLinkGameToCourse(
                 getCurrentUser(), ownerId, params.getName(), params.getCourseId());
 
@@ -392,6 +398,26 @@ public class GameController extends ApiController {
         String body = mapper.writeValueAsString(saved);
 
         return ResponseEntity.ok().body(body);
+    }
+
+    /**
+     * The owner of a new game (#499): whoever creates it, unless an admin
+     * chooses somebody else who can own games, as on the List Games page.
+     */
+    private Long chooseOwner(User creator, Long requestedOwnerId) {
+        if (requestedOwnerId == null || requestedOwnerId.equals(creator.getId())) {
+            return creator.getId();
+        }
+        if (!isAdmin()) {
+            throw new GameOwnerChoiceDeniedException();
+        }
+        User owner = userRepository.findById(requestedOwnerId)
+                .orElseThrow(() -> new EntityNotFoundException(User.class, requestedOwnerId));
+        if (!owner.isAdmin() && !owner.isInstructor()) {
+            throw new GameOwnerRefusedException(
+                    owner.getFullName() != null ? owner.getFullName() : owner.getEmail());
+        }
+        return requestedOwnerId;
     }
 
     private boolean isAdmin() {

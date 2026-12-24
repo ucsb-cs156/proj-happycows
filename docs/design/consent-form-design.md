@@ -86,7 +86,9 @@ course has the owner of the course.
    So can a briefing whose game was deleted. Admins see the owner of each briefing there; the owner of a briefing in a game
    has no **Change** button, but the name of the game.
 4. **Choosing a briefing for a game.** An instructor sees only their own briefings. An admin sees all of them, so the form for
-   a game offers an admin only the free briefings of the game's owner. A new game belongs to the admin who creates it.
+   a game offers an admin only the free briefings of the game's owner. A new game belongs to the admin who creates it,
+   unless they choose another owner on **Create Game** ([#499](https://github.com/ucsb-cs156/proj-happycows/issues/499)).
+   Then the form offers the briefings of the chosen owner, and takes off a briefing of the owner before.
 
 Before these rules, a game could have a briefing of somebody else. The migration `032_give_briefings_the_owner_of_their_game`
 gives each briefing in a game with an owner the owner of the game.
