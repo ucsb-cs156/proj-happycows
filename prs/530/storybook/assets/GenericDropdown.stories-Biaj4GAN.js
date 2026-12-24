@@ -1,0 +1,7 @@
+import{a as e,n as t}from"./rolldown-runtime-DkW27tQK.js";import{t as n}from"./react-B6tGW3fj.js";import{t as r}from"./jsx-runtime-ATHzeHXA.js";import{n as i,t as a}from"./GenericDropdown-esv6RD1d.js";var o,s,c,l,u,d,f;function p(){return(p=t((()=>{o=e(n()),i(),s=r(),c={title:`components/Utils/GenericDropdown`,component:a},l=e=>{let[t,n]=(0,o.useState)(e.value);return(0,s.jsx)(a,{...e,value:t,setValue:n})},u=l.bind({}),u.args={value:`ASC`,values:[`ASC`,`DESC`],labels:{ASC:`Ascending`,DESC:`Descending`},controlId:`Story.SortDirection`,label:`Sort Direction`},d=l.bind({}),d.args={value:`20`,values:[`20`,`50`,`100`],controlId:`Story.PageSize`,label:`Page Size`},f=[`WithLabels`,`WithoutLabels`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  const [value, setValue] = useState(args.value);
+  return <GenericDropdown {...args} value={value} setValue={setValue} />;
+}`,...u.parameters?.docs?.source}}},d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`args => {
+  const [value, setValue] = useState(args.value);
+  return <GenericDropdown {...args} value={value} setValue={setValue} />;
+}`,...d.parameters?.docs?.source}}}})))()}p();export{u as WithLabels,d as WithoutLabels,f as __namedExportsOrder,c as default};
