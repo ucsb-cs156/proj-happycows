@@ -73,10 +73,13 @@ describe("AdminCreateAnnouncementsPage tests", () => {
       </QueryClientProvider>,
     );
 
-    const heading = await screen.findByRole("heading", { level: 2 });
-    expect(heading).toHaveTextContent(
-      "Create Announcement for Game Sample Game",
-    );
+    // The heading is there before the game, so wait for the game's name.
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Create Announcement for Game Sample Game",
+      }),
+    ).toBeInTheDocument();
   });
 
   test("correct href for create announcements button as an admin", async () => {
