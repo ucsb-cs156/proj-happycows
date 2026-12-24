@@ -1,0 +1,19 @@
+/*
+ * The windows to buy and sell cows on a phone (#460).
+ */
+
+/* Room for all of a six-digit number, but not the whole width of the window */
+.cows-modal .cow-count-input {
+  min-width: 6rem;
+  max-width: 10rem;
+}
+
+/*
+ * A close button that is easy to tap: 44 pixels square, the size of a phone's
+ * own buttons, instead of 32. The negative margins keep the header as tall
+ * as before.
+ */
+.cows-modal .modal-header .btn-close {
+  padding: 0.875rem;
+  margin: -0.875rem -0.875rem -0.875rem auto;
+}

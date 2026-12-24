@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Modal, Button, Form, Table } from "react-bootstrap";
 import { toast } from "react-toastify";
+import "main/components/Game/CowsModals.css";
 
 // What one cow from a herd sells for: the cow price scaled by the herd's
 // health (as a percentage), minus the selling fee. Matches the backend.
@@ -56,7 +57,16 @@ const SellHerdsModal = ({ isOpen, onClose, herds = [], game, onSell }) => {
   };
 
   return (
-    <Modal data-testid="sell-herds-modal" show={isOpen} onHide={handleClose}>
+    // scrollable: when the window is taller than the screen, as on a phone
+    // held sideways, only the list of herds scrolls, so Cancel and Sell can
+    // always be reached (#460)
+    <Modal
+      data-testid="sell-herds-modal"
+      show={isOpen}
+      onHide={handleClose}
+      className="cows-modal"
+      scrollable
+    >
       <Modal.Header closeButton>
         <Modal.Title>Sell cows</Modal.Title>
       </Modal.Header>
@@ -87,7 +97,10 @@ const SellHerdsModal = ({ isOpen, onClose, herds = [], game, onSell }) => {
                       <Form.Control
                         data-testid={`sell-herds-modal-input-${herd.id}`}
                         aria-label={`Cows to sell from Herd #${herd.herdNumber}`}
+                        className="cow-count-input"
                         type="number"
+                        // a phone shows its number keypad
+                        inputMode="numeric"
                         min="0"
                         max={herd.numCows}
                         // Stryker disable next-line StringLiteral: a number input shows any non-number text as empty

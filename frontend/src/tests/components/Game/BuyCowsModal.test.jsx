@@ -179,7 +179,7 @@ describe("BuyCowsModal", () => {
       />,
     );
 
-    fireEvent.click(screen.getByTestId("buy-cows-modal-close"));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(mockOnClose).toHaveBeenCalled();
     expect(mockSetNumber).toHaveBeenCalledWith(1);
   });
@@ -424,18 +424,35 @@ describe("BuyCowsModal", () => {
       "style",
       expect.stringContaining("border-top"),
     );
-    expect(screen.getByTestId("buy-cows-modal-input")).toHaveStyle(
-      "width: 20%",
+  });
+
+  test("is easy to use on a phone (#460)", () => {
+    render(
+      <BuyCowsModal
+        isOpen={true}
+        onClose={mockOnClose}
+        setNumber={mockSetNumber}
+        number={123456}
+      />,
     );
-    expect(screen.getByTestId("buy-cows-modal-close")).toHaveStyle(
-      "color: rgb(0, 0, 0); border-color: #fff; background-color: rgb(255, 255, 255);",
+
+    // CowsModals.css gives the close button and the number box their sizes
+    expect(screen.getByTestId("buy-cows-modal").closest(".modal")).toHaveClass(
+      "cows-modal",
     );
-    expect(screen.getByTestId("buy-cows-modal-close").style.color).toBe(
-      "rgb(0, 0, 0)",
+    // the same title and close button as the window to sell cows
+    expect(screen.getByText("Buy cows")).toHaveClass("modal-title");
+    expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+      "btn-close",
     );
-    expect(screen.getByTestId("buy-cows-modal-closeGroup")).toHaveStyle(
-      "display: flex; justify-content: right",
+    // the label belongs to the number box, which asks for the number keypad
+    const input = screen.getByLabelText(
+      "Please specify the number of cows you'd like to buy below.",
     );
+    expect(input).toBe(screen.getByTestId("buy-cows-modal-input"));
+    expect(input).toHaveAttribute("inputmode", "numeric");
+    expect(input).toHaveClass("cow-count-input");
+    expect(input).toHaveValue(123456);
   });
 
   // Regression tests ported from the f26-15 team's fix

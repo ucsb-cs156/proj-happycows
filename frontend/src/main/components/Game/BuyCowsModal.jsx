@@ -2,6 +2,7 @@ import React from "react";
 import { Modal, Button, Form } from "react-bootstrap";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import "main/components/Game/CowsModals.css";
 
 // Only a string of digits is a valid cow quantity. Number.isInteger alone
 // would accept "1e2", "1.0" and "" (all of which Number() converts to an
@@ -68,38 +69,28 @@ const BuyCowsModal = ({
   }
 
   return (
-    <Modal data-testid={"buy-cows-modal"} show={isOpen} onHide={handleClose}>
+    <Modal
+      data-testid={"buy-cows-modal"}
+      show={isOpen}
+      onHide={handleClose}
+      className="cows-modal"
+    >
       <Form noValidate onSubmit={handleSubmit}>
+        {/* The same close button as in the window to sell cows (#460) */}
+        <Modal.Header closeButton>
+          <Modal.Title>Buy cows</Modal.Title>
+        </Modal.Header>
         <Modal.Body>
-          <Form.Group
-            data-testid={"buy-cows-modal-closeGroup"}
-            style={{ display: "flex", justifyContent: "right" }}
-          >
-            <Button
-              data-testid={"buy-cows-modal-close"}
-              style={{
-                color: "#000",
-                borderColor: "#fff",
-                backgroundColor: "#fff",
-              }}
-              type="button"
-              className="close"
-              aria-label="Close"
-              onClick={handleClose}
-            >
-              <span aria-hidden="true">&times;</span>
-            </Button>
-          </Form.Group>
-          <Form.Group>
+          <Form.Group controlId="buy-cows-modal-number">
             <Form.Label>
               Please specify the number of cows you'd like to buy below.
             </Form.Label>
-          </Form.Group>
-          <Form.Group>
             <Form.Control
               data-testid={"buy-cows-modal-input"}
-              style={{ width: "20%" }}
+              className="cow-count-input"
               type="number"
+              // a phone shows its number keypad
+              inputMode="numeric"
               value={number}
               onChange={handleInputChange}
               min="1"
