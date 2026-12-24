@@ -73,10 +73,13 @@ describe("AdminCreateAnnouncementsPage tests", () => {
       </QueryClientProvider>,
     );
 
-    const heading = await screen.findByRole("heading", { level: 2 });
-    expect(heading).toHaveTextContent(
-      "Create Announcement for Game Sample Game",
-    );
+    // The heading is there before the game, so wait for the game's name.
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Create Announcement for Game Sample Game",
+      }),
+    ).toBeInTheDocument();
   });
 
   test("correct href for create announcements button as an admin", async () => {
@@ -275,5 +278,26 @@ describe("AdminCreateAnnouncementsPage tests", () => {
     expect(mockedNavigate).toHaveBeenCalledWith({
       to: "/admin/announcements/1",
     });
+  });
+
+  test("in the instructor view, goes back to the announcements in that view (#500)", () => {
+    const mutationSpy = vi
+      .spyOn(backend, "useBackendMutation")
+      .mockReturnValue({ isSuccess: true, mutate: vi.fn() });
+
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/instructor/announcements/1/create"]}>
+          <AdminCreateAnnouncementsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(mockedNavigate).toHaveBeenLastCalledWith({
+      to: "/instructor/announcements/1",
+    });
+    // before the real hook comes back, which uses more hooks
+    unmount();
+    mutationSpy.mockRestore();
   });
 });

@@ -6,9 +6,11 @@ import { toast } from "react-toastify";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { datetimeLocalToIsoDateTime } from "main/utils/announcementUtils";
 import { useParams } from "react-router";
+import { useViewPath } from "main/utils/instructorView";
 
 const AdminCreateAnnouncementsPage = () => {
   const { gameId } = useParams();
+  const viewPath = useViewPath();
 
   // Stryker disable all
   const { data: gamePlus } = useBackend([`/api/game/plus?id=${gameId}`], {
@@ -68,7 +70,7 @@ const AdminCreateAnnouncementsPage = () => {
   };
 
   if (mutation.isSuccess) {
-    return <Navigate to={`/admin/announcements/${gameId}`} />;
+    return <Navigate to={viewPath(`/admin/announcements/${gameId}`)} />;
   }
 
   return (

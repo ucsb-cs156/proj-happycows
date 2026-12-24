@@ -23,13 +23,21 @@ describe("AdminJobLogPage tests", () => {
       .reply(200, apiCurrentUserFixtures.adminUser);
   });
 
-  const renderPage = (id) =>
+  const renderPage = (id, view = "admin") =>
     render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[`/admin/jobs/logs/${id}`]}>
+        <MemoryRouter initialEntries={[`/${view}/jobs/logs/${id}`]}>
           <Routes>
             <Route path="/admin/jobs/logs/:id" element={<AdminJobLogPage />} />
+            <Route
+              path="/instructor/jobs/logs/:id"
+              element={<AdminJobLogPage />}
+            />
             <Route path="/admin/jobs" element={<p>Admin Jobs Page stub</p>} />
+            <Route
+              path="/instructor/jobs"
+              element={<p>Instructor Jobs Page stub</p>}
+            />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -90,5 +98,22 @@ describe("AdminJobLogPage tests", () => {
     renderPage(7);
 
     expect(await screen.findByText("my own job")).toBeInTheDocument();
+  });
+
+  test("in the instructor view, an admin gets the log of their own job, and goes back to that view", async () => {
+    axiosMock.onGet("/api/jobs/logs/7").reply(200, "every job");
+    axiosMock.onGet("/api/jobs/mine/logs/7").reply(200, "my own job");
+
+    renderPage(7, "instructor");
+
+    expect(await screen.findByText("my own job")).toBeInTheDocument();
+    expect(axiosMock.history.get.map((r) => r.url)).not.toContain(
+      "/api/jobs/logs/7",
+    );
+
+    fireEvent.click(screen.getByTestId("AdminJobLogPage-back-button"));
+    expect(
+      await screen.findByText("Instructor Jobs Page stub"),
+    ).toBeInTheDocument();
   });
 });

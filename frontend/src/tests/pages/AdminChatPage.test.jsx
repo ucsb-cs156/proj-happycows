@@ -97,4 +97,14 @@ describe("AdminChatPage tests (coverage + Stryker)", () => {
 
     expect(ChatHistoryPageSpy.mock.calls[0][0].canSetCooldown).toBe(false);
   });
+
+  test("an admin in the instructor view can't set the cooldown (#500)", () => {
+    render(
+      <MemoryRouter initialEntries={["/instructor/chat/1"]}>
+        <AdminChatPage />
+      </MemoryRouter>,
+    );
+
+    expect(ChatHistoryPageSpy.mock.calls[0][0].canSetCooldown).toBe(false);
+  });
 });

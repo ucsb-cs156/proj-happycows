@@ -4,6 +4,7 @@ import OurTable, { ButtonColumn } from "main/components/OurTable";
 import PageSizeSelector from "main/components/Utils/PageSizeSelector";
 import usePageSize from "main/utils/usePageSize";
 import { useNavigate } from "react-router";
+import { useViewPath } from "main/utils/instructorView";
 import { useBackendMutation } from "main/utils/useBackend";
 import {
   cellToAxiosParamsDeleteReport,
@@ -26,6 +27,7 @@ export default function ReportTable({
   const testid = "ReportTable";
 
   const navigate = useNavigate();
+  const viewPath = useViewPath();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPurgeModal, setShowPurgeModal] = useState(false);
@@ -51,7 +53,7 @@ export default function ReportTable({
   );
 
   const reportCallback = (cell) => {
-    const route = `/admin/report/${cell.row.values["id"]}`;
+    const route = viewPath(`/admin/report/${cell.row.values["id"]}`);
     if (storybook) {
       window.alert(`would navigate to ${route}`);
     } else {

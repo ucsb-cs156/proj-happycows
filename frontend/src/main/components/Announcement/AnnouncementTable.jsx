@@ -8,6 +8,7 @@ import {
 import { useNavigate } from "react-router";
 import { hasRole } from "main/utils/currentUser";
 import { formatDateTime } from "main/utils/dateUtils";
+import { useViewPath } from "main/utils/instructorView";
 
 export default function AnnouncementTable({
   announcements,
@@ -15,9 +16,12 @@ export default function AnnouncementTable({
   gameId,
 }) {
   const navigate = useNavigate();
+  const viewPath = useViewPath();
 
   const editCallback = (cell) => {
-    navigate(`/admin/announcements/${gameId}/edit/${cell.row.values.id}`);
+    navigate(
+      viewPath(`/admin/announcements/${gameId}/edit/${cell.row.values.id}`),
+    );
   };
 
   const deleteMutation = useBackendMutation(

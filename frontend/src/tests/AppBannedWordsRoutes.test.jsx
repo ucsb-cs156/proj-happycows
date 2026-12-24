@@ -15,12 +15,12 @@ vi.mock("main/pages/NotFoundPage", () => ({ default: () => "not-found" }));
 describe("The route to the banned words", () => {
   const axiosMock = new AxiosMockAdapter(axios);
 
-  const renderAppAs = (user) => {
+  const renderAppAs = (user, path = "/admin/bannedwords") => {
     axiosMock.reset();
     // somebody who isn't logged in gets 403
     axiosMock.onGet("/api/currentUser").reply(user ? 200 : 403, user);
     axiosMock.onPost("/api/currentUser/last-online").reply(200, {});
-    window.history.pushState({}, "", "/admin/bannedwords");
+    window.history.pushState({}, "", path);
 
     render(
       <QueryClientProvider
@@ -34,19 +34,32 @@ describe("The route to the banned words", () => {
   };
 
   test.each([
-    ["an instructor", apiCurrentUserFixtures.instructorUser],
-    ["an admin", apiCurrentUserFixtures.adminUser],
-  ])("%s can open the banned words", async (_name, user) => {
-    renderAppAs(user);
+    [
+      "an instructor",
+      apiCurrentUserFixtures.instructorUser,
+      "/admin/bannedwords",
+    ],
+    ["an admin", apiCurrentUserFixtures.adminUser, "/admin/bannedwords"],
+    // in the instructor view (#500)
+    [
+      "an instructor",
+      apiCurrentUserFixtures.instructorUser,
+      "/instructor/bannedwords",
+    ],
+    ["an admin", apiCurrentUserFixtures.adminUser, "/instructor/bannedwords"],
+  ])("%s can open the address %s", async (_name, user, path) => {
+    renderAppAs(user, path);
 
     expect(await screen.findByText("banned-words")).toBeInTheDocument();
   });
 
   test.each([
-    ["a player", apiCurrentUserFixtures.userOnly],
-    ["somebody who isn't logged in", null],
-  ])("%s can't open the banned words", async (_name, user) => {
-    renderAppAs(user);
+    ["a player", apiCurrentUserFixtures.userOnly, "/admin/bannedwords"],
+    ["somebody who isn't logged in", null, "/admin/bannedwords"],
+    ["a player", apiCurrentUserFixtures.userOnly, "/instructor/bannedwords"],
+    ["somebody who isn't logged in", null, "/instructor/bannedwords"],
+  ])("%s can't open the address %s", async (_name, user, path) => {
+    renderAppAs(user, path);
 
     expect(await screen.findByText("not-found")).toBeInTheDocument();
     expect(screen.queryByText("banned-words")).not.toBeInTheDocument();

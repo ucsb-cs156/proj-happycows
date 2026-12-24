@@ -101,6 +101,24 @@ describe("AdminViewReportPage tests", () => {
     expect(mockedNavigate).toHaveBeenCalledWith("/admin/reports");
   });
 
+  test("in the instructor view, back to reports stays in that view", async () => {
+    setupAdminUser();
+    axiosMock
+      .onGet("/api/reports/byReportId")
+      .reply(200, reportFixtures.threeReports[0]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/instructor/report/17"]}>
+          <AdminViewReportPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Back to Reports"));
+    expect(mockedNavigate).toHaveBeenLastCalledWith("/instructor/reports");
+  });
+
   test("CSV button has correct address", async () => {
     setupAdminUser();
     const queryClient = new QueryClient();

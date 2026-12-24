@@ -345,8 +345,8 @@ describe("SetCowHealthForm tests", () => {
 
     await waitFor(() => {
       expect(useBackendSpy).toHaveBeenCalledWith(
-        ["/api/game/all"],
-        { url: "/api/game/all" },
+        ["/api/game/all", {}],
+        { url: "/api/game/all", params: {} },
         [],
       );
     });
@@ -369,6 +369,12 @@ describe("SetCowHealthForm tests", () => {
 
     expect(await screen.findByTestId("SetCowHealthForm-game-2")).toBeChecked();
     expect(screen.getAllByRole("radio")).toHaveLength(1);
+    // only your own games, for an admin in the instructor view too (#500)
+    expect(
+      axiosMock.history.get
+        .filter(({ url }) => url === "/api/game/managedplus")
+        .map(({ params }) => params),
+    ).toContainEqual({ ownOnly: true });
 
     fireEvent.click(screen.getByTestId("SetCowHealthForm-Submit-Button"));
     await waitFor(() =>

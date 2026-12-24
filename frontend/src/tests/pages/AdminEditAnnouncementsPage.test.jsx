@@ -450,4 +450,25 @@ describe("AdminEditAnnouncementsPage tests", () => {
       mutationSpy.mockRestore();
     }
   });
+
+  test("in the instructor view, goes back to the announcements in that view (#500)", () => {
+    const mutationSpy = vi
+      .spyOn(backend, "useBackendMutation")
+      .mockReturnValue({ isSuccess: true, mutate: vi.fn() });
+
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/instructor/announcements/1/edit/1"]}>
+          <AdminEditAnnouncementsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(mockedNavigate).toHaveBeenLastCalledWith({
+      to: "/instructor/announcements/1",
+    });
+    // before the real hook comes back, which uses more hooks
+    unmount();
+    mutationSpy.mockRestore();
+  });
 });

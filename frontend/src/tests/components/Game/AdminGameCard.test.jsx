@@ -16,8 +16,14 @@ const { mockHasRole } = vi.hoisted(() => ({
   mockHasRole: vi.fn(),
 }));
 
+// The roles come from mockHasRole, also for the instructor view (#500)
 vi.mock("main/utils/currentUser", () => ({
   hasRole: (...args) => mockHasRole(...args),
+  canManageCourses: (user) =>
+    mockHasRole(user, "ROLE_ADMIN") || mockHasRole(user, "ROLE_INSTRUCTOR"),
+  isInstructorOnly: (user) =>
+    mockHasRole(user, "ROLE_INSTRUCTOR") && !mockHasRole(user, "ROLE_ADMIN"),
+  useCurrentUser: () => ({ data: undefined }),
 }));
 
 const mockToast = vi.fn();
@@ -271,6 +277,79 @@ describe("AdminGameCard tests", () => {
     );
 
     useBackendMutationSpy.mockRestore();
+  });
+
+  // See issue #500
+  describe("in the instructor view", () => {
+    const renderAt = (path) =>
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={[path]}>
+            <AdminGameCard
+              commonItem={{
+                ...gamePlusFixtures.threeGamePlus[1],
+                // in a course, so that it has an Activity button
+                game: {
+                  ...gamePlusFixtures.threeGamePlus[1].game,
+                  courseId: 5,
+                },
+              }}
+              currentUser={currentUserFixtures.adminUser}
+            />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+    test.each([
+      ["an admin who is also an instructor", () => true],
+      ["an admin", (_user, role) => role === "ROLE_ADMIN"],
+    ])(
+      "%s gets no admin-only controls, and the links stay in the view",
+      (_name, roles) => {
+        mockHasRole.mockImplementation(roles);
+        const useBackendMutationSpy = vi.spyOn(
+          useBackend,
+          "useBackendMutation",
+        );
+
+        renderAt("/instructor/listgamev2");
+
+        expect(screen.getByTestId("AdminGameCard-2")).toBeInTheDocument();
+        expect(screen.queryByText("Owner:")).not.toBeInTheDocument();
+        expect(screen.queryByText("Research Data")).not.toBeInTheDocument();
+        for (const [testid, path] of [
+          ["Announcements", "announcements"],
+          ["Chat", "chat"],
+          ["Dashboard", "dashboard"],
+          ["ConsentBriefings", "game-consent-briefings"],
+          ["Activity", "gameactivity"],
+        ]) {
+          expect(
+            screen.getByTestId(`AdminGameCard-${testid}-2`),
+          ).toHaveAttribute("href", `/instructor/${path}/2`);
+        }
+        fireEvent.click(screen.getByTestId("AdminGameCard-Edit-2"));
+        expect(mockedNavigate).toHaveBeenCalledWith("/instructor/editgame/2");
+        // deleting reloads the list of the instructor view
+        expect(useBackendMutationSpy).toHaveBeenCalledWith(
+          expect.any(Function),
+          { onSuccess: onDeleteSuccess },
+          ["/api/game/managedplus"],
+        );
+        useBackendMutationSpy.mockRestore();
+      },
+    );
+
+    test("the links stay under /admin elsewhere", () => {
+      renderAt("/admin/listgamev2");
+
+      expect(screen.getByTestId("AdminGameCard-Chat-2")).toHaveAttribute(
+        "href",
+        "/admin/chat/2",
+      );
+      fireEvent.click(screen.getByTestId("AdminGameCard-Edit-2"));
+      expect(mockedNavigate).toHaveBeenCalledWith("/admin/editgame/2");
+    });
   });
 
   test("displays true values for showLeaderboard and showChat", () => {

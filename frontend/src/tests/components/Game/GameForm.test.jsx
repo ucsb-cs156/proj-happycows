@@ -1044,10 +1044,13 @@ describe("GameForm tests", () => {
         });
       });
 
-      const renderNewGame = async (props = { chooseOwner: true }) => {
+      const renderNewGame = async (
+        props = { chooseOwner: true },
+        address = "/admin/creategame",
+      ) => {
         render(
           <QueryClientProvider client={new QueryClient()}>
-            <Router>
+            <Router initialEntries={[address]}>
               <GameForm submitAction={submitAction} {...props} />
             </Router>
           </QueryClientProvider>,
@@ -1136,6 +1139,29 @@ describe("GameForm tests", () => {
 
         // the server says what is wrong
         expect(await submit()).toMatchObject({ courseId: 2, ownerId: null });
+      });
+
+      test("in the instructor view, the admin gets only their own courses and briefings, and the game is theirs", async () => {
+        await renderNewGame({ chooseOwner: true }, "/instructor/creategame");
+        await screen.findByTestId("GameForm-courseId");
+
+        expect(screen.queryByLabelText("Owner")).not.toBeInTheDocument();
+        const paramsOf = (url) =>
+          axiosMock.history.get
+            .filter((request) => request.url === url)
+            .map((request) => request.params);
+        expect(paramsOf("/api/consent-briefings")).toEqual([{ ownOnly: true }]);
+        expect(paramsOf("/api/course/managed")).toEqual([{ ownOnly: true }]);
+        expect(paramsOf("/api/admin/owners")).toEqual([]);
+        // the server gives only the admin's own briefings
+        expect(valuesOf(briefingSelect())).toEqual(["", "3", "4"]);
+        const help = screen.getByTestId("GameForm-consentBriefingHelp");
+        expect(help).toHaveTextContent(/^A briefing can be in only one game/);
+        expect(
+          screen.getByRole("link", { name: "duplicate it" }),
+        ).toHaveAttribute("href", "/instructor/consent-briefings");
+
+        expect(await submit()).not.toHaveProperty("ownerId");
       });
 
       test("a course can be chosen before the owners have come", async () => {
@@ -1387,9 +1413,10 @@ describe("GameForm tests", () => {
         },
       );
     });
-    expect(useBackendSpy).toHaveBeenCalledWith("/api/consent-briefings", {
+    expect(useBackendSpy).toHaveBeenCalledWith(["/api/consent-briefings", {}], {
       method: "GET",
       url: "/api/consent-briefings",
+      params: {},
     });
     useBackendSpy.mockRestore();
   });
@@ -1418,7 +1445,7 @@ describe("GameForm tests", () => {
       data:
         key === "/api/game/defaults"
           ? defaultValuesData
-          : key === "/api/consent-briefings"
+          : key[0] === "/api/consent-briefings"
             ? []
             : healthUpdateStrategyListFixtures.real,
     }));

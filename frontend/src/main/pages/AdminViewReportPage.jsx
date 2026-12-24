@@ -7,10 +7,12 @@ import ReportLineTable from "main/components/Reports/ReportLineTable";
 import { useBackend } from "main/utils/useBackend";
 import { Button, Row, Col } from "react-bootstrap";
 import { useNavigate } from "react-router";
+import { useViewPath } from "main/utils/instructorView";
 
 export default function AdminViewReportPage() {
   const { reportId } = useParams();
   const navigate = useNavigate();
+  const viewPath = useViewPath();
 
   // Stryker disable  all
   const { data: reportHeader } = useBackend(
@@ -44,7 +46,7 @@ export default function AdminViewReportPage() {
           <Col>
             <Button
               variant="primary"
-              onClick={() => navigate("/admin/reports")}
+              onClick={() => navigate(viewPath("/admin/reports"))}
             >
               Back to Reports
             </Button>

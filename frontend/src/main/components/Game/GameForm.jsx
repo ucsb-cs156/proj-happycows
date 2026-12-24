@@ -12,7 +12,12 @@ import { findNewestOfGame } from "main/utils/consentBriefings";
 import { useEffect, useState } from "react";
 import HealthUpdateStrategiesDropdown from "main/components/Game/HealthStrategiesUpdateDropdown";
 import CourseSelectDropdown from "main/components/Courses/CourseSelectDropdown";
-import { hasRole, useCurrentUser } from "main/utils/currentUser";
+import { useCurrentUser } from "main/utils/currentUser";
+import {
+  useAdminView,
+  useOwnOnlyParams,
+  useViewPath,
+} from "main/utils/instructorView";
 import { useOwners } from "main/utils/owners";
 
 // The fields that get their starting values from /api/game/defaults
@@ -110,17 +115,26 @@ function GameForm({
   });
   // Stryker restore all
 
-  const { data: consentBriefings } = useBackend("/api/consent-briefings", {
-    method: "GET",
-    url: "/api/consent-briefings",
-  });
+  // In the instructor view, only your own courses and briefings, for an admin
+  // too (#500)
+  const ownOnlyParams = useOwnOnlyParams();
+  const viewPath = useViewPath();
+  const { data: consentBriefings } = useBackend(
+    ["/api/consent-briefings", ownOnlyParams],
+    {
+      method: "GET",
+      url: "/api/consent-briefings",
+      params: ownOnlyParams,
+    },
+  );
   const allBriefings = consentBriefings ?? [];
   // A briefing must have the same owner as its game (#504). An instructor gets
-  // only their own briefings, but an admin gets all of them. A new game belongs
-  // to whoever creates it, unless an admin chooses another owner (#499). A
-  // game in a course has the owner of the course (#479).
+  // only their own briefings, but an admin gets all of them, except in the
+  // instructor view. A new game belongs to whoever creates it, unless an admin
+  // chooses another owner (#499). A game in a course has the owner of the
+  // course (#479).
   const { data: currentUser } = useCurrentUser();
-  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const isAdmin = useAdminView();
   const canChooseOwner = Boolean(chooseOwner && isAdmin && !initialGame);
   const { data: owners } = useOwners({
     enabled: Boolean(isAdmin && (initialGame || canChooseOwner)),
@@ -752,6 +766,7 @@ function GameForm({
             displayName="Course"
             initialValue={modifiedGame.courseId}
             coursesUrl="/api/course/managed"
+            coursesParams={ownOnlyParams}
             register={register}
             includeNoCourseOption
             testIdPrefix={testid}
@@ -794,7 +809,7 @@ function GameForm({
               A briefing can be in only one game. To use the text of one that is
               in another game,{" "}
               <a
-                href="/admin/consent-briefings"
+                href={viewPath("/admin/consent-briefings")}
                 target="_blank"
                 rel="noreferrer"
               >

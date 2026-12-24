@@ -63,60 +63,46 @@ function App() {
     </>
   ) : null;
 
-  const gameRoutes = canManageCourses(currentUser) ? (
-    <>
-      <Route path="/admin/jobs" element={<AdminJobsPage />} />
-      <Route path="/admin/jobs/logs/:id" element={<AdminJobLogPage />} />
-      <Route path="/admin/reports" element={<AdminReportsPage />} />
-      <Route path="/admin/report/:reportId" element={<AdminViewReportPage />} />
-      <Route path="/admin/creategame" element={<AdminCreateGamePage />} />
-      <Route path="/admin/listgamev2" element={<AdminListGamePageV2 />} />
-      <Route path="/admin/editgame/:id" element={<AdminEditGamePage />} />
-      <Route path="/admin/chat/:gameId" element={<AdminChatPage />} />
-      {/* one list for every game; instructors can change it too (#498) */}
-      <Route path="/admin/bannedwords" element={<AdminBannedWordsPage />} />
-      <Route path="/admin/dashboard/:id" element={<DashboardPage />} />
-      <Route
-        path="/admin/play/:gameId/user/:userId"
-        element={<AdminViewPlayPage />}
-      />
-      <Route
-        path="/admin/farmeractivity/:gameId/user/:userId"
-        element={<AdminFarmerActivityPage />}
-      />
-      <Route
-        path="/admin/gameactivity/:gameId"
-        element={<AdminGameActivityPage />}
-      />
-      <Route
-        path="/admin/game-consent-briefings/:gameId"
-        element={<AdminGameConsentBriefingsPage />}
-      />
-      <Route
-        path="/admin/announcements/:gameId"
-        element={<AdminAnnouncementsPage />}
-      />
-      <Route
-        path="/admin/announcements/:gameId/create"
-        element={<AdminCreateAnnouncementsPage />}
-      />
-      <Route
-        path="/admin/announcements/:gameId/edit/:announcementId"
-        element={<AdminEditAnnouncementsPage />}
-      />
-    </>
-  ) : null;
-
-  // Admins can manage every course, and instructors their own (#437). The
-  // backend refuses an instructor anything about a course they do not own.
-  const courseRoutes = canManageCourses(currentUser) ? (
-    <>
-      <Route path="/admin/listcourses" element={<AdminCoursesIndexPage />} />
-      <Route path="/admin/createcourses" element={<AdminCoursesCreatePage />} />
-      <Route path="/admin/editcourses/:id" element={<AdminCoursesEditPage />} />
-      <Route path="/admin/courses/:id" element={<InstructorAdminShowPage />} />
-    </>
-  ) : null;
+  // The pages for managing games, courses, consent briefings, jobs and
+  // reports, for admins and instructors. Instructors manage only their own
+  // (#437, #439), and the backend refuses them anything else. Each page is at
+  // /admin/... and at /instructor/..., where an admin sees only their own
+  // things, as an instructor does (#500).
+  const managementPages = [
+    ["jobs", AdminJobsPage],
+    ["jobs/logs/:id", AdminJobLogPage],
+    ["reports", AdminReportsPage],
+    ["report/:reportId", AdminViewReportPage],
+    ["creategame", AdminCreateGamePage],
+    ["listgamev2", AdminListGamePageV2],
+    ["editgame/:id", AdminEditGamePage],
+    ["chat/:gameId", AdminChatPage],
+    // one list for every game; instructors can change it too (#498)
+    ["bannedwords", AdminBannedWordsPage],
+    ["dashboard/:id", DashboardPage],
+    ["play/:gameId/user/:userId", AdminViewPlayPage],
+    ["farmeractivity/:gameId/user/:userId", AdminFarmerActivityPage],
+    ["gameactivity/:gameId", AdminGameActivityPage],
+    ["game-consent-briefings/:gameId", AdminGameConsentBriefingsPage],
+    ["announcements/:gameId", AdminAnnouncementsPage],
+    ["announcements/:gameId/create", AdminCreateAnnouncementsPage],
+    ["announcements/:gameId/edit/:announcementId", AdminEditAnnouncementsPage],
+    ["listcourses", AdminCoursesIndexPage],
+    ["createcourses", AdminCoursesCreatePage],
+    ["editcourses/:id", AdminCoursesEditPage],
+    ["courses/:id", InstructorAdminShowPage],
+    ["consent-briefings", AdminConsentBriefingsPage],
+    ["consent-briefings/create", AdminCreateConsentBriefingPage],
+    ["consent-briefings/:id/edit", AdminEditConsentBriefingPage],
+    ["consent-briefings/:id", AdminViewConsentBriefingPage],
+  ];
+  const managementRoutes = canManageCourses(currentUser)
+    ? ["/admin/", "/instructor/"].flatMap((prefix) =>
+        managementPages.map(([path, Page]) => (
+          <Route key={prefix + path} path={prefix + path} element={<Page />} />
+        )),
+      )
+    : null;
 
   const userRoutes = hasRole(currentUser, "ROLE_USER") ? (
     <>
@@ -134,29 +120,6 @@ function App() {
       <Route path="/chat/:gameId" element={<ChatHistoryPage />} />
     </>
   ) : null;
-
-  const consentBriefingRoutes =
-    hasRole(currentUser, "ROLE_ADMIN") ||
-    hasRole(currentUser, "ROLE_INSTRUCTOR") ? (
-      <>
-        <Route
-          path="/admin/consent-briefings"
-          element={<AdminConsentBriefingsPage />}
-        />
-        <Route
-          path="/admin/consent-briefings/create"
-          element={<AdminCreateConsentBriefingPage />}
-        />
-        <Route
-          path="/admin/consent-briefings/:id/edit"
-          element={<AdminEditConsentBriefingPage />}
-        />
-        <Route
-          path="/admin/consent-briefings/:id"
-          element={<AdminViewConsentBriefingPage />}
-        />
-      </>
-    ) : null;
 
   const homeRoute =
     hasRole(currentUser, "ROLE_ADMIN") || hasRole(currentUser, "ROLE_USER") ? (
@@ -199,10 +162,8 @@ function App() {
         <Routes>
           {homeRoute}
           {adminRoutes}
-          {gameRoutes}
-          {courseRoutes}
+          {managementRoutes}
           {userRoutes}
-          {consentBriefingRoutes}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       )}

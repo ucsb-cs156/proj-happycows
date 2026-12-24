@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import AdminGameCard from "main/components/Game/AdminGameCard";
 import { useBackend } from "main/utils/useBackend";
-import { hasRole, useCurrentUser } from "main/utils/currentUser";
+import { useCurrentUser } from "main/utils/currentUser";
+import { useAdminView, useInstructorView } from "main/utils/instructorView";
 import {
   getFocusTargetId,
   scrollToFocusTarget,
@@ -14,11 +15,13 @@ export default function AdminListGamePageV2() {
   const { data: currentUser } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
-  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
-  const gamesUrl =
-    hasRole(currentUser, "ROLE_INSTRUCTOR") && !isAdmin
-      ? "/api/game/managedplus"
-      : "/api/game/allplus";
+  // Only your own games in the instructor view, for an admin too (#500)
+  const isAdmin = useAdminView();
+  const instructorView = useInstructorView();
+  const gamesUrl = instructorView
+    ? "/api/game/managedplus"
+    : "/api/game/allplus";
+  const gamesParams = instructorView ? { ownOnly: true } : {};
 
   const [query, setQuery] = useState("");
 
@@ -32,7 +35,11 @@ export default function AdminListGamePageV2() {
     error: _error,
     status: _status,
     isFetching,
-  } = useBackend([gamesUrl], { method: "GET", url: gamesUrl }, []);
+  } = useBackend(
+    [gamesUrl, gamesParams],
+    { method: "GET", url: gamesUrl, params: gamesParams },
+    [],
+  );
   // Stryker restore  all
 
   const sortedGame = [...game].sort((a, b) => b.game.id - a.game.id);

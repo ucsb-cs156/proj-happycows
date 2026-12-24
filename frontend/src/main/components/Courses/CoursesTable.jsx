@@ -12,7 +12,8 @@ import {
   onDeleteSuccess,
 } from "main/utils/courseUtils";
 import { useNavigate } from "react-router";
-import { canManageCourses, hasRole } from "main/utils/currentUser";
+import { canManageCourses } from "main/utils/currentUser";
+import { useAdminView, useViewPath } from "main/utils/instructorView";
 
 // This is outside of the component so that Cell is the same function each time
 // the table is drawn. Otherwise, React would replace every Owner each time,
@@ -34,13 +35,16 @@ export default function CoursesTable({
   const [cellToDelete, setCellToDelete] = useState(null);
 
   const navigate = useNavigate();
+  // In the instructor view, links stay in it, and there is no Owner column (#500)
+  const viewPath = useViewPath();
+  const adminView = useAdminView(currentUser);
 
   const editCallback = (cell) => {
-    navigate(`/admin/editcourses/${cell.row.values.id}`);
+    navigate(viewPath(`/admin/editcourses/${cell.row.values.id}`));
   };
 
   const manageCallback = (cell) => {
-    navigate(`/admin/courses/${cell.row.values.id}`);
+    navigate(viewPath(`/admin/courses/${cell.row.values.id}`));
   };
 
   const deleteMutation = useBackendMutation(
@@ -85,7 +89,7 @@ export default function CoursesTable({
 
   // Only admins can see and change owners. An instructor sees only the
   // courses that they own.
-  const ownerColumn = hasRole(currentUser, "ROLE_ADMIN") ? [OWNER_COLUMN] : [];
+  const ownerColumn = adminView ? [OWNER_COLUMN] : [];
 
   const columnsIfCanManage = [
     ...columns,

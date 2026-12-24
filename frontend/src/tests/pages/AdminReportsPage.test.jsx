@@ -94,4 +94,38 @@ describe("AdminReportsPage tests", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Purge Older Reports")).not.toBeInTheDocument();
   });
+
+  test("in the instructor view, an admin gets the reports on their own games, and cannot purge them", async () => {
+    setupAdminUser();
+    axiosMock.onGet("/api/reports").reply(200, reportFixtures.threeReports);
+    axiosMock
+      .onGet("/api/reports/managed")
+      .reply(200, [reportFixtures.threeReports[0]]);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/instructor/reports"]}>
+          <AdminReportsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId(
+        "ReportTable-cell-row-0-col-Delete Report-button",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("ReportTable-cell-row-1-col-Delete Report-button"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Purge Older Reports")).not.toBeInTheDocument();
+    expect(
+      axiosMock.history.get
+        .filter((request) => request.url === "/api/reports/managed")
+        .map((request) => request.params),
+    ).toEqual([{ ownOnly: true }]);
+    expect(axiosMock.history.get.map((request) => request.url)).not.toContain(
+      "/api/reports",
+    );
+  });
 });

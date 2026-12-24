@@ -3,7 +3,12 @@ import { Card, Button, Modal, Row, Col } from "react-bootstrap";
 import { useBackendMutation } from "main/utils/useBackend";
 import { onDeleteSuccess } from "main/utils/gameUtils";
 import { useNavigate } from "react-router";
-import { hasRole } from "main/utils/currentUser";
+import { canManageCourses } from "main/utils/currentUser";
+import {
+  useAdminView,
+  useInstructorView,
+  useViewPath,
+} from "main/utils/instructorView";
 import Owner from "main/components/Owners/Owner";
 
 export default function AdminGameCard({ commonItem, currentUser }) {
@@ -11,6 +16,11 @@ export default function AdminGameCard({ commonItem, currentUser }) {
   const [isHovered, setIsHovered] = useState(false);
   const navigate = useNavigate();
   const game = commonItem.game;
+  // In the instructor view, an admin gets neither the controls that only
+  // admins have nor links that leave the view (#500)
+  const isAdmin = useAdminView(currentUser);
+  const instructorView = useInstructorView(currentUser);
+  const viewPath = useViewPath();
 
   const deleteMutation = useBackendMutation(
     (commonItem) => ({
@@ -19,15 +29,11 @@ export default function AdminGameCard({ commonItem, currentUser }) {
       params: { id: commonItem.game.id },
     }),
     { onSuccess: onDeleteSuccess },
-    [
-      hasRole(currentUser, "ROLE_ADMIN")
-        ? "/api/game/allplus"
-        : "/api/game/managedplus",
-    ],
+    [instructorView ? "/api/game/managedplus" : "/api/game/allplus"],
   );
 
   const handleEdit = () => {
-    navigate(`/admin/editgame/${game.id}`);
+    navigate(viewPath(`/admin/editgame/${game.id}`));
   };
 
   const handleDelete = () => {
@@ -72,8 +78,7 @@ export default function AdminGameCard({ commonItem, currentUser }) {
     </Modal>
   );
 
-  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
-  if (!isAdmin && !hasRole(currentUser, "ROLE_INSTRUCTOR")) {
+  if (!canManageCourses(currentUser)) {
     return null;
   }
 
@@ -259,7 +264,7 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={`/admin/announcements/${game.id}`}
+              href={viewPath(`/admin/announcements/${game.id}`)}
               data-testid={`AdminGameCard-Announcements-${game.id}`}
             >
               Announcements
@@ -267,7 +272,7 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={`/admin/chat/${game.id}`}
+              href={viewPath(`/admin/chat/${game.id}`)}
               data-testid={`AdminGameCard-Chat-${game.id}`}
             >
               Chat
@@ -275,7 +280,7 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={`/admin/dashboard/${game.id}`}
+              href={viewPath(`/admin/dashboard/${game.id}`)}
               data-testid={`AdminGameCard-Dashboard-${game.id}`}
             >
               Dashboard
@@ -283,7 +288,7 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={`/admin/game-consent-briefings/${game.id}`}
+              href={viewPath(`/admin/game-consent-briefings/${game.id}`)}
               data-testid={`AdminGameCard-ConsentBriefings-${game.id}`}
             >
               Consent Briefings
@@ -292,7 +297,7 @@ export default function AdminGameCard({ commonItem, currentUser }) {
               <Button
                 variant="info"
                 size="sm"
-                href={`/admin/gameactivity/${game.id}`}
+                href={viewPath(`/admin/gameactivity/${game.id}`)}
                 data-testid={`AdminGameCard-Activity-${game.id}`}
               >
                 Activity

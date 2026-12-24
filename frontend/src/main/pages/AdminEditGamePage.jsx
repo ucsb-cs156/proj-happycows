@@ -4,9 +4,11 @@ import GameForm from "main/components/Game/GameForm";
 import { Navigate } from "react-router";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { toast } from "react-toastify";
+import { useViewPath } from "main/utils/instructorView";
 
 export default function GameEditPage() {
   let { id } = useParams();
+  const viewPath = useViewPath();
 
   const {
     data: game,
@@ -71,7 +73,7 @@ export default function GameEditPage() {
   };
 
   if (isSuccess) {
-    return <Navigate to={`/admin/listgamev2?focus=${id}`} />;
+    return <Navigate to={viewPath(`/admin/listgamev2?focus=${id}`)} />;
   }
 
   return (

@@ -46,10 +46,10 @@ describe("PagedJobsTable tests", () => {
     empty: false,
   });
 
-  const renderTable = (props) =>
+  const renderTable = (props, address = "/admin/jobs") =>
     render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[address]}>
           <PagedJobsTable {...props} />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -387,6 +387,18 @@ describe("PagedJobsTable tests", () => {
       await screen.findByTestId(`${testId}-cell-row-0-col-Log-link`),
     ).toHaveAttribute("href", "/admin/jobs/logs/5");
     expect(screen.getByTestId("plaintext-empty")).toBeInTheDocument();
+  });
+
+  test("in the instructor view, the link to the log stays in that view", async () => {
+    axiosMock
+      .onGet("/api/jobs/mine/paginated")
+      .reply(200, pageWithOneJob({ id: 6, status: "running", log: "mine" }));
+
+    renderTable({ ownJobsOnly: true }, "/instructor/jobs");
+
+    expect(
+      await screen.findByTestId(`${testId}-cell-row-0-col-Log-link`),
+    ).toHaveAttribute("href", "/instructor/jobs/logs/6");
   });
 
   test("with ownJobsOnly, shows the user's own jobs, and no Cancel column", async () => {

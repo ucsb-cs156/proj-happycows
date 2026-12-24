@@ -1,6 +1,6 @@
 import { Button, Container, Nav, Navbar, NavDropdown } from "react-bootstrap";
 import { Link } from "react-router";
-import { hasRole } from "main/utils/currentUser";
+import { canManageCourses, hasRole } from "main/utils/currentUser";
 import AppNavbarLocalhost from "main/components/Nav/AppNavbarLocalhost";
 
 export default function AppNavbar({
@@ -94,37 +94,36 @@ export default function AppNavbar({
                   </NavDropdown.Item>
                 </NavDropdown>
               )}
-              {/* An admin already has all of these in the Admin menu */}
-              {hasRole(currentUser, "ROLE_INSTRUCTOR") &&
-                !hasRole(currentUser, "ROLE_ADMIN") && (
-                  <NavDropdown
-                    title="Instructor"
-                    id="appnavbar-instructor-dropdown"
-                    data-testid="appnavbar-instructor-dropdown"
-                  >
-                    <NavDropdown.Item href="/admin/creategame">
-                      Create Game
-                    </NavDropdown.Item>
-                    <NavDropdown.Item href="/admin/listgamev2">
-                      List Games
-                    </NavDropdown.Item>
-                    <NavDropdown.Item href="/admin/listcourses">
-                      Courses
-                    </NavDropdown.Item>
-                    <NavDropdown.Item href="/admin/consent-briefings">
-                      Consent Briefings
-                    </NavDropdown.Item>
-                    <NavDropdown.Item href="/admin/bannedwords">
-                      Banned Words
-                    </NavDropdown.Item>
-                    <NavDropdown.Item href="/admin/jobs">
-                      Manage Jobs
-                    </NavDropdown.Item>
-                    <NavDropdown.Item href="/admin/reports">
-                      Instructor Reports
-                    </NavDropdown.Item>
-                  </NavDropdown>
-                )}
+              {/* Only your own things, for an admin too (#500) */}
+              {canManageCourses(currentUser) && (
+                <NavDropdown
+                  title="Instructor"
+                  id="appnavbar-instructor-dropdown"
+                  data-testid="appnavbar-instructor-dropdown"
+                >
+                  <NavDropdown.Item href="/instructor/creategame">
+                    Create Game
+                  </NavDropdown.Item>
+                  <NavDropdown.Item href="/instructor/listgamev2">
+                    List Games
+                  </NavDropdown.Item>
+                  <NavDropdown.Item href="/instructor/listcourses">
+                    Courses
+                  </NavDropdown.Item>
+                  <NavDropdown.Item href="/instructor/consent-briefings">
+                    Consent Briefings
+                  </NavDropdown.Item>
+                  <NavDropdown.Item href="/instructor/bannedwords">
+                    Banned Words
+                  </NavDropdown.Item>
+                  <NavDropdown.Item href="/instructor/jobs">
+                    Manage Jobs
+                  </NavDropdown.Item>
+                  <NavDropdown.Item href="/instructor/reports">
+                    Instructor Reports
+                  </NavDropdown.Item>
+                </NavDropdown>
+              )}
             </Nav>
 
             <Nav className="ml-auto">

@@ -8,6 +8,7 @@ import {
   useGameBriefings,
   useStopAsking,
 } from "main/utils/consentBriefings";
+import { useViewPath } from "main/utils/instructorView";
 
 // What detaching a briefing does. The active one is always the first.
 const confirmDetach = (briefing, briefings) => {
@@ -28,6 +29,7 @@ const confirmDetach = (briefing, briefings) => {
 export default function AdminGameConsentBriefingsPage() {
   const { gameId } = useParams();
   const { data } = useGameBriefings(gameId);
+  const viewPath = useViewPath();
   const stopAsking = useStopAsking(gameId);
   const askAgain = useAskAgain(gameId);
   const detach = useDetachBriefing(gameId);
@@ -54,7 +56,7 @@ export default function AdminGameConsentBriefingsPage() {
       {!newest && (
         <p>
           This game has no consent briefing. To choose one,{" "}
-          <a href={`/admin/editgame/${gameId}`}>edit the game</a>.
+          <a href={viewPath(`/admin/editgame/${gameId}`)}>edit the game</a>.
         </p>
       )}
       {newest?.active && (

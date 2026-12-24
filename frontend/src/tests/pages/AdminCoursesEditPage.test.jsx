@@ -106,56 +106,62 @@ describe("AdminCoursesEditPage tests", () => {
       expect(screen.getByLabelText("School")).toHaveValue("OTHER");
     });
 
-    test("Changes when you click Update", async () => {
-      render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <AdminCoursesEditPage />
-          </MemoryRouter>
-        </QueryClientProvider>,
-      );
+    test.each([
+      ["/admin/editcourses/17", "/admin/listcourses"],
+      ["/instructor/editcourses/17", "/instructor/listcourses"],
+    ])(
+      "Changes when you click Update at %s, and goes back to %s (#500)",
+      async (start, end) => {
+        render(
+          <QueryClientProvider client={queryClient}>
+            <MemoryRouter initialEntries={[start]}>
+              <AdminCoursesEditPage />
+            </MemoryRouter>
+          </QueryClientProvider>,
+        );
 
-      expect(await screen.findByLabelText(/Code/)).toBeInTheDocument();
+        expect(await screen.findByLabelText(/Code/)).toBeInTheDocument();
 
-      const codeField = screen.getByLabelText(/Code/);
-      const nameField = screen.getByLabelText(/Name/);
-      const termField = screen.getByLabelText(/Term/);
+        const codeField = screen.getByLabelText(/Code/);
+        const nameField = screen.getByLabelText(/Name/);
+        const termField = screen.getByLabelText(/Term/);
 
-      expect(codeField).toHaveValue("CS156");
-      expect(nameField).toHaveValue("Computer Science 156");
-      expect(termField).toHaveValue("s26");
+        expect(codeField).toHaveValue("CS156");
+        expect(nameField).toHaveValue("Computer Science 156");
+        expect(termField).toHaveValue("s26");
 
-      const submitButton = screen.getByText("Update");
+        const submitButton = screen.getByText("Update");
 
-      expect(submitButton).toBeInTheDocument();
+        expect(submitButton).toBeInTheDocument();
 
-      fireEvent.change(codeField, { target: { value: "CS154" } });
-      fireEvent.change(nameField, {
-        target: { value: "Computer Science 154" },
-      });
-      fireEvent.change(termField, { target: { value: "f26" } });
+        fireEvent.change(codeField, { target: { value: "CS154" } });
+        fireEvent.change(nameField, {
+          target: { value: "Computer Science 154" },
+        });
+        fireEvent.change(termField, { target: { value: "f26" } });
 
-      const schoolField = await screen.findByLabelText("School");
-      fireEvent.change(schoolField, { target: { value: "UCSB" } });
+        const schoolField = await screen.findByLabelText("School");
+        fireEvent.change(schoolField, { target: { value: "UCSB" } });
 
-      fireEvent.click(submitButton);
+        fireEvent.click(submitButton);
 
-      await waitFor(() => expect(mockToast).toHaveBeenCalled());
-      expect(mockToast).toBeCalledWith(
-        "Course Updated - id: 5 code: CS154 name: Computer Science 154",
-      );
-      expect(mockNavigate).toBeCalledWith({ to: "/admin/listcourses" });
+        await waitFor(() => expect(mockToast).toHaveBeenCalled());
+        expect(mockToast).toBeCalledWith(
+          "Course Updated - id: 5 code: CS154 name: Computer Science 154",
+        );
+        expect(mockNavigate).toBeCalledWith({ to: end });
 
-      expect(axiosMock.history.put.length).toBe(1); // times called
-      expect(axiosMock.history.put[0].params).toEqual({ id: 5 });
-      expect(axiosMock.history.put[0].data).toBe(
-        JSON.stringify({
-          code: "CS154",
-          name: "Computer Science 154",
-          term: "f26",
-          school: "UCSB",
-        }),
-      ); // posted object
-    });
+        expect(axiosMock.history.put.length).toBe(1); // times called
+        expect(axiosMock.history.put[0].params).toEqual({ id: 5 });
+        expect(axiosMock.history.put[0].data).toBe(
+          JSON.stringify({
+            code: "CS154",
+            name: "Computer Science 154",
+            term: "f26",
+            school: "UCSB",
+          }),
+        ); // posted object
+      },
+    );
   });
 });

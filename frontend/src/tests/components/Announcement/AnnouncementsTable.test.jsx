@@ -47,10 +47,15 @@ describe("AnnouncementTable tests", () => {
   const [firstAnnouncement, secondAnnouncement] =
     announcementFixtures.threeAnnouncements;
 
-  const renderTable = (announcements, currentUser, gameId = 1) => {
+  const renderTable = (
+    announcements,
+    currentUser,
+    gameId = 1,
+    address = "/admin/announcements/1",
+  ) => {
     return render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[address]}>
           <AnnouncementTable
             announcements={announcements}
             currentUser={currentUser}
@@ -197,6 +202,23 @@ describe("AnnouncementTable tests", () => {
     await waitFor(() =>
       expect(mockedNavigate).toHaveBeenCalledWith(
         `/admin/announcements/1/edit/${firstAnnouncement.id}`,
+      ),
+    );
+  });
+
+  test("in the instructor view, Edit stays in that view (#500)", async () => {
+    renderTable(
+      announcementFixtures.threeAnnouncements,
+      currentUserFixtures.adminUser,
+      1,
+      "/instructor/announcements/1",
+    );
+
+    fireEvent.click(screen.getByTestId(`${testId}-cell-row-0-col-Edit-button`));
+
+    await waitFor(() =>
+      expect(mockedNavigate).toHaveBeenLastCalledWith(
+        `/instructor/announcements/1/edit/${firstAnnouncement.id}`,
       ),
     );
   });

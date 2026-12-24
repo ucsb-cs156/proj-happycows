@@ -1,14 +1,16 @@
 import React from "react";
 import ChatHistoryPage from "main/pages/ChatHistoryPage"; // adjust path if needed
-import { hasRole, useCurrentUser } from "main/utils/currentUser";
+import { useAdminView } from "main/utils/instructorView";
 
 const AdminChatPage = () => {
-  const { data: currentUser } = useCurrentUser();
+  // Only admins can put a player on a chat cooldown, and not in the instructor
+  // view (#500)
+  const canSetCooldown = useAdminView();
   return (
     <ChatHistoryPage
       readOnly={true}
       isAdmin={true}
-      canSetCooldown={hasRole(currentUser, "ROLE_ADMIN")}
+      canSetCooldown={canSetCooldown}
     />
   );
 };
