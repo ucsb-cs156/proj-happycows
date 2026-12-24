@@ -27,9 +27,9 @@ import org.apache.commons.csv.CSVPrinter;
 
 /**
  * Writes the files of research data for a game, as the research data design
- * document describes (docs/design/research-data.md, issue #447). Everything
- * here is about players who agreed. Choosing them, and giving them their
- * numbers, is up to the caller.
+ * document describes (docs/design/research-data.md, issues #447 and #515).
+ * Everything here is about players who agreed. Choosing them, and giving them
+ * their identifiers, is up to the caller.
  */
 public class ResearchDataFiles {
 
@@ -38,15 +38,16 @@ public class ResearchDataFiles {
     /**
      * A player who agreed, with everything that the files say about them.
      *
-     * @param number their random participant number, from 1
+     * @param identifier their participant identifier: the game id, then their
+     *     random three-digit number (see ParticipantNumberService)
      * @param briefing the briefing that they agreed to
      * @param activities their visits, purchases and sales, or null if the app
      *     does not record them for this game, because it is not linked to a
      *     course
      * @param chatMessages how many chat messages they wrote
      */
-<span class="fc" id="L48">    public record Participant(</span>
-            int number,
+<span class="fc" id="L49">    public record Participant(</span>
+            long identifier,
             ConsentBriefing briefing,
             Farmer farmer,
             List&lt;Profit&gt; profits,
@@ -55,111 +56,134 @@ public class ResearchDataFiles {
 
     /** The files in the .zip file, by name, in order */
     public static byte[] zip(Map&lt;String, String&gt; files) throws IOException {
-<span class="fc" id="L58">        ByteArrayOutputStream bytes = new ByteArrayOutputStream();</span>
-<span class="fc" id="L59">        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">            for (Map.Entry&lt;String, String&gt; file : files.entrySet()) {</span>
+<span class="fc" id="L59">        ByteArrayOutputStream bytes = new ByteArrayOutputStream();</span>
+<span class="fc" id="L60">        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            for (Map.Entry&lt;String, String&gt; file : files.entrySet()) {</span>
                 // This also ends the file before it.
-<span class="fc" id="L62">                zip.putNextEntry(new ZipEntry(file.getKey()));</span>
-<span class="fc" id="L63">                zip.write(file.getValue().getBytes(StandardCharsets.UTF_8));</span>
-<span class="fc" id="L64">            }</span>
+<span class="fc" id="L63">                zip.putNextEntry(new ZipEntry(file.getKey()));</span>
+<span class="fc" id="L64">                zip.write(file.getValue().getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L65">            }</span>
         }
-<span class="fc" id="L66">        return bytes.toByteArray();</span>
+<span class="fc" id="L67">        return bytes.toByteArray();</span>
     }
 
     /** One row, with the settings of the game */
     public static String gameCsv(Game game, Course course) throws IOException {
-<span class="fc" id="L71">        StringBuilder out = new StringBuilder();</span>
-<span class="fc" id="L72">        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);</span>
-<span class="fc" id="L73">        csv.printRecord(</span>
+<span class="fc" id="L72">        StringBuilder out = new StringBuilder();</span>
+<span class="fc" id="L73">        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);</span>
+<span class="fc" id="L74">        csv.printRecord(</span>
                 &quot;game&quot;, &quot;course&quot;, &quot;term&quot;, &quot;first_day&quot;, &quot;last_day&quot;,
                 &quot;cow_price&quot;, &quot;purchase_fee&quot;, &quot;selling_fee&quot;, &quot;milk_price&quot;, &quot;starting_balance&quot;,
                 &quot;capacity_per_player&quot;, &quot;carrying_capacity&quot;, &quot;degradation_rate&quot;,
                 &quot;below_capacity_rule&quot;, &quot;above_capacity_rule&quot;, &quot;dashboard_shown&quot;, &quot;chat_shown&quot;);
-<span class="fc" id="L78">        csv.printRecord(</span>
-<span class="fc" id="L79">                game.getName(),</span>
-<span class="fc bfc" id="L80" title="All 2 branches covered.">                course == null ? null : course.getCode(),</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">                course == null ? null : course.getTerm(),</span>
-<span class="fc" id="L82">                game.getStartingDate().toLocalDate(),</span>
-<span class="fc" id="L83">                game.getLastDate().toLocalDate(),</span>
-<span class="fc" id="L84">                money(game.getCowPrice()),</span>
-<span class="fc" id="L85">                money(game.getPurchaseFee()),</span>
-<span class="fc" id="L86">                money(game.getSellingFee()),</span>
-<span class="fc" id="L87">                money(game.getMilkPrice()),</span>
-<span class="fc" id="L88">                money(game.getStartingBalance()),</span>
-<span class="fc" id="L89">                game.getCapacityPerUser(),</span>
-<span class="fc" id="L90">                game.getCarryingCapacity(),</span>
-<span class="fc" id="L91">                BigDecimal.valueOf(game.getDegradationRate()).stripTrailingZeros().toPlainString(),</span>
-<span class="fc" id="L92">                game.getBelowCapacityHealthUpdateStrategy().name(),</span>
-<span class="fc" id="L93">                game.getAboveCapacityHealthUpdateStrategy().name(),</span>
-<span class="fc" id="L94">                yesOrNo(game.isShowLeaderboard()),</span>
-<span class="fc" id="L95">                yesOrNo(game.isShowChat()));</span>
-<span class="fc" id="L96">        return out.toString();</span>
+<span class="fc" id="L79">        csv.printRecord(</span>
+<span class="fc" id="L80">                game.getName(),</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">                course == null ? null : course.getCode(),</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                course == null ? null : course.getTerm(),</span>
+<span class="fc" id="L83">                game.getStartingDate().toLocalDate(),</span>
+<span class="fc" id="L84">                game.getLastDate().toLocalDate(),</span>
+<span class="fc" id="L85">                money(game.getCowPrice()),</span>
+<span class="fc" id="L86">                money(game.getPurchaseFee()),</span>
+<span class="fc" id="L87">                money(game.getSellingFee()),</span>
+<span class="fc" id="L88">                money(game.getMilkPrice()),</span>
+<span class="fc" id="L89">                money(game.getStartingBalance()),</span>
+<span class="fc" id="L90">                game.getCapacityPerUser(),</span>
+<span class="fc" id="L91">                game.getCarryingCapacity(),</span>
+<span class="fc" id="L92">                BigDecimal.valueOf(game.getDegradationRate()).stripTrailingZeros().toPlainString(),</span>
+<span class="fc" id="L93">                game.getBelowCapacityHealthUpdateStrategy().name(),</span>
+<span class="fc" id="L94">                game.getAboveCapacityHealthUpdateStrategy().name(),</span>
+<span class="fc" id="L95">                yesOrNo(game.isShowLeaderboard()),</span>
+<span class="fc" id="L96">                yesOrNo(game.isShowChat()));</span>
+<span class="fc" id="L97">        return out.toString();</span>
     }
 
-    /** One row for each participant, in the order of their numbers */
+    /**
+     * A player in the list of names and participant identifiers (#515), which
+     * only admins get
+     *
+     * @param studentId their perm number on the roster of the course, or null
+     */
+<span class="fc" id="L106">    public record NamedParticipant(long identifier, String name, String email, String studentId) {}</span>
+
+    /** One row for each participant, in the order of their identifiers */
     public static String participantsCsv(List&lt;Participant&gt; participants) throws IOException {
-<span class="fc" id="L101">        StringBuilder out = new StringBuilder();</span>
-<span class="fc" id="L102">        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);</span>
-<span class="fc" id="L103">        csv.printRecord(</span>
+<span class="fc" id="L110">        StringBuilder out = new StringBuilder();</span>
+<span class="fc" id="L111">        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);</span>
+<span class="fc" id="L112">        csv.printRecord(</span>
                 &quot;participant&quot;, &quot;briefing&quot;, &quot;final_wealth&quot;, &quot;final_cows&quot;, &quot;final_health&quot;,
                 &quot;cows_bought&quot;, &quot;cows_sold&quot;, &quot;cow_deaths&quot;, &quot;days_visited&quot;, &quot;chat_messages&quot;);
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (Participant participant : participants) {</span>
-<span class="fc" id="L107">            Farmer farmer = participant.farmer();</span>
-<span class="fc" id="L108">            csv.printRecord(</span>
-<span class="fc" id="L109">                    participant.number(),</span>
-<span class="fc" id="L110">                    participant.briefing().getContent().getTitle(),</span>
-<span class="fc" id="L111">                    money(farmer.getTotalWealth()),</span>
-<span class="fc" id="L112">                    farmer.getNumOfCows(),</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">                    farmer.getNumOfCows() == 0 ? null : money(farmer.getCowHealth()),</span>
-<span class="fc" id="L114">                    farmer.getCowsBought(),</span>
-<span class="fc" id="L115">                    farmer.getCowsSold(),</span>
-<span class="fc" id="L116">                    farmer.getCowDeaths(),</span>
-<span class="fc bfc" id="L117" title="All 2 branches covered.">                    participant.activities() == null ? null : daysVisited(participant.activities()),</span>
-<span class="fc" id="L118">                    participant.chatMessages());</span>
-<span class="fc" id="L119">        }</span>
-<span class="fc" id="L120">        return out.toString();</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        for (Participant participant : participants) {</span>
+<span class="fc" id="L116">            Farmer farmer = participant.farmer();</span>
+<span class="fc" id="L117">            csv.printRecord(</span>
+<span class="fc" id="L118">                    participant.identifier(),</span>
+<span class="fc" id="L119">                    participant.briefing().getContent().getTitle(),</span>
+<span class="fc" id="L120">                    money(farmer.getTotalWealth()),</span>
+<span class="fc" id="L121">                    farmer.getNumOfCows(),</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                    farmer.getNumOfCows() == 0 ? null : money(farmer.getCowHealth()),</span>
+<span class="fc" id="L123">                    farmer.getCowsBought(),</span>
+<span class="fc" id="L124">                    farmer.getCowsSold(),</span>
+<span class="fc" id="L125">                    farmer.getCowDeaths(),</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">                    participant.activities() == null ? null : daysVisited(participant.activities()),</span>
+<span class="fc" id="L127">                    participant.chatMessages());</span>
+<span class="fc" id="L128">        }</span>
+<span class="fc" id="L129">        return out.toString();</span>
+    }
+
+    /**
+     * The list of names and participant identifiers (#515), in the order of the
+     * identifiers. With it, an admin can link the homework of the players who
+     * agreed to their research data.
+     */
+    public static String namesCsv(List&lt;NamedParticipant&gt; participants) throws IOException {
+<span class="fc" id="L138">        StringBuilder out = new StringBuilder();</span>
+<span class="fc" id="L139">        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);</span>
+<span class="fc" id="L140">        csv.printRecord(&quot;participant&quot;, &quot;name&quot;, &quot;email&quot;, &quot;student_id&quot;);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        for (NamedParticipant participant : participants) {</span>
+<span class="fc" id="L142">            csv.printRecord(participant.identifier(), participant.name(), participant.email(), participant.studentId());</span>
+<span class="fc" id="L143">        }</span>
+<span class="fc" id="L144">        return out.toString();</span>
     }
 
     /**
      * One row for each participant and day of the game, in the order of the
-     * participant numbers and then the dates
+     * participant identifiers and then the dates
      */
     public static String daysCsv(Game game, List&lt;Participant&gt; participants, List&lt;GameStats&gt; stats)
             throws IOException {
-<span class="fc" id="L129">        Map&lt;LocalDate, GameStats&gt; lastStats = lastOfEachDay(</span>
-<span class="fc" id="L130">                stats, s -&gt; s.getCreateDate().atZone(PacificTimeUtils.ZONE).toLocalDate(), GameStats::getCreateDate);</span>
-<span class="fc" id="L131">        List&lt;LocalDate&gt; days = game.getStartingDate().toLocalDate()</span>
-<span class="fc" id="L132">                .datesUntil(game.getLastDate().toLocalDate().plusDays(1))</span>
-<span class="fc" id="L133">                .toList();</span>
+<span class="fc" id="L153">        Map&lt;LocalDate, GameStats&gt; lastStats = lastOfEachDay(</span>
+<span class="fc" id="L154">                stats, s -&gt; s.getCreateDate().atZone(PacificTimeUtils.ZONE).toLocalDate(), GameStats::getCreateDate);</span>
+<span class="fc" id="L155">        List&lt;LocalDate&gt; days = game.getStartingDate().toLocalDate()</span>
+<span class="fc" id="L156">                .datesUntil(game.getLastDate().toLocalDate().plusDays(1))</span>
+<span class="fc" id="L157">                .toList();</span>
 
-<span class="fc" id="L135">        StringBuilder out = new StringBuilder();</span>
-<span class="fc" id="L136">        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);</span>
-<span class="fc" id="L137">        csv.printRecord(</span>
+<span class="fc" id="L159">        StringBuilder out = new StringBuilder();</span>
+<span class="fc" id="L160">        CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT);</span>
+<span class="fc" id="L161">        csv.printRecord(</span>
                 &quot;participant&quot;, &quot;date&quot;, &quot;cows&quot;, &quot;health&quot;, &quot;visits&quot;, &quot;cows_bought&quot;, &quot;cows_sold&quot;, &quot;over_capacity&quot;);
-<span class="fc bfc" id="L139" title="All 2 branches covered.">        for (Participant participant : participants) {</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        for (Participant participant : participants) {</span>
             // Profit and activity times are Pacific time (see issue #318).
-<span class="fc" id="L141">            Map&lt;LocalDate, Profit&gt; milkings = lastOfEachDay(</span>
-<span class="fc" id="L142">                    participant.profits(), profit -&gt; profit.getTimestamp().toLocalDate(), Profit::getTimestamp);</span>
-<span class="fc bfc" id="L143" title="All 2 branches covered.">            Map&lt;LocalDate, List&lt;FarmerActivity&gt;&gt; activities = participant.activities() == null</span>
-<span class="fc" id="L144">                    ? null</span>
-<span class="fc" id="L145">                    : participant.activities().stream()</span>
-<span class="fc" id="L146">                            .collect(Collectors.groupingBy(activity -&gt; activity.getTimestamp().toLocalDate()));</span>
-<span class="fc bfc" id="L147" title="All 2 branches covered.">            for (LocalDate day : days) {</span>
-<span class="fc" id="L148">                Profit milking = milkings.get(day);</span>
-<span class="fc bfc" id="L149" title="All 2 branches covered.">                List&lt;FarmerActivity&gt; activity = activities == null ? null : activities.getOrDefault(day, List.of());</span>
-<span class="fc" id="L150">                GameStats dayStats = lastStats.get(day);</span>
-<span class="fc" id="L151">                csv.printRecord(</span>
-<span class="fc" id="L152">                        participant.number(),</span>
+<span class="fc" id="L165">            Map&lt;LocalDate, Profit&gt; milkings = lastOfEachDay(</span>
+<span class="fc" id="L166">                    participant.profits(), profit -&gt; profit.getTimestamp().toLocalDate(), Profit::getTimestamp);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            Map&lt;LocalDate, List&lt;FarmerActivity&gt;&gt; activities = participant.activities() == null</span>
+<span class="fc" id="L168">                    ? null</span>
+<span class="fc" id="L169">                    : participant.activities().stream()</span>
+<span class="fc" id="L170">                            .collect(Collectors.groupingBy(activity -&gt; activity.getTimestamp().toLocalDate()));</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            for (LocalDate day : days) {</span>
+<span class="fc" id="L172">                Profit milking = milkings.get(day);</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">                List&lt;FarmerActivity&gt; activity = activities == null ? null : activities.getOrDefault(day, List.of());</span>
+<span class="fc" id="L174">                GameStats dayStats = lastStats.get(day);</span>
+<span class="fc" id="L175">                csv.printRecord(</span>
+<span class="fc" id="L176">                        participant.identifier(),</span>
                         day,
-<span class="fc bfc" id="L154" title="All 2 branches covered.">                        milking == null ? null : milking.getNumCows(),</span>
-<span class="fc bfc" id="L155" title="All 4 branches covered.">                        milking == null || milking.getNumCows() == 0 ? null : money(milking.getAvgCowHealth()),</span>
-<span class="fc bfc" id="L156" title="All 2 branches covered.">                        activity == null ? null : count(activity, FarmerActivity.ACTIVITY_TYPE_PLAY_PAGE_VIEW),</span>
-<span class="fc bfc" id="L157" title="All 2 branches covered.">                        activity == null ? null : cows(activity, FarmerActivity.ACTIVITY_TYPE_BUY),</span>
-<span class="fc bfc" id="L158" title="All 2 branches covered.">                        activity == null ? null : cows(activity, FarmerActivity.ACTIVITY_TYPE_SELL),</span>
-<span class="fc bfc" id="L159" title="All 4 branches covered.">                        dayStats == null ? null : yesOrNo(dayStats.getNumCows() &gt; dayStats.getEffectiveCapacity()));</span>
-<span class="fc" id="L160">            }</span>
-<span class="fc" id="L161">        }</span>
-<span class="fc" id="L162">        return out.toString();</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">                        milking == null ? null : milking.getNumCows(),</span>
+<span class="fc bfc" id="L179" title="All 4 branches covered.">                        milking == null || milking.getNumCows() == 0 ? null : money(milking.getAvgCowHealth()),</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">                        activity == null ? null : count(activity, FarmerActivity.ACTIVITY_TYPE_PLAY_PAGE_VIEW),</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">                        activity == null ? null : cows(activity, FarmerActivity.ACTIVITY_TYPE_BUY),</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">                        activity == null ? null : cows(activity, FarmerActivity.ACTIVITY_TYPE_SELL),</span>
+<span class="fc bfc" id="L183" title="All 4 branches covered.">                        dayStats == null ? null : yesOrNo(dayStats.getNumCows() &gt; dayStats.getEffectiveCapacity()));</span>
+<span class="fc" id="L184">            }</span>
+<span class="fc" id="L185">        }</span>
+<span class="fc" id="L186">        return out.toString();</span>
     }
 
     /**
@@ -167,42 +191,43 @@ public class ResearchDataFiles {
      * its first line says that this is test data.
      */
     public static String readme(Game game, List&lt;Participant&gt; participants, LocalDate madeOn) {
-<span class="fc" id="L170">        List&lt;ConsentBriefing&gt; briefings = participants.stream()</span>
-<span class="fc" id="L171">                .map(Participant::briefing)</span>
-<span class="fc" id="L172">                .sorted(Comparator.comparing(ConsentBriefing::getId))</span>
-<span class="fc" id="L173">                .distinct()</span>
-<span class="fc" id="L174">                .toList();</span>
-<span class="fc" id="L175">        StringBuilder out = new StringBuilder();</span>
-<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (briefings.stream().anyMatch(ConsentBriefing::isBetaTestMode)) {</span>
-<span class="fc" id="L177">            out.append(&quot;TEST DATA, NOT FOR RESEARCH. Players agreed to a consent briefing in beta test\n&quot;)</span>
-<span class="fc" id="L178">                    .append(&quot;mode, which is only for testing the software. Do not use this data for research.\n\n&quot;);</span>
+<span class="fc" id="L194">        List&lt;ConsentBriefing&gt; briefings = participants.stream()</span>
+<span class="fc" id="L195">                .map(Participant::briefing)</span>
+<span class="fc" id="L196">                .sorted(Comparator.comparing(ConsentBriefing::getId))</span>
+<span class="fc" id="L197">                .distinct()</span>
+<span class="fc" id="L198">                .toList();</span>
+<span class="fc" id="L199">        StringBuilder out = new StringBuilder();</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        if (briefings.stream().anyMatch(ConsentBriefing::isBetaTestMode)) {</span>
+<span class="fc" id="L201">            out.append(&quot;TEST DATA, NOT FOR RESEARCH. Players agreed to a consent briefing in beta test\n&quot;)</span>
+<span class="fc" id="L202">                    .append(&quot;mode, which is only for testing the software. Do not use this data for research.\n\n&quot;);</span>
         }
-<span class="fc" id="L180">        out.append(&quot;HappyCows research data\n&quot;)</span>
-<span class="fc" id="L181">                .append(&quot;Game: &quot;).append(game.getName()).append('\n')</span>
-<span class="fc" id="L182">                .append(&quot;Made on &quot;).append(madeOn).append(&quot;.\n&quot;);</span>
-<span class="fc" id="L183">        List&lt;String&gt; approvals = briefings.stream()</span>
-<span class="fc bfc" id="L184" title="All 2 branches covered.">                .filter(briefing -&gt; !briefing.isBetaTestMode())</span>
-<span class="fc" id="L185">                .map(ConsentBriefing::getProtocolReference)</span>
-<span class="fc" id="L186">                .distinct()</span>
-<span class="fc" id="L187">                .toList();</span>
-<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (!approvals.isEmpty()) {</span>
-<span class="fc" id="L189">            out.append(&quot;Approved by the UCSB Human Subjects Committee: &quot;)</span>
-<span class="fc" id="L190">                    .append(String.join(&quot;, &quot;, approvals)).append('\n');</span>
+<span class="fc" id="L204">        out.append(&quot;HappyCows research data\n&quot;)</span>
+<span class="fc" id="L205">                .append(&quot;Game: &quot;).append(game.getName()).append('\n')</span>
+<span class="fc" id="L206">                .append(&quot;Made on &quot;).append(madeOn).append(&quot;.\n&quot;);</span>
+<span class="fc" id="L207">        List&lt;String&gt; approvals = briefings.stream()</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">                .filter(briefing -&gt; !briefing.isBetaTestMode())</span>
+<span class="fc" id="L209">                .map(ConsentBriefing::getProtocolReference)</span>
+<span class="fc" id="L210">                .distinct()</span>
+<span class="fc" id="L211">                .toList();</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (!approvals.isEmpty()) {</span>
+<span class="fc" id="L213">            out.append(&quot;Approved by the UCSB Human Subjects Committee: &quot;)</span>
+<span class="fc" id="L214">                    .append(String.join(&quot;, &quot;, approvals)).append('\n');</span>
         }
-<span class="fc" id="L192">        out.append('\n').append(ABOUT).append('\n')</span>
-<span class="fc" id="L193">                .append(&quot;Briefings that the players agreed to:\n&quot;);</span>
-<span class="fc bfc" id="L194" title="All 2 branches covered.">        for (ConsentBriefing briefing : briefings) {</span>
-<span class="fc" id="L195">            out.append(&quot;* \&quot;&quot;).append(briefing.getContent().getTitle()).append('&quot;')</span>
-<span class="fc bfc" id="L196" title="All 2 branches covered.">                    .append(briefing.isBetaTestMode() ? &quot;, in beta test mode\n&quot; : &quot;\n&quot;);</span>
-<span class="fc" id="L197">        }</span>
-<span class="fc" id="L198">        out.append('\n').append(COLUMNS);</span>
-<span class="fc" id="L199">        return out.toString();</span>
+<span class="fc" id="L216">        out.append('\n').append(ABOUT).append('\n')</span>
+<span class="fc" id="L217">                .append(&quot;Briefings that the players agreed to:\n&quot;);</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        for (ConsentBriefing briefing : briefings) {</span>
+<span class="fc" id="L219">            out.append(&quot;* \&quot;&quot;).append(briefing.getContent().getTitle()).append('&quot;')</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">                    .append(briefing.isBetaTestMode() ? &quot;, in beta test mode\n&quot; : &quot;\n&quot;);</span>
+<span class="fc" id="L221">        }</span>
+<span class="fc" id="L222">        out.append('\n').append(COLUMNS);</span>
+<span class="fc" id="L223">        return out.toString();</span>
     }
 
     private static final String ABOUT = &quot;&quot;&quot;
-            This file has data from the players who agreed to share it for research. The
-            participant numbers are random, and are different in every download. Please do
-            not try to find out who anyone is.
+            This file has data from the players who agreed to share it for research. Each
+            has a participant number: the number of the game, followed by a random
+            three-digit number. It is the same in every file for this game. Please do not
+            try to find out who anyone is.
 
             If you get a newer file for this game, delete this one and use the newer one.
             &quot;&quot;&quot;;
@@ -229,7 +254,8 @@ public class ResearchDataFiles {
               chat_shown           whether players could use the chat
 
             participants.csv: one row for each participant
-              participant          random participant number, from 1
+              participant          participant number: the number of the game,
+                                   followed by a random number from 100 to 999
               briefing             title of the briefing that they agreed to
               final_wealth         money at the end
               final_cows           cows at the end
@@ -243,7 +269,7 @@ public class ResearchDataFiles {
               chat_messages        chat messages that they wrote
 
             days.csv: one row for each participant and day of the game
-              participant          the same number as in participants.csv
+              participant          the same participant number as in participants.csv
               date                 the date
               cows                 cows when they were milked, normally at 4:00, or
                                    empty if they were not milked that day
@@ -259,38 +285,38 @@ public class ResearchDataFiles {
             &quot;&quot;&quot;;
 
     private static String money(double amount) {
-<span class="fc" id="L262">        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();</span>
+<span class="fc" id="L288">        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();</span>
     }
 
     private static String yesOrNo(boolean value) {
-<span class="fc bfc" id="L266" title="All 2 branches covered.">        return value ? &quot;yes&quot; : &quot;no&quot;;</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">        return value ? &quot;yes&quot; : &quot;no&quot;;</span>
     }
 
     private static long daysVisited(List&lt;FarmerActivity&gt; activities) {
-<span class="fc" id="L270">        return activities.stream()</span>
-<span class="fc bfc" id="L271" title="All 2 branches covered.">                .filter(activity -&gt; activity.getActivityType() == FarmerActivity.ACTIVITY_TYPE_PLAY_PAGE_VIEW)</span>
-<span class="fc" id="L272">                .map(activity -&gt; activity.getTimestamp().toLocalDate())</span>
-<span class="fc" id="L273">                .distinct()</span>
-<span class="fc" id="L274">                .count();</span>
+<span class="fc" id="L296">        return activities.stream()</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">                .filter(activity -&gt; activity.getActivityType() == FarmerActivity.ACTIVITY_TYPE_PLAY_PAGE_VIEW)</span>
+<span class="fc" id="L298">                .map(activity -&gt; activity.getTimestamp().toLocalDate())</span>
+<span class="fc" id="L299">                .distinct()</span>
+<span class="fc" id="L300">                .count();</span>
     }
 
     private static long count(List&lt;FarmerActivity&gt; activities, int type) {
-<span class="fc bfc" id="L278" title="All 2 branches covered.">        return activities.stream().filter(activity -&gt; activity.getActivityType() == type).count();</span>
+<span class="fc bfc" id="L304" title="All 2 branches covered.">        return activities.stream().filter(activity -&gt; activity.getActivityType() == type).count();</span>
     }
 
     private static int cows(List&lt;FarmerActivity&gt; activities, int type) {
-<span class="fc" id="L282">        return activities.stream()</span>
-<span class="fc bfc" id="L283" title="All 2 branches covered.">                .filter(activity -&gt; activity.getActivityType() == type)</span>
-<span class="fc" id="L284">                .mapToInt(FarmerActivity::getNumCows)</span>
-<span class="fc" id="L285">                .sum();</span>
+<span class="fc" id="L308">        return activities.stream()</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">                .filter(activity -&gt; activity.getActivityType() == type)</span>
+<span class="fc" id="L310">                .mapToInt(FarmerActivity::getNumCows)</span>
+<span class="fc" id="L311">                .sum();</span>
     }
 
     /** The last item of each day, if it was milked or recorded more than once */
     private static &lt;T, C extends Comparable&lt;? super C&gt;&gt; Map&lt;LocalDate, T&gt; lastOfEachDay(
             List&lt;T&gt; items, Function&lt;T, LocalDate&gt; day, Function&lt;T, C&gt; time) {
-<span class="fc" id="L291">        Map&lt;LocalDate, T&gt; last = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L292">        items.stream().sorted(Comparator.comparing(time)).forEach(item -&gt; last.put(day.apply(item), item));</span>
-<span class="fc" id="L293">        return last;</span>
+<span class="fc" id="L317">        Map&lt;LocalDate, T&gt; last = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L318">        items.stream().sorted(Comparator.comparing(time)).forEach(item -&gt; last.put(day.apply(item), item));</span>
+<span class="fc" id="L319">        return last;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
