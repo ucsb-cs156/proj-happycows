@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameConsentBriefingsController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.controllers</a> &gt; <span class="el_source">GameConsentBriefingsController.java</span></div><h1>GameConsentBriefingsController.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.controllers;
+
+import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.GameManagementDeniedException;
+import edu.ucsb.cs156.happiercows.models.GameConsentBriefings;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.services.ConsentBriefingService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * The consent briefings of a game, for the people who manage it (see issues
+ * #503 and #506). A briefing is attached on the page for creating or editing the game,
+ * so that is in {@link GameController}.
+ */
+@Tag(name = &quot;Consent briefings of a game&quot;)
+@RequestMapping(&quot;/api/game/consent-briefings&quot;)
+@PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
+@RestController
+<span class="fc" id="L32">public class GameConsentBriefingsController extends ApiController {</span>
+    @Autowired
+    ConsentBriefingService consentBriefingService;
+
+    @Autowired
+    GameAccessService gameAccessService;
+
+    @Autowired
+    GameRepository gameRepository;
+
+    @Operation(summary = &quot;The consent briefings of a game, and who has decided about them, but not what they decided&quot;)
+    @GetMapping(&quot;&quot;)
+    public GameConsentBriefings list(@Parameter(name = &quot;gameId&quot;) @RequestParam long gameId) {
+<span class="fc" id="L45">        return consentBriefingService.describe(gameAccessService.findGameToManage(getCurrentUser(), gameId));</span>
+    }
+
+    @Operation(summary = &quot;Take a consent briefing off a game. This is refused once a player has decided about it&quot;)
+    @DeleteMapping(&quot;&quot;)
+    @Transactional
+    public Object detach(
+            @Parameter(name = &quot;gameId&quot;) @RequestParam long gameId,
+            @Parameter(name = &quot;briefingId&quot;) @RequestParam long briefingId) {
+<span class="fc" id="L54">        consentBriefingService.detach(lockGameToManage(gameId), briefingId);</span>
+<span class="fc" id="L55">        return genericMessage(</span>
+<span class="fc" id="L56">                &quot;Consent briefing with id %d detached from game with id %d&quot;.formatted(briefingId, gameId));</span>
+    }
+
+    @Operation(summary = &quot;Stop asking the players of a game for a decision. Its consent briefings stay attached&quot;)
+    @PutMapping(&quot;/stop&quot;)
+    @Transactional
+    public Object stopAsking(@Parameter(name = &quot;gameId&quot;) @RequestParam long gameId) {
+<span class="fc" id="L63">        consentBriefingService.stopAsking(lockGameToManage(gameId));</span>
+<span class="fc" id="L64">        return genericMessage(&quot;Game with id %d has stopped asking&quot;.formatted(gameId));</span>
+    }
+
+    @Operation(summary = &quot;Ask the players of a game again, about its newest consent briefing&quot;)
+    @PutMapping(&quot;/ask&quot;)
+    @Transactional
+    public Object askAgain(@Parameter(name = &quot;gameId&quot;) @RequestParam long gameId) {
+<span class="fc" id="L71">        consentBriefingService.askAgain(lockGameToManage(gameId));</span>
+<span class="fc" id="L72">        return genericMessage(&quot;Game with id %d is asking again&quot;.formatted(gameId));</span>
+    }
+
+    // The game is locked before it is read, so that the change is made to its
+    // newest version.
+    private Game lockGameToManage(long gameId) {
+<span class="fc" id="L78">        Game game = gameRepository.findForUpdate(gameId)</span>
+<span class="fc" id="L79">                .orElseThrow(() -&gt; new EntityNotFoundException(Game.class, gameId));</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (!gameAccessService.canManageGame(getCurrentUser(), game)) {</span>
+<span class="fc" id="L81">            throw new GameManagementDeniedException(gameId);</span>
+        }
+<span class="fc" id="L83">        return game;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
