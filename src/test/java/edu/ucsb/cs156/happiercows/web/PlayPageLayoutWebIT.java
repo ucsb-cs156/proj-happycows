@@ -47,12 +47,14 @@ public class PlayPageLayoutWebIT extends WebTestCase {
         page.getByTestId("gameCard-button-Join-1").click();
         page.getByTestId("gameCard-button-Visit-1").click();
         checkLayoutAtEachWidth();
+        checkCowFaceAtEachWidth();
         checkChatAtEachWidth("playpage");
 
         // an admin's read-only view of the same farm
         page.navigate("http://localhost:8080/admin/play/1/user/1");
         assertThat(page.getByTestId("ManageCows-ViewOnly")).isVisible();
         checkLayoutAtEachWidth();
+        checkCowFaceAtEachWidth();
         checkChatAtEachWidth("adminviewplaypage");
     }
 
@@ -112,6 +114,38 @@ public class PlayPageLayoutWebIT extends WebTestCase {
             assertThat(page.getByText(testid + " 3")).isInViewport();
             button.click();
             assertThat(page.getByTestId("ChatPanel")).not().isAttached();
+        }
+    }
+
+    // The cow whose face shows the health of the farm is next to Cow Health
+    // in Your Farm Stats, where nothing covers it (#457). The cow in the
+    // background is often behind the cards.
+    private void checkCowFaceAtEachWidth() {
+        Locator cow = page.getByTestId("FarmStats-cowFace");
+        // a new farm's cows are healthy
+        assertThat(cow).hasAttribute("alt", "Smiling cow");
+        // waits until the picture has loaded
+        cow.evaluate("img => img.decode()");
+        for (int width : new int[] {360, 768, 1200, 1440}) {
+            setWidth(width);
+            cow.evaluate("img => img.scrollIntoView({ block: 'center', behavior: 'instant' })");
+            BoundingBox box = cow.boundingBox();
+            assertEquals(48, box.width, 1, "the cow should not be squeezed at width " + width);
+            assertEquals(48, box.height, 1, "the cow should not be squeezed at width " + width);
+            // the middle and four points near the corners are all the cow,
+            // not something in front of it
+            assertEquals(
+                    Boolean.TRUE,
+                    cow.evaluate("""
+                        img => {
+                          const r = img.getBoundingClientRect();
+                          return img.naturalWidth > 0
+                            && [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].every(
+                              ([x, y]) => document.elementFromPoint(
+                                r.left + x * r.width, r.top + y * r.height) === img);
+                        }
+                        """),
+                    "the cow should be shown, with nothing in front of it, at width " + width);
         }
     }
 
