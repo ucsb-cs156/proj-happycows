@@ -1138,6 +1138,17 @@ describe("GameForm tests", () => {
         expect(await submit()).toMatchObject({ courseId: 2, ownerId: null });
       });
 
+      test("a course can be chosen before the owners have come", async () => {
+        axiosMock.onGet("/api/admin/owners").reply(500);
+        await renderNewGame();
+
+        chooseCourse("1");
+
+        expect(screen.queryByLabelText("Owner")).not.toBeInTheDocument();
+        // the server says what is wrong, if the course isn't the admin's
+        expect(await submit()).toMatchObject({ courseId: 1, ownerId: null });
+      });
+
       test("the owner of a course is shown even if they can no longer own one", async () => {
         await renderNewGame();
         await screen.findByLabelText("Owner");
