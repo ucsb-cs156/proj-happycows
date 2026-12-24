@@ -15,6 +15,9 @@ export default {
       http.put("/api/admin/owners/game", () =>
         HttpResponse.json({ message: "Owner of game changed" }),
       ),
+      http.put("/api/admin/owners/briefing", () =>
+        HttpResponse.json({ message: "Owner of consent briefing changed" }),
+      ),
     ],
   },
 };
@@ -29,3 +32,15 @@ FormerInstructor.args = { kind: "game", id: 2, name: "Chem Cows" };
 
 export const NoOwner = Template.bind({});
 NoOwner.args = { kind: "game", id: 3, name: "Chem Cows" };
+
+export const BriefingInNoGame = Template.bind({});
+BriefingInNoGame.args = { kind: "briefing", id: 8, name: "HappyCows study" };
+
+// A briefing in a game has the owner of the game, so it has no button.
+export const BriefingInAGame = Template.bind({});
+BriefingInAGame.args = {
+  kind: "briefing",
+  id: 7,
+  name: "HappyCows study",
+  ownerOf: "Chem Cows",
+};

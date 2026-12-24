@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,9 +24,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
 
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
 import edu.ucsb.cs156.happiercows.entities.Course;
 import edu.ucsb.cs156.happiercows.entities.Game;
 import edu.ucsb.cs156.happiercows.entities.User;
+import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
 import edu.ucsb.cs156.happiercows.repositories.CourseRepository;
 import edu.ucsb.cs156.happiercows.repositories.GameRepository;
 import edu.ucsb.cs156.happiercows.repositories.UserRepository;
@@ -52,6 +56,9 @@ public class ChangeOwnersIT {
 
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    ConsentBriefingRepository consentBriefingRepository;
 
     private User ada;
     private User ben;
@@ -117,6 +124,65 @@ public class ChangeOwnersIT {
                                 + " or first edit the game and set its course to No Course."));
 
         assertOwners(ada, ada, ada, ada);
+    }
+
+    private long saveBriefing(Game in) {
+        ConsentBriefing briefing = new ConsentBriefing();
+        briefing.setOwnerId(ada.getId());
+        if (in != null) {
+            briefing.setGameId(in.getId());
+            briefing.setAttachedAt(Instant.now());
+        }
+        return consentBriefingRepository.save(briefing).getId();
+    }
+
+    private Long ownerOf(long briefing) {
+        return consentBriefingRepository.findById(briefing).get().getOwnerId();
+    }
+
+    // See issue #504
+    @WithMockUser(roles = { "ADMIN" })
+    @Test
+    public void the_briefings_of_a_game_follow_the_owner_of_the_game_and_of_its_course() throws Exception {
+        // each game has an earlier briefing and the active one
+        long earlier = saveBriefing(game);
+        long inGame = saveBriefing(game);
+        makeActive(game, inGame);
+        long earlierInNoCourse = saveBriefing(gameInNoCourse);
+        long inGameInNoCourse = saveBriefing(gameInNoCourse);
+        makeActive(gameInNoCourse, inGameInNoCourse);
+        long free = saveBriefing(null);
+
+        mockMvc.perform(put("/api/admin/owners/course?courseId=%d&ownerId=%d"
+                        .formatted(course.getId(), ben.getId())).with(csrf()))
+                .andExpect(status().isOk());
+        assertEquals(List.of(ben.getId(), ben.getId(), ada.getId(), ada.getId(), ada.getId()),
+                List.of(ownerOf(earlier), ownerOf(inGame), ownerOf(earlierInNoCourse), ownerOf(inGameInNoCourse),
+                        ownerOf(free)));
+
+        mockMvc.perform(put("/api/admin/owners/game?gameId=%d&ownerId=%d"
+                        .formatted(gameInNoCourse.getId(), ben.getId())).with(csrf()))
+                .andExpect(status().isOk());
+        assertEquals(List.of(ben.getId(), ben.getId()), List.of(ownerOf(earlierInNoCourse), ownerOf(inGameInNoCourse)));
+
+        // only a briefing in no game can be given to somebody else
+        mockMvc.perform(put("/api/admin/owners/briefing?briefingId=%d&ownerId=%d"
+                        .formatted(earlier, ada.getId())).with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Consent briefing %d is in game \"Chem Cows\", so it has the owner of the game.".formatted(earlier)
+                                + " Change the owner of the game instead, or of its course if it is in one."));
+        mockMvc.perform(put("/api/admin/owners/briefing?briefingId=%d&ownerId=%d"
+                        .formatted(free, ben.getId())).with(csrf()))
+                .andExpect(status().isOk());
+        assertEquals(List.of(ben.getId(), ben.getId(), ben.getId()),
+                List.of(ownerOf(earlier), ownerOf(inGame), ownerOf(free)));
+    }
+
+    private void makeActive(Game in, long briefing) {
+        Game saved = gameRepository.findById(in.getId()).get();
+        saved.setConsentBriefingId(briefing);
+        gameRepository.save(saved);
     }
 
     @WithMockUser(roles = { "ADMIN" })

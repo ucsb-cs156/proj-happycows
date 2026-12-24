@@ -12,6 +12,8 @@ import { findNewestOfGame } from "main/utils/consentBriefings";
 import { useEffect } from "react";
 import HealthUpdateStrategiesDropdown from "main/components/Game/HealthStrategiesUpdateDropdown";
 import CourseSelectDropdown from "main/components/Courses/CourseSelectDropdown";
+import { hasRole, useCurrentUser } from "main/utils/currentUser";
+import { useOwners } from "main/utils/owners";
 
 // The fields that get their starting values from /api/game/defaults
 const FIELDS_WITH_SERVER_DEFAULTS = [
@@ -104,11 +106,25 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
     url: "/api/consent-briefings",
   });
   const allBriefings = consentBriefings ?? [];
+  // A briefing must have the same owner as its game (#504). An instructor gets
+  // only their own briefings, but an admin gets all of them. A new game belongs
+  // to whoever creates it.
+  const { data: currentUser } = useCurrentUser();
+  const isAdmin = hasRole(currentUser, "ROLE_ADMIN");
+  const { data: owners } = useOwners({
+    enabled: Boolean(isAdmin && initialGame),
+  });
+  const gameOwnerId = initialGame
+    ? owners?.games[initialGame.id]
+    : currentUser.root?.user?.id;
   // A briefing can be in only one game. This game can ask again about the one
   // that was attached to it last, but not about the ones before it.
   const newestBriefing = findNewestOfGame(allBriefings, initialGame?.id);
   const briefingOptions = allBriefings.filter(
-    (briefing) => briefing.gameId == null || briefing === newestBriefing,
+    (briefing) =>
+      briefing === newestBriefing ||
+      (briefing.gameId == null &&
+        (!isAdmin || briefing.ownerId === gameOwnerId)),
   );
   const hasStoppedAsking =
     newestBriefing && initialGame.consentBriefingId == null;
@@ -694,6 +710,8 @@ function GameForm({ initialGame, submitAction, buttonLabel = "Create" }) {
             <Form.Text data-testid={`${testid}-consentBriefingHelp`}>
               {hasStoppedAsking &&
                 `This game has stopped asking. To ask again, choose briefing ${newestBriefing.id}. `}
+              {isAdmin &&
+                "Only the briefings of the game's owner can be chosen. "}
               A briefing can be in only one game. To use the text of one that is
               in another game,{" "}
               <a

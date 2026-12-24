@@ -110,11 +110,14 @@ describe("Consent briefing management pages", () => {
     renderPage(<AdminConsentBriefingsPage />);
 
     expect(await screen.findAllByText("Attached briefing")).toHaveLength(3);
-    expect(screen.getAllByText("42")).toHaveLength(2);
+    // An instructor sees only their own, so there is no column for the owner.
+    expect(
+      screen.queryByRole("columnheader", { name: "Owner" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("42")).not.toBeInTheDocument();
     for (const header of [
       "ID",
       "Title",
-      "Owner ID",
       "Created",
       "Status",
       "Game",
@@ -489,9 +492,66 @@ describe("Consent briefing management pages", () => {
       hour12: true,
     }).format(new Date(locked.createdAt));
     await waitFor(() =>
-      expect(screen.getByText(/Owner ID:/)).toHaveTextContent(
-        `ID: 8 · Owner ID: 42 · Created: ${expectedCreatedAt} · Game: Chem Cows (active)`,
+      expect(screen.getByText(/^ID: 8/)).toHaveTextContent(
+        `ID: 8 · Created: ${expectedCreatedAt} · Game: Chem Cows (active)`,
       ),
+    );
+  });
+
+  // See issue #508
+  test("an admin sees the owner of each briefing, and can change it if it is in no game", async () => {
+    setup();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.adminUser);
+    axiosMock.onGet("/api/admin/owners").reply(200, {
+      people: [
+        {
+          id: 42,
+          fullName: "Ines Instructor",
+          email: "i@ucsb.edu",
+          canOwn: true,
+        },
+      ],
+      courses: {},
+      games: {},
+      briefings: { 5: 42, 7: 42, 8: 42 },
+    });
+    axiosMock
+      .onGet("/api/consent-briefings")
+      .reply(200, [locked, unlocked, { ...locked, id: 5, gameId: 13 }]);
+
+    const { unmount } = renderPage(<AdminConsentBriefingsPage />);
+
+    const owner = (row) =>
+      screen.getByTestId(`ConsentBriefingsTable-cell-row-${row}-col-owner`);
+    await waitFor(() =>
+      expect(owner(0)).toHaveTextContent(
+        /^Ines Instructor, the owner of game "Chem Cows"$/,
+      ),
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Owner" }),
+    ).toBeInTheDocument();
+    expect(owner(1)).toHaveTextContent(/^Ines InstructorChange$/);
+    // its game was deleted, so there is no owner to follow
+    expect(owner(2)).toHaveTextContent(/^Ines InstructorChange$/);
+    expect(
+      screen.getByRole("button", {
+        name: "Change the owner of Unlocked research briefing",
+      }),
+    ).toBeInTheDocument();
+    unmount();
+
+    axiosMock.onGet("/api/consent-briefings/7").reply(200, unlocked);
+    renderPage(<AdminViewConsentBriefingPage />, "/admin/consent-briefings/7");
+    expect(
+      await screen.findByRole("button", {
+        name: "Change the owner of Unlocked research briefing",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^ID: 7/)).toHaveTextContent(
+      /^ID: 7 · Owner: Ines InstructorChange · Created: .* · Game: None$/,
     );
   });
 
@@ -533,8 +593,8 @@ describe("Consent briefing management pages", () => {
     expect(
       screen.queryByTestId("ConsentBriefingView-beta-notice"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/Owner ID/)).toHaveTextContent(
-      /^ID: 7 \(duplicated from 3\) · Owner ID: 42 .* · Game: None$/,
+    expect(screen.getByText(/^ID: 7/)).toHaveTextContent(
+      /^ID: 7 \(duplicated from 3\) · Created: .* · Game: None$/,
     );
     expect(screen.getByText("Edit")).toHaveAttribute(
       "href",

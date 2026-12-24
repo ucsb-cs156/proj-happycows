@@ -10,6 +10,8 @@ import java.util.Map;
  * @param courses the id of the owner of each course, by course id. Courses
  *                with no owner are left out.
  * @param games   the same, for games
+ * @param briefings the owner of each consent briefing, by briefing id
  */
-public record Owners(List<PossibleOwner> people, Map<Long, Long> courses, Map<Long, Long> games) {
+public record Owners(
+        List<PossibleOwner> people, Map<Long, Long> courses, Map<Long, Long> games, Map<Long, Long> briefings) {
 }

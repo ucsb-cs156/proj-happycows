@@ -40,6 +40,7 @@ public interface UserRepository extends CrudRepository<User, Long> {
       WHERE u.admin = true OR u.instructor = true
           OR u.id IN (SELECT c.ownerId FROM courses c)
           OR u.id IN (SELECT g.ownerId FROM game g)
+          OR u.id IN (SELECT b.ownerId FROM consent_briefings b)
       ORDER BY u.fullName, u.email
       """)
   List<PossibleOwner> findPossibleOwners();

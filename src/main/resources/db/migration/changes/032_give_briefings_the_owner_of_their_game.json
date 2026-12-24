@@ -1,0 +1,18 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "032-give-briefings-the-owner-of-their-game",
+        "author": "pconrad",
+        "comment": "A consent briefing must have the same owner as its game (see issue #504). Give each briefing that is attached to a game the owner of that game. A briefing whose game has no owner, or was deleted, keeps its own owner.",
+        "changes": [
+          {
+            "sql": {
+              "sql": "UPDATE consent_briefings SET owner_id = (SELECT game.owner_id FROM game WHERE game.id = consent_briefings.game_id) WHERE EXISTS (SELECT 1 FROM game WHERE game.id = consent_briefings.game_id AND game.owner_id IS NOT NULL);"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

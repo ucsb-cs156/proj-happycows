@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import BriefingApproval from "main/components/ConsentBriefings/BriefingApproval";
+import BriefingOwner from "main/components/ConsentBriefings/BriefingOwner";
 import ConsentBriefingView from "main/components/ConsentBriefings/ConsentBriefingView";
 import DownloadBriefing from "main/components/ConsentBriefings/DownloadBriefing";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
@@ -89,8 +90,13 @@ export default function AdminViewConsentBriefingPage() {
             ID: {briefing.id}
             {briefing.clonedFromId != null &&
               ` (duplicated from ${briefing.clonedFromId})`}{" "}
-            · Owner ID: {briefing.ownerId} · Created:{" "}
-            {formatDateTime(briefing.createdAt)} · Game:{" "}
+            ·{" "}
+            {hasRole(currentUser, "ROLE_ADMIN") && (
+              <>
+                Owner: <BriefingOwner briefing={briefing} /> ·{" "}
+              </>
+            )}
+            Created: {formatDateTime(briefing.createdAt)} · Game:{" "}
             {describeGame(briefing)}
           </p>
           <BriefingApproval
