@@ -38,6 +38,32 @@ const formatPacificDate = (dateTimeString) => {
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+// The month and day without the year, such as "Dec 22", for a table that is
+// short of room: the profits table on the play page, which must fit on a
+// phone (#458).
+const formatPacificShortDate = (dateTimeString) => {
+  const parts = parsePacificDateTime(dateTimeString);
+  if (!parts) {
+    return "";
+  }
+  return `${MONTHS[Number(parts.month) - 1]} ${Number(parts.day)}`;
+};
+
 const timestampToDate = (timestamp) => {
   var date = new Date(timestamp);
   return (
@@ -118,4 +144,5 @@ export {
   daysSinceTimestamp,
   formatPacificTimestamp,
   formatPacificDate,
+  formatPacificShortDate,
 };

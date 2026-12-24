@@ -4,8 +4,11 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDateTime;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
@@ -19,6 +22,10 @@ import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
 
 import edu.ucsb.cs156.happiercows.WebTestCase;
+import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.entities.Profit;
+import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 
 /**
  * Checks where the parts of the play page are at different screen widths. The
@@ -29,6 +36,12 @@ import edu.ucsb.cs156.happiercows.WebTestCase;
 @ActiveProfiles("integration")
 @DirtiesContext(classMode = ClassMode.BEFORE_EACH_TEST_METHOD)
 public class PlayPageLayoutWebIT extends WebTestCase {
+
+    @Autowired
+    private FarmerRepository farmerRepository;
+
+    @Autowired
+    private ProfitRepository profitRepository;
 
     private static final String[] SECTIONS_IN_ORDER = {
         "GamePlay", "GameOverview", "ManageCows", "FarmStats", "Profits", "HerdList"
@@ -54,6 +67,8 @@ public class PlayPageLayoutWebIT extends WebTestCase {
         assertThat(page.getByTestId("ManageCows-ViewOnly")).isVisible();
         checkLayoutAtEachWidth();
         checkChatAtEachWidth("adminviewplaypage");
+
+        checkProfitsTableAtEachWidth();
     }
 
     private void checkChatAtEachWidth(String testid) {
@@ -177,5 +192,46 @@ public class PlayPageLayoutWebIT extends WebTestCase {
 
     private void assertSameWidth(String one, String other) {
         assertEquals(box(other).width, box(one).width, 1, one + " should be as wide as " + other);
+    }
+
+    private static final String TABLE_FITS = """
+        wrapper => {
+          const body = wrapper.closest('.card-body');
+          const style = getComputedStyle(body);
+          const right = body.getBoundingClientRect().right
+            - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+          return [wrapper, ...wrapper.querySelectorAll('*')].every(part =>
+            part.scrollWidth <= part.clientWidth
+              && part.getBoundingClientRect().right <= right + 0.5);
+        }
+        """;
+
+    // All four columns of the profits table fit in the card, without
+    // scrolling sideways, even with a five-digit profit (#458). It used to
+    // be too wide on a phone, and on a laptop from 992 to 1199 pixels.
+    private void checkProfitsTableAtEachWidth() {
+        Farmer farmer = farmerRepository.findByGameIdAndUserId(1L, 1L).orElseThrow();
+        profitRepository.save(Profit.builder()
+                .farmer(farmer)
+                .amount(99999.99)
+                .timestamp(LocalDateTime.of(2026, 12, 24, 4, 0))
+                .numCows(1000)
+                .avgCowHealth(100)
+                .build());
+
+        for (String url : new String[] {"/play/1", "/admin/play/1/user/1"}) {
+            page.navigate("http://localhost:8080" + url);
+            Locator table = page.getByTestId("PagedProfitsTable-CSS").locator("table");
+            assertThat(table.getByText("$99999.99")).isVisible();
+            for (int width : new int[] {360, 390, 768, 992, 1200}) {
+                setWidth(width);
+                // nothing in the table scrolls sideways, and every cell is
+                // inside the card's padding, not on it or past it
+                assertEquals(
+                        Boolean.TRUE,
+                        page.getByTestId("PagedProfitsTable-CSS").evaluate(TABLE_FITS),
+                        "the profits table should fit in the card at width " + width + " on " + url);
+            }
+        }
     }
 }

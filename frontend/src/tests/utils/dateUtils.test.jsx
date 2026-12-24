@@ -6,6 +6,7 @@ import {
   formatDateTime,
   formatPacificTimestamp,
   formatPacificDate,
+  formatPacificShortDate,
 } from "main/utils/dateUtils";
 
 describe("dateUtils tests", () => {
@@ -88,6 +89,33 @@ describe("dateUtils tests", () => {
 
     it("returns an empty string for a value that doesn't match the expected format", () => {
       expect(formatPacificTimestamp("not-a-date")).toBe("");
+    });
+  });
+
+  describe("formatPacificShortDate tests", () => {
+    test.each([
+      ["2024-01-15T23:45:00", "Jan 15"],
+      ["2024-02-01T00:00:00", "Feb 1"],
+      ["2024-03-09T04:00:00", "Mar 9"],
+      ["2024-04-30T04:00:00", "Apr 30"],
+      ["2024-05-05T04:00:00", "May 5"],
+      ["2024-06-16T20:55:00.01234", "Jun 16"],
+      ["2024-07-04T04:00:00", "Jul 4"],
+      ["2024-08-31T04:00:00", "Aug 31"],
+      ["2024-09-10T04:00:00", "Sep 10"],
+      ["2024-10-20T04:00:00", "Oct 20"],
+      ["2024-11-11T04:00:00", "Nov 11"],
+      ["2026-12-22T04:00:00", "Dec 22"],
+    ])("%s is %s", (dateTime, expected) => {
+      expect(formatPacificShortDate(dateTime)).toBe(expected);
+    });
+
+    test("returns an empty string for null", () => {
+      expect(formatPacificShortDate(null)).toBe("");
+    });
+
+    test("returns an empty string for a string that is not a date", () => {
+      expect(formatPacificShortDate("not-a-date")).toBe("");
     });
   });
 

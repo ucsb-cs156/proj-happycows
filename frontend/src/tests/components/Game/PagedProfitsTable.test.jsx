@@ -68,9 +68,11 @@ describe("PagedProfitsTable tests", () => {
     expect(
       screen.getByTestId(`${testId}-cell-row-0-col-amount`),
     ).toHaveTextContent("110");
+    // the date without the year, with the full date in the tooltip (#458)
     expect(
       screen.getByTestId(`${testId}-cell-row-0-col-timestamp`),
-    ).toHaveTextContent("2024-06-16");
+    ).toHaveTextContent(/^Jun 16$/);
+    expect(screen.getByTitle("2024-06-16")).toHaveTextContent("Jun 16");
     expect(
       screen.getByTestId(`${testId}-cell-row-0-col-avgCowHealth`),
     ).toHaveTextContent("100.00%");
@@ -91,6 +93,56 @@ describe("PagedProfitsTable tests", () => {
     const previousButton = screen.getByTestId(`${testId}-previous-button`);
     expect(previousButton).toBeInTheDocument();
     expect(previousButton).toBeDisabled();
+  });
+
+  test("fits a five-digit profit, with space around the buttons (#458)", async () => {
+    axiosMock.onGet("/api/profits/paged/gameid").reply(200, {
+      ...pagedProfitsFixtures.onePage,
+      content: [
+        {
+          amount: 99999.99,
+          timestamp: "2026-12-24T04:00:00",
+          numCows: 1000,
+          avgCowHealth: 100,
+        },
+      ],
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <PagedProfitsTable />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId(`${testId}-cell-row-0-col-amount`),
+    ).toHaveTextContent("$99999.99");
+    // PagedProfitsTable.css gives this table, and no other, smaller type
+    // and cells, so that all four columns fit on a phone.
+    expect(screen.getByTestId(`${testId}-container`)).toHaveClass(
+      "paged-profits-table",
+    );
+    expect(screen.getByTestId(`${testId}-container`)).toContainElement(
+      screen.getByTestId("PagedProfitsTable-CSS"),
+    );
+    // the buttons are in a row, apart from each other and from the table
+    const buttons = screen.getByTestId(`${testId}-buttons`);
+    expect(buttons).toHaveClass(
+      "d-flex",
+      "align-items-center",
+      "gap-2",
+      "mb-2",
+    );
+    expect(buttons).toContainElement(
+      screen.getByTestId(`${testId}-previous-button`),
+    );
+    expect(buttons).toContainElement(
+      screen.getByTestId(`${testId}-next-button`),
+    );
+    expect(screen.getByText("Page: 1")).toHaveClass("ms-auto");
+    expect(buttons).toContainElement(screen.getByText("Page: 1"));
   });
 
   test("buttons are disabled where there are zero pages", async () => {
