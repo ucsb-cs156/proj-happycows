@@ -3,7 +3,7 @@ happycows,edu.ucsb.cs156.happiercows.services,GamePlusBuilderService,0,217,0,6,0
 happycows,edu.ucsb.cs156.happiercows.services,FarmerActivityService,0,37,0,2,0,14,0,3,0,2
 happycows,edu.ucsb.cs156.happiercows.services,SystemInfoService,0,3,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.services,ConsentBriefingFileService.Words,0,33,0,0,0,1,0,1,0,1
-happycows,edu.ucsb.cs156.happiercows.services,ConsentBriefingService,0,353,0,30,0,70,0,31,0,16
+happycows,edu.ucsb.cs156.happiercows.services,ConsentBriefingService,0,416,0,34,0,87,0,35,0,18
 happycows,edu.ucsb.cs156.happiercows.services,ProfanityFilterService,0,102,0,10,0,22,0,10,0,5
 happycows,edu.ucsb.cs156.happiercows.services,ReportService,0,155,0,2,0,40,0,6,0,5
 happycows,edu.ucsb.cs156.happiercows.services,SystemInfoServiceImpl,0,64,0,4,0,18,0,6,0,4
@@ -35,6 +35,7 @@ happycows,edu.ucsb.cs156.happiercows.documents,WordDocument,0,143,0,8,0,39,0,9,0
 happycows,edu.ucsb.cs156.happiercows.documents,MarkdownDocument,0,82,0,6,0,17,0,8,0,4
 happycows,edu.ucsb.cs156.happiercows.documents,DocumentFormat,0,49,0,0,0,10,0,3,0,3
 happycows,edu.ucsb.cs156.happiercows.documents,PdfDocument,0,148,0,6,0,29,0,13,0,9
+happycows,edu.ucsb.cs156.happiercows.models,GameConsentBriefings.Briefing,0,27,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,ResearchDataFileInfo,0,21,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,HealthUpdateStrategyList,0,29,0,0,0,12,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.models,PossibleOwner,0,15,0,0,0,1,0,1,0,1
@@ -42,6 +43,7 @@ happycows,edu.ucsb.cs156.happiercows.models,StudentDTO,0,19,0,0,0,7,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,StaffDTO,0,16,0,0,0,6,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,MyConsentDecision,0,24,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,ConsentBriefingContent,0,65,0,26,0,5,0,15,0,2
+happycows,edu.ucsb.cs156.happiercows.models,GameConsentBriefings,0,12,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,Owners,0,12,0,0,0,1,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.models,CourseDTO,0,15,0,0,0,6,0,1,0,1
 happycows,edu.ucsb.cs156.happiercows.helpers,ResearchDataFiles.Participant,0,21,0,0,0,1,0,1,0,1
@@ -112,7 +114,7 @@ happycows,edu.ucsb.cs156.happiercows.controllers,ConsentBriefingController,0,351
 happycows,edu.ucsb.cs156.happiercows.controllers,UserInfoController,0,24,0,0,0,7,0,3,0,3
 happycows,edu.ucsb.cs156.happiercows.controllers,SystemInfoController,0,7,0,0,0,2,0,2,0,2
 happycows,edu.ucsb.cs156.happiercows.controllers,AnnouncementsController,0,433,0,54,0,98,0,40,0,13
-happycows,edu.ucsb.cs156.happiercows.controllers,GameConsentBriefingsController,0,95,0,2,0,13,0,7,0,6
+happycows,edu.ucsb.cs156.happiercows.controllers,GameConsentBriefingsController,0,106,0,2,0,14,0,8,0,7
 happycows,edu.ucsb.cs156.happiercows.controllers,ParticipationGradeController,0,104,0,0,0,24,0,4,0,4
 happycows,edu.ucsb.cs156.happiercows.controllers,UsersController,0,349,0,10,0,45,0,21,0,16
 happycows,edu.ucsb.cs156.happiercows.controllers,CSRFController,0,5,0,0,0,2,0,2,0,2
