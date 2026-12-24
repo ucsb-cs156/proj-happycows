@@ -1,0 +1,5 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./gameFixtures-DaZoFzsl.js";import{n as a,t as o}from"./GameCard-EqqzqG86.js";var s,c,l,u,d,f;function p(){return(p=e((()=>{t(),r(),a(),s=n(),c={title:`components/Game/GameCard`,component:o},l=e=>(0,s.jsx)(o,{...e}),u=l.bind({}),u.args={game:i.threeGame[0],buttonText:null},d=l.bind({}),d.args={game:i.threeGame[0],buttonText:`Join`},f=[`NullButton`,`TextButton`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <GameCard {...args} />;
+}`,...u.parameters?.docs?.source}}},d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`args => {
+  return <GameCard {...args} />;
+}`,...d.parameters?.docs?.source}}}})))()}p();export{u as NullButton,d as TextButton,f as __namedExportsOrder,c as default};
