@@ -197,6 +197,22 @@ describe("SellHerdsModal", () => {
     expect(screen.getByTestId("sell-herds-modal-input-11")).toHaveValue(null);
   });
 
+  test("is easy to use on a phone (#460)", () => {
+    renderModal();
+    // the test id is on the dialog, inside the .modal element
+    const dialog = screen.getByTestId("sell-herds-modal");
+    // CowsModals.css gives the close button and the number boxes their sizes
+    expect(dialog.closest(".modal")).toHaveClass("cows-modal");
+    // only the body scrolls, so Cancel and Sell can always be reached
+    expect(dialog).toHaveClass("modal-dialog", "modal-dialog-scrollable");
+    expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+      "btn-close",
+    );
+    const input = screen.getByTestId("sell-herds-modal-input-11");
+    expect(input).toHaveAttribute("inputmode", "numeric");
+    expect(input).toHaveClass("cow-count-input");
+  });
+
   test("the close (X) button closes without selling", () => {
     renderModal();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));

@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -1021,7 +1022,11 @@ describe("PlayPage tests", () => {
 
     expect(await screen.findByTestId("buy-cows-modal")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("buy-cows-modal-close"));
+    fireEvent.click(
+      within(screen.getByTestId("buy-cows-modal")).getByRole("button", {
+        name: "Close",
+      }),
+    );
 
     await waitFor(() => {
       expect(screen.queryByTestId("buy-cows-modal")).not.toBeInTheDocument();
