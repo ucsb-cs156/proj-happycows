@@ -640,13 +640,13 @@ describe("AdminViewPlayPage tests", () => {
     });
 
     test.each([
-      [100, "PlayPageBackground-Smiling"],
-      [60, "PlayPageBackground-Neutral"],
-      [30, "PlayPageBackground-Frowning"],
-      [10, "PlayPageBackground-Dead"],
+      [100, "PlayPageBackground-Smiling", "Smiling cow"],
+      [60, "PlayPageBackground-Neutral", "Cow with a straight face"],
+      [30, "PlayPageBackground-Frowning", "Frowning cow"],
+      [10, "PlayPageBackground-Dead", "Cow with x's for eyes"],
     ])(
-      "with cow health %p, the background is %s",
-      async (cowHealth, picture) => {
+      "with cow health %p, the background is %s and Farm Stats has the same cow",
+      async (cowHealth, picture, face) => {
         axiosMock
           .onGet("/api/farmer", { params: { userId: 1, gameId: 1 } })
           .reply(200, farmerWith({ cowHealth }));
@@ -657,6 +657,10 @@ describe("AdminViewPlayPage tests", () => {
           expect(
             screen.getByTestId("adminviewplaypage-div").style.backgroundImage,
           ).toContain(picture),
+        );
+        expect(screen.getByTestId("FarmStats-cowFace")).toHaveAttribute(
+          "alt",
+          face,
         );
       },
     );

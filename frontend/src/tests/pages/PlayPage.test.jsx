@@ -489,6 +489,14 @@ describe("PlayPage tests", () => {
       expect(
         screen.getByTestId("playpage-div").style.backgroundImage,
       ).toContain("PlayPageBackground-Smiling");
+      expect(screen.getByTestId("FarmStats-cowFace")).toHaveAttribute(
+        "alt",
+        "Smiling cow",
+      );
+      expect(screen.getByTestId("HerdList-cowFace-1")).toHaveAttribute(
+        "alt",
+        "Smiling cow",
+      );
 
       // The daily health job runs while the page stays open: no buy, sell,
       // or reload happens before the next poll.
@@ -510,6 +518,15 @@ describe("PlayPage tests", () => {
       expect(
         screen.getByTestId("playpage-div").style.backgroundImage,
       ).toContain("PlayPageBackground-Dead");
+      // The small cows change with the background (#457).
+      expect(screen.getByTestId("FarmStats-cowFace")).toHaveAttribute(
+        "alt",
+        "Cow with x's for eyes",
+      );
+      expect(screen.getByTestId("HerdList-cowFace-1")).toHaveAttribute(
+        "alt",
+        "Cow with x's for eyes",
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -874,6 +891,20 @@ describe("PlayPage tests", () => {
     expect(screen.getByText("❤️ Cow Health: 60%")).toBeInTheDocument();
     expect(screen.getByTestId("playpage-div").style.backgroundImage).toContain(
       "PlayPageBackground-Neutral",
+    );
+    // Farm Stats has the same cow as the background, and each herd has its
+    // own (#457).
+    expect(screen.getByTestId("FarmStats-cowFace")).toHaveAttribute(
+      "alt",
+      "Cow with a straight face",
+    );
+    expect(screen.getByTestId("HerdList-cowFace-1")).toHaveAttribute(
+      "alt",
+      "Cow with x's for eyes",
+    );
+    expect(screen.getByTestId("HerdList-cowFace-2")).toHaveAttribute(
+      "alt",
+      "Smiling cow",
     );
   });
 

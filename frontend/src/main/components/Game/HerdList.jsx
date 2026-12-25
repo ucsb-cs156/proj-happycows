@@ -1,6 +1,8 @@
 import React from "react";
 import { Alert, Button, Card, Table } from "react-bootstrap";
 
+import CowFace from "main/components/Game/CowFace";
+
 export default function HerdList({ herds = [], isLoading, isError, onRetry }) {
   let content;
   if (isLoading) {
@@ -22,7 +24,14 @@ export default function HerdList({ herds = [], isLoading, isError, onRetry }) {
         {herds.length === 0 ? (
           <p>You have no herds yet.</p>
         ) : (
-          <Table responsive striped bordered aria-label="Your herds">
+          // align-middle keeps each row's text level with its cow
+          <Table
+            responsive
+            striped
+            bordered
+            className="align-middle"
+            aria-label="Your herds"
+          >
             <thead>
               <tr>
                 <th scope="col">Herd</th>
@@ -35,7 +44,21 @@ export default function HerdList({ herds = [], isLoading, isError, onRetry }) {
                 <tr key={herd.id}>
                   <th scope="row">Herd #{herd.herdNumber}</th>
                   <td>{herd.numCows}</td>
-                  <td>{herd.health.toFixed(2)}%</td>
+                  <td>
+                    <span
+                      className={
+                        // Stryker disable next-line all: don't test CSS params
+                        "d-flex align-items-center gap-2"
+                      }
+                    >
+                      <CowFace
+                        health={herd.health}
+                        size={32}
+                        testid={`HerdList-cowFace-${herd.herdNumber}`}
+                      />
+                      {herd.health.toFixed(2)}%
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>

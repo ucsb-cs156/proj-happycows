@@ -41,7 +41,31 @@ describe("HerdList", () => {
     );
     expect(screen.getAllByRole("row")).toHaveLength(2);
     expect(screen.getByText("0.00%")).toBeInTheDocument();
+    expect(screen.getByTestId("HerdList-cowFace-1")).toHaveAttribute(
+      "alt",
+      "Cow with x's for eyes",
+    );
     expect(screen.getByText("Total cows in herds: 2")).toBeInTheDocument();
+  });
+
+  test("shows a small cow for each herd, with the face for its health (#457)", () => {
+    render(<HerdList herds={herdFixtures.severalHerds} />);
+    const table = screen.getByRole("table");
+    // each row's text is level with its cow
+    expect(table).toHaveClass("align-middle");
+    const rows = within(table).getAllByRole("row");
+    // Herd #1 is at 100% and Herd #2 at 62.345%.
+    const first = within(rows[1]).getByRole("img");
+    expect(first).toHaveAttribute("alt", "Smiling cow");
+    expect(first).toHaveAttribute("width", "32");
+    expect(first).toHaveAttribute("data-testid", "HerdList-cowFace-1");
+    expect(within(rows[2]).getByRole("img")).toHaveAttribute(
+      "alt",
+      "Cow with a straight face",
+    );
+    expect(
+      screen.getByTestId("HerdList-cowFace-2").parentElement,
+    ).toHaveTextContent("62.34%");
   });
 
   test.each([undefined, []])("shows an empty state for %j", (herds) => {
