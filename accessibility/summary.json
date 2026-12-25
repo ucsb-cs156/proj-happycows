@@ -1,6 +1,6 @@
 {
-  "total": 217,
-  "passes": 107,
+  "total": 226,
+  "passes": 114,
   "notChecked": 0,
   "rules": [
     {
@@ -24,15 +24,14 @@
       "stories": 51
     },
     {
-      "code": "scrollable-region-focusable",
-      "help": "Scrollable region must have keyboard access",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/scrollable-region-focusable?application=axeAPI",
+      "code": "aria-progressbar-name",
+      "help": "ARIA progressbar nodes must have an accessible name",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/aria-progressbar-name?application=axeAPI",
       "criteria": [
-        "2.1.1",
-        "2.1.3"
+        "1.1.1"
       ],
-      "elements": 12,
-      "stories": 12
+      "elements": 10,
+      "stories": 10
     },
     {
       "code": "label",
@@ -41,18 +40,19 @@
       "criteria": [
         "4.1.2"
       ],
-      "elements": 10,
-      "stories": 8
+      "elements": 9,
+      "stories": 7
     },
     {
-      "code": "aria-progressbar-name",
-      "help": "ARIA progressbar nodes must have an accessible name",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/aria-progressbar-name?application=axeAPI",
+      "code": "scrollable-region-focusable",
+      "help": "Scrollable region must have keyboard access",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/scrollable-region-focusable?application=axeAPI",
       "criteria": [
-        "1.1.1"
+        "2.1.1",
+        "2.1.3"
       ],
-      "elements": 7,
-      "stories": 7
+      "elements": 6,
+      "stories": 6
     },
     {
       "code": "listitem",
