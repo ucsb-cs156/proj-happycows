@@ -1,0 +1,21 @@
+/*
+ * The profits table has four columns. With the type and cells of other
+ * tables, it is too wide for the card on a phone and on a small laptop, and
+ * the last column is cut off (#458). Smaller type, the cell padding of
+ * Bootstrap's .table-sm, and dates without the year (see
+ * PagedProfitsTable.jsx) make it fit, with room to spare for a wide font
+ * such as DejaVu Sans, the usual default on Linux. Only this table changes.
+ */
+.paged-profits-table table {
+  font-size: 0.8125rem;
+  /*
+   * A whole number of pixels (20), so that the parts of the page below the
+   * table are not at a fraction of a pixel. 1.5 times 13 pixels would be 19.5.
+   */
+  line-height: 1.25rem;
+}
+
+.paged-profits-table th,
+.paged-profits-table td {
+  padding: 0.25rem;
+}
