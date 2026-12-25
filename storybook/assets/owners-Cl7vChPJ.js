@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{n as t,r as n,t as r}from"./useBackend-D8dkrOyK.js";function i(e){return t([o],{method:`GET`,url:o},void 0,e)}function a(e){return n(({id:t,ownerId:n})=>({method:`PUT`,url:`${o}/${e}`,params:{[`${e}Id`]:t,ownerId:n}}),{},[o])}var o;function s(){return(s=e((()=>{r(),o=`/api/admin/owners`})))()}export{a as n,i as r,s as t};
