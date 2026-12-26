@@ -29,7 +29,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDateTime;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -121,7 +121,7 @@ public class ReportsControllerTests extends ControllerTestCase {
                         .aboveCapacityHealthUpdateStrategy(CowHealthUpdateStrategies.Linear)
                         .numCows(123)
                         .numUsers(1)
-                        .createDate(new Date(1000000000000L))
+                        .createDate(Instant.ofEpochMilli(1000000000000L))
                         .build();
 
         ReportLine expectedReportLine = ReportLine.builder()
@@ -222,7 +222,7 @@ public class ReportsControllerTests extends ControllerTestCase {
 
                 String expected = 
                         "id,reportId,userId,username,totalWealth,numOfCows,avgCowHealth,cowsBought,cowsSold,cowDeaths,reportDate\r\n" +
-                        "0,432,42,Chris Gaucho,300.0,123,10.0,78,23,6,null\r\n";
+                        "0,432,42,Chris Gaucho,300.0,123,10.0,78,23,6,\r\n";
                                          
                 assertEquals(expected, responseString);
         }

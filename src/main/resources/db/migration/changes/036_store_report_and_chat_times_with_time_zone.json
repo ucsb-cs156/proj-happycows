@@ -1,0 +1,34 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "036-store-report-and-chat-times-with-time-zone",
+        "author": "pconrad",
+        "comment": "Store the times of reports, report lines and chat messages as TIMESTAMP WITH TIME ZONE, as game_stats.create_date already is (see issue #325). The app wrote the old values, which have no time zone, in the server's own time zone. The migration runs in the same server, and the database reads the old values in the time zone of its session, which the PostgreSQL driver sets to the server's time zone, so each value keeps its moment.",
+        "changes": [
+          {
+            "modifyDataType": {
+              "tableName": "reports",
+              "columnName": "create_date",
+              "newDataType": "TIMESTAMP WITH TIME ZONE"
+            }
+          },
+          {
+            "modifyDataType": {
+              "tableName": "report_lines",
+              "columnName": "create_date",
+              "newDataType": "TIMESTAMP WITH TIME ZONE"
+            }
+          },
+          {
+            "modifyDataType": {
+              "tableName": "chat_message",
+              "columnName": "timestamp",
+              "newDataType": "TIMESTAMP WITH TIME ZONE"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

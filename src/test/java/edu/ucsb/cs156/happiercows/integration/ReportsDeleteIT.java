@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,7 +82,7 @@ public class ReportsDeleteIT {
     // already-persisted entity again with an explicit createDate lets tests
     // control it deterministically instead of racing the clock.
     private Report backDate(Report report, long secondsAgo) {
-        report.setCreateDate(Date.from(Instant.now().minus(secondsAgo, ChronoUnit.SECONDS)));
+        report.setCreateDate(Instant.now().minus(secondsAgo, ChronoUnit.SECONDS));
         return reportRepository.save(report);
     }
 

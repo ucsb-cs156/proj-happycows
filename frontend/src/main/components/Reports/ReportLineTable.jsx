@@ -1,6 +1,7 @@
 import OurTable from "main/components/OurTable";
 import PageSizeSelector from "main/components/Utils/PageSizeSelector";
 import usePageSize from "main/utils/usePageSize";
+import { formatPacificMoment } from "main/utils/dateUtils";
 import { formatCurrency } from "./ReportFormatterUtil";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100, 200, 500];
@@ -73,8 +74,13 @@ export default function ReportLineTable({ reportLines }) {
     {
       Header: "Create Date",
       accessor: "createDate",
+      // In Pacific time (see issue #325).
       Cell: (props) => {
-        return <div style={{ textAlign: "right" }}>{props.value}</div>;
+        return (
+          <div style={{ textAlign: "right" }}>
+            {formatPacificMoment(props.value)}
+          </div>
+        );
       },
     },
   ];

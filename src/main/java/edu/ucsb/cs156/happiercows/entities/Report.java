@@ -1,7 +1,7 @@
 package edu.ucsb.cs156.happiercows.entities;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.Date;
 
 import jakarta.persistence.*;
 
@@ -45,10 +45,10 @@ public class Report {
     private int numUsers;
     private int numCows;
 
+    // A moment, stored with its time zone, as in GameStats (see issue #325).
     @CreationTimestamp
-    @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "create_date")
-    private Date createDate;
+    private Instant createDate;
 
     @Transient
     @JsonGetter("effectiveCapacity")

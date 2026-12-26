@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.CreationTimestamp;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
@@ -26,10 +26,10 @@ public class ChatMessage {
     private long userId;
     private long gameId;
 
-    // Message timestamp and payload
+    // Message timestamp and payload. The timestamp is a moment, stored with
+    // its time zone, as in GameStats (see issue #325).
     @CreationTimestamp
-    @Temporal(TemporalType.TIMESTAMP)
-    private Date timestamp;
+    private Instant timestamp;
     private String message;
 
     // For future use in DMs

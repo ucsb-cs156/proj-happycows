@@ -4,11 +4,13 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
 import edu.ucsb.cs156.happiercows.entities.ReportLine;
+import edu.ucsb.cs156.happiercows.utilities.PacificTimeUtils;
 
 /*
  * This code is based on 
@@ -20,6 +22,10 @@ import edu.ucsb.cs156.happiercows.entities.ReportLine;
 public class ReportCSVHelper {
 
   private ReportCSVHelper() {}
+
+  /** Pacific time, in the same format as the game stats CSV (see issue #325). */
+  static final DateTimeFormatter REPORT_DATE =
+      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(PacificTimeUtils.ZONE);
 
   /**
    * This method is a hack to avoid a jacoco issue; it isn't possible to 
@@ -68,7 +74,7 @@ public class ReportCSVHelper {
           String.valueOf(line.getCowsBought()),
           String.valueOf(line.getCowsSold()),
           String.valueOf(line.getCowDeaths()),
-          String.valueOf(line.getCreateDate()));
+          line.getCreateDate() == null ? "" : REPORT_DATE.format(line.getCreateDate()));
       csvPrinter.printRecord(data);
     }
 
