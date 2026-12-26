@@ -1,3 +1,0 @@
-import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./FarmStats-BqJKQmrk.js";import{n as a,t as o}from"./farmerFixtures-DpaiTxJq.js";var s,c,l,u,d;function f(){return(f=e((()=>{t(),r(),a(),s=n(),c={title:`components/Game/FarmStats`,component:i},l=e=>(0,s.jsx)(i,{...e}),u=l.bind({}),u.args={farmer:o.oneFarmer[0]},d=[`Uncontrolled`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
-  return <FarmStats {...args} />;
-}`,...u.parameters?.docs?.source}}}})))()}f();export{u as Uncontrolled,d as __namedExportsOrder,c as default};
