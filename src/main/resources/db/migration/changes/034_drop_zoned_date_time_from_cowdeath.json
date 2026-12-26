@@ -1,0 +1,28 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "034-drop-zoned-date-time-from-cowdeath",
+        "author": "pconrad",
+        "comment": "Drop cowdeath.zoned_date_time (see issue #324). No version of the app ever wrote to this column or read it, so it holds only nulls.",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          {
+            "columnExists": {
+              "tableName": "cowdeath",
+              "columnName": "zoned_date_time"
+            }
+          }
+        ],
+        "changes": [
+          {
+            "dropColumn": {
+              "tableName": "cowdeath",
+              "columnName": "zoned_date_time"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,7 +1,5 @@
 package edu.ucsb.cs156.happiercows.entities;
 
-import java.time.LocalDateTime;
-
 import jakarta.persistence.*;
 
 import lombok.Data;
@@ -28,7 +26,6 @@ public class CowDeath {
   @Column(name="user_id")
   private long userId;
   
-  private LocalDateTime zonedDateTime;
   private Integer cowsKilled; 
   private double avgHealth; 
 
