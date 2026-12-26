@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FarmLockService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.services</a> &gt; <span class="el_source">FarmLockService.java</span></div><h1>FarmLockService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.services;
+
+import java.util.function.Consumer;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.repositories.FarmerRepository;
+
+/**
+ * Locks a farmer with the same row lock that buying and selling take (see
+ * {@link FarmerRepository#findByGameIdAndUserIdForUpdate}), so that jobs and
+ * requests that change one farm take turns.
+ */
+@Service
+<span class="fc" id="L18">public class FarmLockService implements FarmLock {</span>
+
+  @Autowired private FarmerRepository farmerRepository;
+
+  @Override
+  @Transactional
+  public void withLockedFarmer(Farmer farmer, Consumer&lt;Farmer&gt; change) {
+<span class="fc" id="L25">    farmerRepository</span>
+<span class="fc" id="L26">        .findByGameIdAndUserIdForUpdate(farmer.getGameId(), farmer.getUserId())</span>
+<span class="fc" id="L27">        .ifPresent(change);</span>
+<span class="fc" id="L28">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParticipantNumberService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.services</a> &gt; <span class="el_source">ParticipantNumberService.java</span></div><h1>ParticipantNumberService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.services;
+
+import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.entities.ParticipantNumber;
+import edu.ucsb.cs156.happiercows.errors.ResearchDataRefusedException;
+import edu.ucsb.cs156.happiercows.repositories.GameRepository;
+import edu.ucsb.cs156.happiercows.repositories.ParticipantNumberRepository;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Gives the players in the research data of a game their participant
+ * identifiers (see issue #515 and docs/design/research-data.md).
+ *
+ * &lt;p&gt;An identifier is the id of the game times 1000, plus a random number from
+ * 100 to 999: game 12 and number 345 give 12345. It is unique across games,
+ * because the number always has exactly three digits. A player gets their
+ * number the first time they are in a file, and keeps it.
+ */
+@Service
+<span class="fc" id="L34">public class ParticipantNumberService {</span>
+
+    static final int FIRST_NUMBER = 100;
+    static final int LAST_NUMBER = 999;
+    static final int NUMBERS_PER_GAME = LAST_NUMBER - FIRST_NUMBER + 1;
+
+    @Autowired private ParticipantNumberRepository participantNumberRepository;
+    @Autowired private GameRepository gameRepository;
+
+    /** Draws the numbers. Tests replace it, to know which numbers come. */
+<span class="fc" id="L44">    Random random = new SecureRandom();</span>
+
+    /** The identifier of a participant: the game id, then their three digits */
+    public static long identifier(long gameId, int participantNumber) {
+<span class="fc" id="L48">        return gameId * 1000 + participantNumber;</span>
+    }
+
+    /**
+     * The identifiers of these players in a game, by user id. A player who has
+     * no number in this game yet gets a random one that nobody in it has had.
+     *
+     * @param now when the new numbers are given
+     * @throws ResearchDataRefusedException if the game has too few numbers left
+     */
+    @Transactional
+    public Map&lt;Long, Long&gt; identifiers(Game game, Collection&lt;Long&gt; userIds, Instant now) {
+        // Two downloads at once must not draw the same number
+<span class="fc" id="L61">        gameRepository.findForUpdate(game.getId());</span>
+
+<span class="fc" id="L63">        Map&lt;Long, Integer&gt; numbers = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L64">        participantNumberRepository.findAllByGameId(game.getId())</span>
+<span class="fc" id="L65">                .forEach(given -&gt; numbers.put(given.getUserId(), given.getParticipantNumber()));</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        List&lt;Long&gt; withoutNumber = userIds.stream().filter(userId -&gt; !numbers.containsKey(userId)).sorted().toList();</span>
+
+<span class="fc" id="L68">        Set&lt;Integer&gt; used = new HashSet&lt;&gt;(numbers.values());</span>
+<span class="fc" id="L69">        List&lt;Integer&gt; free = IntStream.rangeClosed(FIRST_NUMBER, LAST_NUMBER)</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">                .filter(number -&gt; !used.contains(number))</span>
+<span class="fc" id="L71">                .boxed()</span>
+<span class="fc" id="L72">                .collect(Collectors.toCollection(ArrayList::new));</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (withoutNumber.size() &gt; free.size()) {</span>
+<span class="fc" id="L74">            throw new ResearchDataRefusedException(</span>
+                    (&quot;Game \&quot;%s\&quot; has no participant numbers left for %d more players. Participant numbers have &quot;
+                            + &quot;three digits, so a game can have at most %d participants, and %d of them are taken.&quot;)
+<span class="fc" id="L77">                            .formatted(game.getName(), withoutNumber.size(), NUMBERS_PER_GAME, used.size()));</span>
+        }
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        for (long userId : withoutNumber) {</span>
+<span class="fc" id="L80">            int number = free.remove(random.nextInt(free.size()));</span>
+<span class="fc" id="L81">            participantNumberRepository.save(ParticipantNumber.builder()</span>
+<span class="fc" id="L82">                    .gameId(game.getId())</span>
+<span class="fc" id="L83">                    .userId(userId)</span>
+<span class="fc" id="L84">                    .participantNumber(number)</span>
+<span class="fc" id="L85">                    .assignedAt(now)</span>
+<span class="fc" id="L86">                    .build());</span>
+<span class="fc" id="L87">            numbers.put(userId, number);</span>
+<span class="fc" id="L88">        }</span>
+
+<span class="fc" id="L90">        Map&lt;Long, Long&gt; identifiers = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L91">        userIds.forEach(userId -&gt; identifiers.put(userId, identifier(game.getId(), numbers.get(userId))));</span>
+<span class="fc" id="L92">        return identifiers;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

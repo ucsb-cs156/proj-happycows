@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MarkdownDocument.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.documents</a> &gt; <span class="el_source">MarkdownDocument.java</span></div><h1>MarkdownDocument.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.documents;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * Writes a document as Markdown. Its text is not Markdown, so characters that
+ * mean something there get a backslash, and a line that ends gets one too, which
+ * keeps the line break.
+ */
+class MarkdownDocument {
+
+    private MarkdownDocument() {}
+
+    static byte[] write(List&lt;DocumentBlock&gt; blocks) {
+<span class="fc" id="L17">        return blocks.stream()</span>
+<span class="fc" id="L18">                .map(MarkdownDocument::block)</span>
+<span class="fc" id="L19">                .collect(Collectors.joining(&quot;\n\n&quot;, &quot;&quot;, &quot;\n&quot;))</span>
+<span class="fc" id="L20">                .getBytes(StandardCharsets.UTF_8);</span>
+    }
+
+    private static String block(DocumentBlock block) {
+<span class="fc bfc" id="L24" title="All 4 branches covered.">        return switch (block.kind()) {</span>
+<span class="fc" id="L25">            case NOTE -&gt; &quot;&gt; &quot; + text(block).replace(&quot;\n&quot;, &quot;\n&gt; &quot;);</span>
+<span class="fc" id="L26">            case TITLE -&gt; &quot;# &quot; + text(block);</span>
+<span class="fc" id="L27">            case HEADING -&gt; &quot;## &quot; + text(block);</span>
+<span class="fc" id="L28">            case TEXT -&gt; text(block);</span>
+        };
+    }
+
+    private static String text(DocumentBlock block) {
+<span class="fc" id="L33">        String text = block.lines().stream().map(MarkdownDocument::line).collect(Collectors.joining(&quot;\\\n&quot;));</span>
+        // An empty line starts a new paragraph. Markdown would ignore any more
+        // of them, so the others get a space that it keeps.
+<span class="fc" id="L36">        return text.replace(&quot;\\\n\\\n&quot;, &quot;\n\n&quot;).replace(&quot;\n\\\n&quot;, &quot;\n&amp;nbsp;\n\n&quot;);</span>
+    }
+
+    private static String line(String line) {
+<span class="fc" id="L40">        String text = line.strip();</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        String indent = &quot;&amp;nbsp;&quot;.repeat(line.isBlank() ? 0 : line.indexOf(text));</span>
+<span class="fc" id="L42">        return indent + text</span>
+<span class="fc" id="L43">                .replaceAll(&quot;([\\\\`*_\\[\\]&lt;&gt;#&amp;~|])&quot;, &quot;\\\\$1&quot;)</span>
+                // &quot;- &quot;, &quot;+ &quot; and &quot;1. &quot; would start a list, and &quot;---&quot; or &quot;===&quot; a line or a heading
+<span class="fc" id="L45">                .replaceAll(&quot;^([-+=])&quot;, &quot;\\\\$1&quot;)</span>
+<span class="fc" id="L46">                .replaceAll(&quot;^(\\d+)([.)])(?=\\s|$)&quot;, &quot;$1\\\\$2&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

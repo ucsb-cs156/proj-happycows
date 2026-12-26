@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JobAccessService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.services</a> &gt; <span class="el_source">JobAccessService.java</span></div><h1>JobAccessService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.services;
+
+import edu.ucsb.cs156.happiercows.entities.Game;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.errors.JobAccessDeniedException;
+import edu.ucsb.cs156.happiercows.jobs.SingleGameJob;
+import edu.ucsb.cs156.happiercows.models.CurrentUser;
+import edu.ucsb.cs156.jobs.entities.Job;
+import edu.ucsb.cs156.jobs.repositories.JobsRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Which jobs a user may see because they own a game (#497): every job on that
+ * one game, whoever started it. Job logs name players, so a user can't see the
+ * jobs on a game that now has another owner, even the ones that they started.
+ * Nor can they see a job that ran on every game.
+ *
+ * The rule is the same for an admin, who can also see every job through the
+ * endpoints of the lib-jobs library.
+ */
+@Service
+<span class="fc" id="L28">public class JobAccessService {</span>
+
+    @Autowired
+    private JobsRepository jobsRepository;
+
+    @Autowired
+    private GameAccessService gameAccessService;
+
+    public Page&lt;Job&gt; getJobsUserCanSee(CurrentUser currentUser, Pageable pageable) {
+<span class="fc" id="L37">        List&lt;Long&gt; gameIds = getIdsOfGamesUserOwns(currentUser);</span>
+
+<span class="fc" id="L39">        Specification&lt;Job&gt; onGamesUserOwns = (job, query, builder) -&gt; builder.and(</span>
+<span class="fc" id="L40">                builder.equal(job.get(&quot;scopeType&quot;), SingleGameJob.GAME_SCOPE),</span>
+<span class="fc" id="L41">                job.get(&quot;scopeId&quot;).in(gameIds));</span>
+
+<span class="fc" id="L43">        return jobsRepository.findAll(onGamesUserOwns, pageable);</span>
+    }
+
+    public void checkCanSeeJob(CurrentUser currentUser, Long jobId) {
+<span class="fc" id="L47">        Job job = jobsRepository.findById(jobId)</span>
+<span class="fc" id="L48">                .orElseThrow(() -&gt; new EntityNotFoundException(Job.class, jobId));</span>
+
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (!SingleGameJob.GAME_SCOPE.equals(job.getScopeType())</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                || !getIdsOfGamesUserOwns(currentUser).contains(job.getScopeId())) {</span>
+<span class="fc" id="L52">            throw new JobAccessDeniedException(jobId);</span>
+        }
+<span class="fc" id="L54">    }</span>
+
+    private List&lt;Long&gt; getIdsOfGamesUserOwns(CurrentUser currentUser) {
+<span class="fc" id="L57">        return gameAccessService.getGamesUserOwns(currentUser).stream()</span>
+<span class="fc" id="L58">                .map(Game::getId)</span>
+<span class="fc" id="L59">                .toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

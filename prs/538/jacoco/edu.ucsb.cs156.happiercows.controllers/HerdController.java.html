@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HerdController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.controllers</a> &gt; <span class="el_source">HerdController.java</span></div><h1>HerdController.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.controllers;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import edu.ucsb.cs156.happiercows.entities.Herd;
+import edu.ucsb.cs156.happiercows.entities.User;
+import edu.ucsb.cs156.happiercows.repositories.HerdRepository;
+import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
+import edu.ucsb.cs156.happiercows.services.GameAccessService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = &quot;Herds&quot;)
+@RequestMapping(&quot;/api/herds&quot;)
+@RestController
+<span class="fc" id="L23">public class HerdController extends ApiController {</span>
+
+  @Autowired
+  private HerdRepository herdRepository;
+
+  @Autowired
+  private FarmerLookupService farmerLookupService;
+
+  @Autowired
+  private GameAccessService gameAccessService;
+
+  @Operation(summary = &quot;Get the herds of a specific farmer in a game (admin or game owner)&quot;)
+  @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
+  @GetMapping(&quot;&quot;)
+  public Iterable&lt;Herd&gt; getHerdsByGameIdAndUserId(
+      @Parameter(name = &quot;gameId&quot;) @RequestParam Long gameId,
+      @Parameter(name = &quot;userId&quot;) @RequestParam Long userId) {
+
+<span class="fc" id="L41">    gameAccessService.checkCanManageGame(getCurrentUser(), gameId);</span>
+<span class="fc" id="L42">    farmerLookupService.getAnyFarmer(gameId, userId);</span>
+<span class="fc" id="L43">    return herdRepository.findByGameIdAndUserId(gameId, userId);</span>
+  }
+
+  /**
+   * The userId is always taken from the logged-in user, never from a request
+   * parameter, so a farmer can only ever read their own herds.
+   */
+  @Operation(summary = &quot;Get the current user's herds in a game&quot;)
+  @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
+  @GetMapping(&quot;/forcurrentuser&quot;)
+  public Iterable&lt;Herd&gt; getHerdsForCurrentUser(
+      @Parameter(name = &quot;gameId&quot;) @RequestParam Long gameId) {
+
+<span class="fc" id="L56">    User u = getCurrentUser().getUser();</span>
+<span class="fc" id="L57">    farmerLookupService.getOwnFarmer(u, gameId);</span>
+<span class="fc" id="L58">    return herdRepository.findByGameIdAndUserId(gameId, u.getId());</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

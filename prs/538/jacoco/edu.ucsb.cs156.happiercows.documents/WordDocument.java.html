@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WordDocument.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.documents</a> &gt; <span class="el_source">WordDocument.java</span></div><h1>WordDocument.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.documents;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.math.BigInteger;
+import java.util.List;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
+import org.apache.poi.xwpf.usermodel.XWPFStyle;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTStyle;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STStyleType;
+
+/**
+ * Writes a document as a Word document. The title and the headings have styles,
+ * so that Word lists them in its navigation pane, and screen readers find them.
+ */
+class WordDocument {
+
+    private static final String FONT = &quot;Arial&quot;;
+    private static final String TITLE_STYLE = &quot;Heading1&quot;;
+    private static final String HEADING_STYLE = &quot;Heading2&quot;;
+
+    private WordDocument() {}
+
+    static byte[] write(List&lt;DocumentBlock&gt; blocks) throws IOException {
+<span class="fc" id="L27">        try (XWPFDocument document = new XWPFDocument(); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {</span>
+<span class="fc" id="L28">            document.createStyles();</span>
+<span class="fc" id="L29">            addHeadingStyle(document, TITLE_STYLE, &quot;heading 1&quot;, 0);</span>
+<span class="fc" id="L30">            addHeadingStyle(document, HEADING_STYLE, &quot;heading 2&quot;, 1);</span>
+<span class="fc" id="L31">            blocks.forEach(block -&gt; addBlock(document, block));</span>
+<span class="fc" id="L32">            document.write(bytes);</span>
+<span class="fc" id="L33">            return bytes.toByteArray();</span>
+        }
+    }
+
+    private static void addHeadingStyle(XWPFDocument document, String id, String name, int level) {
+<span class="fc" id="L38">        CTStyle style = CTStyle.Factory.newInstance();</span>
+<span class="fc" id="L39">        style.setStyleId(id);</span>
+<span class="fc" id="L40">        style.setType(STStyleType.PARAGRAPH);</span>
+<span class="fc" id="L41">        style.addNewName().setVal(name);</span>
+<span class="fc" id="L42">        style.addNewQFormat();</span>
+<span class="fc" id="L43">        style.addNewPPr().addNewOutlineLvl().setVal(BigInteger.valueOf(level));</span>
+<span class="fc" id="L44">        document.getStyles().addStyle(new XWPFStyle(style));</span>
+<span class="fc" id="L45">    }</span>
+
+    private static void addBlock(XWPFDocument document, DocumentBlock block) {
+<span class="fc" id="L48">        XWPFParagraph paragraph = document.createParagraph();</span>
+<span class="fc" id="L49">        paragraph.setSpacingAfter(160);</span>
+<span class="fc" id="L50">        XWPFRun run = paragraph.createRun();</span>
+<span class="fc" id="L51">        run.setFontFamily(FONT);</span>
+<span class="fc bfc" id="L52" title="All 4 branches covered.">        switch (block.kind()) {</span>
+            case NOTE -&gt; {
+<span class="fc" id="L54">                run.setFontSize(9);</span>
+<span class="fc" id="L55">                run.setItalic(true);</span>
+<span class="fc" id="L56">            }</span>
+            case TITLE -&gt; {
+<span class="fc" id="L58">                paragraph.setStyle(TITLE_STYLE);</span>
+<span class="fc" id="L59">                run.setFontSize(18);</span>
+<span class="fc" id="L60">                run.setBold(true);</span>
+<span class="fc" id="L61">            }</span>
+            case HEADING -&gt; {
+<span class="fc" id="L63">                paragraph.setStyle(HEADING_STYLE);</span>
+<span class="fc" id="L64">                paragraph.setKeepNext(true);</span>
+<span class="fc" id="L65">                run.setFontSize(13);</span>
+<span class="fc" id="L66">                run.setBold(true);</span>
+<span class="fc" id="L67">            }</span>
+<span class="fc" id="L68">            default -&gt; run.setFontSize(11);</span>
+        }
+<span class="fc" id="L70">        List&lt;String&gt; lines = block.lines();</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (int i = 0; i &lt; lines.size(); i++) {</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (i &gt; 0) {</span>
+<span class="fc" id="L73">                run.addBreak();</span>
+            }
+<span class="fc" id="L75">            run.setText(lines.get(i), i);</span>
+        }
+<span class="fc" id="L77">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

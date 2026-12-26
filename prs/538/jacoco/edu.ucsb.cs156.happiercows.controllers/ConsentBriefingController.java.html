@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsentBriefingController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">happycows</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.happiercows.controllers</a> &gt; <span class="el_source">ConsentBriefingController.java</span></div><h1>ConsentBriefingController.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.happiercows.controllers;
+
+import edu.ucsb.cs156.happiercows.documents.DocumentFormat;
+import edu.ucsb.cs156.happiercows.entities.ConsentBriefing;
+import edu.ucsb.cs156.happiercows.errors.ConsentBriefingRefusedException;
+import edu.ucsb.cs156.happiercows.errors.EntityNotFoundException;
+import edu.ucsb.cs156.happiercows.models.ConsentBriefingContent;
+import edu.ucsb.cs156.happiercows.repositories.ConsentBriefingRepository;
+import edu.ucsb.cs156.happiercows.services.ConsentBriefingFileService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import java.io.IOException;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping(&quot;/api/consent-briefings&quot;)
+@PreAuthorize(&quot;hasAnyRole('ADMIN', 'INSTRUCTOR')&quot;)
+public class ConsentBriefingController extends ApiController {
+    private static final int MAX_REFERENCE_LENGTH = 255;
+
+    private final ConsentBriefingRepository repository;
+    private final ConsentBriefingFileService fileService;
+
+<span class="fc" id="L31">    public ConsentBriefingController(ConsentBriefingRepository repository, ConsentBriefingFileService fileService) {</span>
+<span class="fc" id="L32">        this.repository = repository;</span>
+<span class="fc" id="L33">        this.fileService = fileService;</span>
+<span class="fc" id="L34">    }</span>
+
+    private boolean isAdmin() {
+<span class="fc" id="L37">        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()</span>
+<span class="fc" id="L38">                .anyMatch(role -&gt; role.getAuthority().equals(&quot;ROLE_ADMIN&quot;));</span>
+    }
+
+    private ConsentBriefing accessible(ConsentBriefing briefing) {
+<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (!isAdmin() &amp;&amp; briefing.getOwnerId() != getCurrentUser().getUser().getId()) {</span>
+<span class="fc" id="L43">            throw new ResponseStatusException(HttpStatus.FORBIDDEN);</span>
+        }
+<span class="fc" id="L45">        return briefing;</span>
+    }
+
+    private ConsentBriefing forUpdate(long id) {
+<span class="fc" id="L49">        return accessible(repository.findForUpdate(id)</span>
+<span class="fc" id="L50">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, id)));</span>
+    }
+
+    private void requireUnlocked(ConsentBriefing briefing) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (briefing.isLocked()) {</span>
+<span class="fc" id="L55">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Briefing is locked&quot;);</span>
+        }
+<span class="fc" id="L57">    }</span>
+
+    private void requireContent(ConsentBriefingContent content) {
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (content == null) {</span>
+<span class="fc" id="L61">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Briefing content is required&quot;);</span>
+        }
+<span class="fc" id="L63">    }</span>
+
+    @GetMapping
+    public Iterable&lt;ConsentBriefing&gt; list(
+            @Parameter(name = &quot;ownOnly&quot;, description = &quot;only the briefings that the current user owns, for an admin too&quot;)
+            @RequestParam(defaultValue = &quot;false&quot;) boolean ownOnly) {
+<span class="fc bfc" id="L69" title="All 4 branches covered.">        return isAdmin() &amp;&amp; !ownOnly</span>
+<span class="fc" id="L70">                ? repository.findAll()</span>
+<span class="fc" id="L71">                : repository.findByOwnerId(getCurrentUser().getUser().getId());</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    public ConsentBriefing get(@PathVariable long id) {
+<span class="fc" id="L76">        return accessible(repository.findById(id)</span>
+<span class="fc" id="L77">                .orElseThrow(() -&gt; new EntityNotFoundException(ConsentBriefing.class, id)));</span>
+    }
+
+    @Operation(summary = &quot;Download a briefing as a file, to submit it to the Human Subjects Committee&quot;)
+    @GetMapping(&quot;/{id}/file&quot;)
+    public ResponseEntity&lt;byte[]&gt; download(@PathVariable long id, @RequestParam DocumentFormat format)
+            throws IOException {
+<span class="fc" id="L84">        return fileService.forCommittee(get(id), format);</span>
+    }
+
+    @PostMapping
+    public ConsentBriefing create(@RequestBody ConsentBriefingContent content) {
+<span class="fc" id="L89">        requireContent(content);</span>
+<span class="fc" id="L90">        ConsentBriefing briefing = new ConsentBriefing();</span>
+<span class="fc" id="L91">        briefing.setOwnerId(getCurrentUser().getUser().getId());</span>
+<span class="fc" id="L92">        briefing.setContent(content);</span>
+<span class="fc" id="L93">        return repository.save(briefing);</span>
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    @Transactional
+    public ConsentBriefing update(@PathVariable long id, @RequestBody ConsentBriefingContent content) {
+<span class="fc" id="L99">        requireContent(content);</span>
+<span class="fc" id="L100">        ConsentBriefing briefing = forUpdate(id);</span>
+<span class="fc" id="L101">        requireUnlocked(briefing);</span>
+<span class="fc" id="L102">        briefing.setContent(content);</span>
+<span class="fc" id="L103">        briefing.setBetaTestMode(true);</span>
+<span class="fc" id="L104">        briefing.setProtocolReference(null);</span>
+<span class="fc" id="L105">        return repository.save(briefing);</span>
+    }
+
+    /**
+     * A copy with the same title and text. So a copy of an approved briefing is
+     * approved too (#505), until somebody edits it; see {@link #update}.
+     */
+    @PostMapping(&quot;/{id}/clone&quot;)
+    public ConsentBriefing cloneBriefing(@PathVariable long id) {
+<span class="fc" id="L114">        ConsentBriefing original = get(id);</span>
+<span class="fc" id="L115">        ConsentBriefing copy = new ConsentBriefing();</span>
+<span class="fc" id="L116">        copy.setOwnerId(getCurrentUser().getUser().getId());</span>
+<span class="fc" id="L117">        copy.setClonedFromId(original.getId());</span>
+<span class="fc" id="L118">        copy.setContent(original.getContent());</span>
+<span class="fc" id="L119">        copy.setBetaTestMode(original.isBetaTestMode());</span>
+<span class="fc" id="L120">        copy.setProtocolReference(original.getProtocolReference());</span>
+<span class="fc" id="L121">        return repository.save(copy);</span>
+    }
+
+    @Operation(summary = &quot;Approve a briefing, or correct the reference of an approved one&quot;,
+            description = &quot;Do this only after the Human Subjects Committee approved exactly this text&quot;)
+    @PostMapping(&quot;/{id}/approve&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Transactional
+    public ConsentBriefing approve(@PathVariable long id, @RequestBody Map&lt;String, String&gt; request) {
+<span class="fc" id="L130">        ConsentBriefing briefing = forUpdate(id);</span>
+        // Players who answered a test were told that their data won't be used
+        // for research. Correcting the reference doesn't change what they read.
+<span class="fc bfc" id="L133" title="All 4 branches covered.">        if (briefing.isLocked() &amp;&amp; briefing.isBetaTestMode()) {</span>
+<span class="fc" id="L134">            throw new ConsentBriefingRefusedException(</span>
+<span class="fc" id="L135">                    &quot;Consent briefing %d is in a game as a test, so it cannot be approved now.&quot;.formatted(id)</span>
+                            + &quot; Take it off the game first, or duplicate it, and approve the copy.&quot;);
+        }
+<span class="fc bfc" id="L138" title="All 4 branches covered.">        if (briefing.getContent() == null || !briefing.getContent().isComplete()) {</span>
+<span class="fc" id="L139">            throw new ConsentBriefingRefusedException(</span>
+<span class="fc" id="L140">                    &quot;Consent briefing %d is not complete, so it cannot be approved.&quot;.formatted(id));</span>
+        }
+<span class="fc" id="L142">        briefing.setProtocolReference(checkReference(request.get(&quot;protocolReference&quot;)));</span>
+<span class="fc" id="L143">        briefing.setBetaTestMode(false);</span>
+<span class="fc" id="L144">        return repository.save(briefing);</span>
+    }
+
+    private static String checkReference(String reference) {
+<span class="fc bfc" id="L148" title="All 4 branches covered.">        if (reference == null || reference.isBlank()) {</span>
+<span class="fc" id="L149">            throw new ConsentBriefingRefusedException(&quot;Enter the protocol number or exemption reference.&quot;);</span>
+        }
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        if (reference.strip().length() &gt; MAX_REFERENCE_LENGTH) {</span>
+<span class="fc" id="L152">            throw new ConsentBriefingRefusedException(</span>
+<span class="fc" id="L153">                    &quot;The reference can have at most %d characters.&quot;.formatted(MAX_REFERENCE_LENGTH));</span>
+        }
+<span class="fc" id="L155">        return reference.strip();</span>
+    }
+
+    @Operation(summary = &quot;Take the approval away from a briefing that is not in a game&quot;)
+    @DeleteMapping(&quot;/{id}/approve&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Transactional
+    public ConsentBriefing withdrawApproval(@PathVariable long id) {
+<span class="fc" id="L163">        ConsentBriefing briefing = forUpdate(id);</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (briefing.isLocked()) {</span>
+<span class="fc" id="L165">            throw new ConsentBriefingRefusedException(</span>
+<span class="fc" id="L166">                    &quot;Consent briefing %d is in a game, so its approval cannot be taken away.&quot;.formatted(id)</span>
+                            + &quot; The game can stop asking players instead.&quot;);
+        }
+<span class="fc" id="L169">        briefing.setProtocolReference(null);</span>
+<span class="fc" id="L170">        briefing.setBetaTestMode(true);</span>
+<span class="fc" id="L171">        return repository.save(briefing);</span>
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    @Transactional
+    public Object delete(@PathVariable long id) {
+<span class="fc" id="L177">        ConsentBriefing briefing = forUpdate(id);</span>
+<span class="fc" id="L178">        requireUnlocked(briefing);</span>
+<span class="fc" id="L179">        repository.delete(briefing);</span>
+<span class="fc" id="L180">        return genericMessage(&quot;Consent briefing with id %s deleted&quot;.formatted(id));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
