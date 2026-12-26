@@ -25,6 +25,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.AutoConfigureDataJpa;
@@ -44,6 +45,7 @@ import java.util.Optional;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -86,7 +88,6 @@ public class ProfitsControllerTests extends ControllerTestCase {
     Profit p3 = Profit.builder().id(43).amount(3.45).timestamp(t1).farmer(uc1).numCows(1).avgCowHealth(80).build();
 
     List<Profit> profits = List.of(p1);
-    List<Profit> profits2 = List.of(p1, p2, p3);
 
     @BeforeEach
     public void gameExists() {
@@ -116,9 +117,12 @@ public class ProfitsControllerTests extends ControllerTestCase {
     @ValueSource(strings = {"/api/profits/all", "/api/profits/paged"})
     public void admin_endpoints_do_not_check_enrollment(String url) throws Exception {
         when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(uc1));
-        when(profitRepository.findAllByFarmer(uc1)).thenReturn(List.of());
+        when(profitRepository.findAllByFarmer(uc1)).thenReturn(profits);
+        when(profitRepository.findAllByFarmer(eq(uc1), any(Pageable.class))).thenReturn(new PageImpl<>(profits));
 
-        mockMvc.perform(get(url + "?userId=1&gameId=2")).andExpect(status().isOk());
+        MvcResult response = mockMvc.perform(get(url + "?userId=1&gameId=2")).andExpect(status().isOk()).andReturn();
+
+        assertTrue(response.getResponse().getContentAsString().contains("123.45"), url);
 
         verify(gameAccessService).checkCanManageGame(any(), eq(2L));
         verifyNoInteractions(courseAccessService, gameRepository);
@@ -138,11 +142,12 @@ public class ProfitsControllerTests extends ControllerTestCase {
     public void instructor_can_read_owned_game_profits(String url) throws Exception {
         when(farmerRepository.findByGameIdAndUserId(1L, 1L)).thenReturn(Optional.of(uc1));
         when(profitRepository.findAllByFarmer(uc1)).thenReturn(profits);
+        when(profitRepository.findAllByFarmer(eq(uc1), any(Pageable.class))).thenReturn(new PageImpl<>(profits));
 
-        mockMvc.perform(get(url + "?userId=1&gameId=1")).andExpect(status().isOk());
+        MvcResult response = mockMvc.perform(get(url + "?userId=1&gameId=1")).andExpect(status().isOk()).andReturn();
 
         verify(gameAccessService).checkCanManageGame(any(), eq(1L));
-        verify(profitRepository).findAllByFarmer(uc1);
+        assertTrue(response.getResponse().getContentAsString().contains("123.45"), url);
     }
 
     @WithMockUser(roles = {"USER", "INSTRUCTOR"})
@@ -249,58 +254,6 @@ public class ProfitsControllerTests extends ControllerTestCase {
                 json.get("message"));
     }
 
-    @WithMockUser(roles = {"USER"})
-    @Test
-    public void get_profits_all_game_using_game_id_with_pagination() throws Exception {
-        Farmer expectedFarmer = p1.getFarmer();
-
-        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(expectedFarmer));
-
-        // Mocking the behavior for pagination
-        Page<Profit> profitPage = new PageImpl<>(profits);
-        when(profitRepository.findAllByFarmer(eq(uc1))).thenReturn(profitPage);
-
-        MvcResult response = mockMvc.perform(get("/api/profits/paged/gameid?gameId=2&pageNumber=0&pageSize=7"))
-                .andDo(print())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").isArray())
-                .andExpect(jsonPath("$.totalElements").value(profitPage.getTotalElements()))
-                .andExpect(jsonPath("$.content[0].amount").value(p1.getAmount())) // Example check for an attribute
-                .andReturn();
-
-        String responseString = response.getResponse().getContentAsString();
-        JsonNode jsonResponse = objectMapper.readTree(responseString);
-
-        assertEquals(0, jsonResponse.get("number").asInt());
-        assertEquals(7, jsonResponse.get("size").asInt());
-        assertEquals(1, jsonResponse.get("totalPages").asInt());
-    }
-
-    @WithMockUser(roles = {"USER"})
-    @Test
-    public void get_profits_all_game_using_game_id_with_pagination_2() throws Exception {
-        Farmer expectedFarmer = p1.getFarmer();
-
-        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(expectedFarmer));
-
-        // Mocking the behavior for pagination
-        Page<Profit> profitPage = new PageImpl<>(profits2);
-        when(profitRepository.findAllByFarmer(eq(uc1))).thenReturn(profitPage);
-
-        MvcResult response = mockMvc.perform(get("/api/profits/paged/gameid?gameId=2&pageNumber=1&pageSize=2"))
-                .andDo(print())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").isArray())
-                .andReturn();
-
-        String responseString = response.getResponse().getContentAsString();
-        JsonNode jsonResponse = objectMapper.readTree(responseString);
-
-        assertEquals(3, jsonResponse.get("totalElements").asInt());
-        assertEquals(2, jsonResponse.get("totalPages").asInt());
-        assertEquals(p3.getAmount(), jsonResponse.get("content").get(0).get("amount").asDouble(), 0.01);
-    }
-
     @WithMockUser(roles = {"ADMIN"})
     @Test
     public void admin_get_profits_all_game_nonexistent_using_game_id_with_pagination() throws Exception {
@@ -322,55 +275,104 @@ public class ProfitsControllerTests extends ControllerTestCase {
                 .andExpect(status().isForbidden());
     }
 
-    @WithMockUser(roles = {"ADMIN"})
-    @Test
-    public void admin_get_profits_all_game_using_game_id_with_pagination() throws Exception {
-        Farmer expectedFarmer = p1.getFarmer();
+    // The order is spelled out here, not taken from the controller, so that
+    // this test fails if the order changes. ProfitsPagingIT checks that the
+    // database really returns the profits in this order (see issue #533).
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("timestamp"), Sort.Order.desc("id"));
 
-        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(expectedFarmer));
+    private void expectSecondPageOfThree(String url) throws Exception {
+        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(uc1));
+        when(profitRepository.findAllByFarmer(eq(uc1), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(p3, p2), PageRequest.of(1, 2, NEWEST_FIRST), 5));
 
-        // Mocking the behavior for pagination
-        Page<Profit> profitPage = new PageImpl<>(profits);
-        when(profitRepository.findAllByFarmer(eq(uc1))).thenReturn(profitPage);
-
-        MvcResult response = mockMvc.perform(get("/api/profits/paged?userId=1&gameId=2&pageNumber=0&pageSize=7"))
-                .andDo(print())
+        MvcResult response = mockMvc.perform(get(url + "&pageNumber=1&pageSize=2"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").isArray())
-                .andExpect(jsonPath("$.totalElements").value(profitPage.getTotalElements()))
-                .andExpect(jsonPath("$.content[0].amount").value(p1.getAmount()))
                 .andReturn();
 
-        String responseString = response.getResponse().getContentAsString();
-        JsonNode jsonResponse = objectMapper.readTree(responseString);
+        verify(profitRepository).findAllByFarmer(uc1, PageRequest.of(1, 2, NEWEST_FIRST));
+        JsonNode json = objectMapper.readTree(response.getResponse().getContentAsString());
+        assertEquals(2, json.get("content").size());
+        assertEquals(p3.getAmount(), json.get("content").get(0).get("amount").asDouble(), 0.01);
+        assertEquals(p2.getAmount(), json.get("content").get(1).get("amount").asDouble(), 0.01);
+        assertEquals(1, json.get("number").asInt());
+        assertEquals(2, json.get("size").asInt());
+        assertEquals(5, json.get("totalElements").asInt());
+        assertEquals(3, json.get("totalPages").asInt());
+    }
 
-        assertEquals(0, jsonResponse.get("number").asInt());
-        assertEquals(7, jsonResponse.get("size").asInt());
-        assertEquals(1, jsonResponse.get("totalPages").asInt());
+    @WithMockUser(roles = {"USER"})
+    @Test
+    public void get_one_page_of_profits_newest_first_using_game_id() throws Exception {
+        expectSecondPageOfThree("/api/profits/paged/gameid?gameId=2");
     }
 
     @WithMockUser(roles = {"ADMIN"})
     @Test
-    public void admin_get_profits_all_game_using_game_id_with_pagination_2() throws Exception {
-        Farmer expectedFarmer = p1.getFarmer();
+    public void admin_get_one_page_of_profits_newest_first() throws Exception {
+        expectSecondPageOfThree("/api/profits/paged?userId=1&gameId=2");
+    }
 
-        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(expectedFarmer));
+    // Page 0 and a page size of 1 are the smallest values allowed.
+    @WithMockUser(roles = {"ADMIN", "USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/paged/gameid?gameId=2", "/api/profits/paged?userId=1&gameId=2"})
+    public void the_first_page_and_a_page_size_of_one_are_allowed(String url) throws Exception {
+        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(uc1));
+        when(profitRepository.findAllByFarmer(eq(uc1), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(p1), PageRequest.of(0, 1, NEWEST_FIRST), 3));
 
-        // Mocking the behavior for pagination
-        Page<Profit> profitPage = new PageImpl<>(profits2);
-        when(profitRepository.findAllByFarmer(eq(uc1))).thenReturn(profitPage);
-
-        MvcResult response = mockMvc.perform(get("/api/profits/paged?userId=1&gameId=2&pageNumber=1&pageSize=2"))
-                .andDo(print())
+        mockMvc.perform(get(url + "&pageNumber=0&pageSize=1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content[0].amount").value(p1.getAmount()));
+
+        verify(profitRepository).findAllByFarmer(uc1, PageRequest.of(0, 1, NEWEST_FIRST));
+    }
+
+    @WithMockUser(roles = {"ADMIN", "USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/paged/gameid?gameId=2", "/api/profits/paged?userId=1&gameId=2"})
+    public void without_a_page_number_or_size_the_first_seven_profits_are_returned(String url) throws Exception {
+        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(uc1));
+        when(profitRepository.findAllByFarmer(eq(uc1), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(profits, PageRequest.of(0, 7, NEWEST_FIRST), 1));
+
+        mockMvc.perform(get(url)).andExpect(status().isOk());
+
+        verify(profitRepository).findAllByFarmer(uc1, PageRequest.of(0, 7, NEWEST_FIRST));
+    }
+
+    private void expectRefusal(String url, String message) throws Exception {
+        when(farmerRepository.findByGameIdAndUserId(2L, 1L)).thenReturn(Optional.of(uc1));
+
+        MvcResult response = mockMvc.perform(get(url))
+                .andExpect(status().isBadRequest())
                 .andReturn();
 
-        String responseString = response.getResponse().getContentAsString();
-        JsonNode jsonResponse = objectMapper.readTree(responseString);
+        Map<String, Object> json = responseToJson(response);
+        assertEquals("InvalidPageRequestException", json.get("type"));
+        assertEquals(message, json.get("message"));
+        verify(profitRepository, never()).findAllByFarmer(any(Farmer.class), any(Pageable.class));
+    }
 
-        assertEquals(3, jsonResponse.get("totalElements").asInt());
-        assertEquals(2, jsonResponse.get("totalPages").asInt());
-        assertEquals(p3.getAmount(), jsonResponse.get("content").get(0).get("amount").asDouble(), 0.01);
+    @WithMockUser(roles = {"ADMIN", "USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/paged/gameid?gameId=2", "/api/profits/paged?userId=1&gameId=2"})
+    public void a_negative_page_number_is_refused(String url) throws Exception {
+        expectRefusal(url + "&pageNumber=-1&pageSize=5", "pageNumber must be 0 or more, not -1");
+    }
+
+    @WithMockUser(roles = {"ADMIN", "USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/paged/gameid?gameId=2", "/api/profits/paged?userId=1&gameId=2"})
+    public void a_page_size_below_one_is_refused(String url) throws Exception {
+        expectRefusal(url + "&pageNumber=0&pageSize=0", "pageSize must be 1 or more, not 0");
+    }
+
+    // The page number is checked first, as in the admins' list of users.
+    @WithMockUser(roles = {"ADMIN", "USER"})
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/profits/paged/gameid?gameId=2", "/api/profits/paged?userId=1&gameId=2"})
+    public void with_both_wrong_the_page_number_is_reported(String url) throws Exception {
+        expectRefusal(url + "&pageNumber=-1&pageSize=0", "pageNumber must be 0 or more, not -1");
     }
 }

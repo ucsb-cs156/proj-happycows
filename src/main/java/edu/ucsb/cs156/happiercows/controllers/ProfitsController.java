@@ -2,6 +2,7 @@ package edu.ucsb.cs156.happiercows.controllers;
 
 import edu.ucsb.cs156.happiercows.entities.Profit;
 import edu.ucsb.cs156.happiercows.entities.Farmer;
+import edu.ucsb.cs156.happiercows.errors.InvalidPageRequestException;
 import edu.ucsb.cs156.happiercows.repositories.ProfitRepository;
 import edu.ucsb.cs156.happiercows.services.FarmerLookupService;
 import edu.ucsb.cs156.happiercows.services.GameAccessService;
@@ -10,17 +11,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Tag(name = "Profits")
 @RequestMapping("/api/profits")
@@ -95,17 +92,24 @@ public class ProfitsController extends ApiController {
         return pagedProfitsForFarmer(farmer, pageNumber, pageSize);
     }
 
+    /**
+     * Newest first, so that the first page holds the latest profits (see
+     * issue #533). Profits with the same timestamp are then newest id first,
+     * so that each profit is on exactly one page.
+     */
+    static final Sort PROFIT_ORDER = Sort.by(Sort.Order.desc("timestamp"), Sort.Order.desc("id"));
+
+    /**
+     * A page past the last one is empty. A negative page number, or a page
+     * size below 1, is refused with 400 Bad Request.
+     */
     private Page<Profit> pagedProfitsForFarmer(Farmer farmer, int pageNumber, int pageSize) {
-        Iterable<Profit> iterableProfits = profitRepository.findAllByFarmer(farmer);
-
-        List<Profit> allProfits = new ArrayList<>();
-        iterableProfits.forEach(allProfits::add);
-
-        int start = pageNumber * pageSize;
-        int end = Math.min((start + pageSize), allProfits.size());
-        List<Profit> paginatedProfits = allProfits.subList(start, end);
-
-        Pageable pageable = PageRequest.of(pageNumber, pageSize);
-        return new PageImpl<>(paginatedProfits, pageable, allProfits.size());
+        if (pageNumber < 0) {
+            throw new InvalidPageRequestException("pageNumber must be 0 or more, not %d".formatted(pageNumber));
+        }
+        if (pageSize < 1) {
+            throw new InvalidPageRequestException("pageSize must be 1 or more, not %d".formatted(pageSize));
+        }
+        return profitRepository.findAllByFarmer(farmer, PageRequest.of(pageNumber, pageSize, PROFIT_ORDER));
     }
 }
