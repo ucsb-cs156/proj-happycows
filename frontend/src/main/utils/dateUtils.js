@@ -30,6 +30,41 @@ const formatPacificTimestamp = (dateTimeString) => {
   return `${month}/${day}/${year}, ${hour12}:${minute} ${period}`;
 };
 
+// Other backend timestamps are moments, such as "2023-08-07T01:12:54.767Z"
+// or "...+00:00": the time of a chat message or a report (see issue #325).
+// wallClockIn gives the wall-clock time of a moment in a time zone, as
+// "YYYY-MM-DDTHH:mm", whatever the viewing browser's time zone is, or null
+// for something that is not a moment. hourCycle h23 gives "00", not "24", at
+// midnight.
+const wallClockIn = (moment, timeZone) => {
+  // new Date(null) would be the start of 1970.
+  if (moment == null) {
+    return null;
+  }
+  const date = new Date(moment);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const parts = {};
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  for (const { type, value } of format.formatToParts(date)) {
+    parts[type] = value;
+  }
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+};
+
+// A moment in Pacific time, in the same format as formatPacificTimestamp.
+const formatPacificMoment = (moment) =>
+  formatPacificTimestamp(wallClockIn(moment, "America/Los_Angeles"));
+
 const formatPacificDate = (dateTimeString) => {
   const parts = parsePacificDateTime(dateTimeString);
   if (!parts) {
@@ -143,6 +178,8 @@ export {
   padWithZero,
   daysSinceTimestamp,
   formatPacificTimestamp,
+  wallClockIn,
+  formatPacificMoment,
   formatPacificDate,
   formatPacificShortDate,
 };

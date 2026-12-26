@@ -1,12 +1,12 @@
 import { Card } from "react-bootstrap";
 import { useCurrentUser } from "main/utils/currentUser";
+import { formatPacificMoment } from "main/utils/dateUtils";
 
 const ChatMessageDisplay = ({ message }) => {
   const username = message?.username || "Anonymous";
 
-  const formattedTimestamp = message?.timestamp
-    ? message.timestamp.replace("T", " ").split(".")[0]
-    : "";
+  // In Pacific time, whatever the viewer's time zone is (see issue #325).
+  const formattedTimestamp = formatPacificMoment(message?.timestamp);
 
   const { data: currentUser } = useCurrentUser();
   const currentUserId = currentUser.root?.user.id;

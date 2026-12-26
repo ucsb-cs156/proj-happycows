@@ -1,6 +1,6 @@
 package edu.ucsb.cs156.happiercows.entities;
 
-import java.util.Date;
+import java.time.Instant;
 
 import jakarta.persistence.*;
 
@@ -31,8 +31,8 @@ public class ReportLine {
     private int cowsBought;
     private int cowsSold;
     private int cowDeaths;
+    // A moment, stored with its time zone, as in GameStats (see issue #325).
     @CreationTimestamp
-    @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "create_date")
-    private Date createDate;
+    private Instant createDate;
 }

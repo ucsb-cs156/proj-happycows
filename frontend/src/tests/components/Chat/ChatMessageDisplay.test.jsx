@@ -24,6 +24,29 @@ describe("ChatMessageDisplay tests", () => {
       .reply(200, apiCurrentUserFixtures.userOnly);
   });
 
+  // The backend sends a moment, with up to six decimals or none (see issue
+  // #325). The time is shown in Pacific time, with nothing left over.
+  test("shows the time in Pacific time, however many decimals it has", async () => {
+    const message = {
+      ...chatMessageFixtures.oneChatMessage[0],
+      timestamp: "2023-08-17T23:57:46Z",
+    };
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <ChatMessageDisplay message={message} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("ChatMessageDisplay-1-Date")).toHaveTextContent(
+        /^08\/17\/2023, 4:57 PM$/,
+      );
+    });
+  });
+
   test("renders correct content with username", async () => {
     const message_no_name = chatMessageFixtures.oneChatMessage[0];
 
@@ -45,7 +68,7 @@ describe("ChatMessageDisplay tests", () => {
 
     expect(message.userId).toBe(1);
     expect(screen.getByText("John Doe")).toBeInTheDocument();
-    expect(screen.getByText("2023-08-17 23:57:46")).toBeInTheDocument();
+    expect(screen.getByText("08/17/2023, 4:57 PM")).toBeInTheDocument();
 
     // Assert for lines 11-16
     const cardBody = screen.getByTestId("ChatMessageDisplay-1");
@@ -101,7 +124,7 @@ describe("ChatMessageDisplay tests", () => {
     expect(cardBody).toHaveClass(expectedBgColor);
 
     expect(screen.getByText("Anonymous")).toBeInTheDocument();
-    expect(screen.getByText("2023-08-17 23:57:46")).toBeInTheDocument();
+    expect(screen.getByText("08/17/2023, 4:57 PM")).toBeInTheDocument();
   });
 
   test("renders correct content with no timestamp or username", async () => {

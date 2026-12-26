@@ -5,6 +5,8 @@ import {
   formatTime,
   formatDateTime,
   formatPacificTimestamp,
+  wallClockIn,
+  formatPacificMoment,
   formatPacificDate,
   formatPacificShortDate,
 } from "main/utils/dateUtils";
@@ -89,6 +91,73 @@ describe("dateUtils tests", () => {
 
     it("returns an empty string for a value that doesn't match the expected format", () => {
       expect(formatPacificTimestamp("not-a-date")).toBe("");
+    });
+  });
+
+  // Chat messages and reports have moments, not Pacific wall-clock times
+  // (see issue #325).
+  describe("wallClockIn tests", () => {
+    test("gives the wall-clock time of a moment in the time zone asked for", () => {
+      const moment = "2023-08-07T01:12:54.767+00:00";
+      expect(wallClockIn(moment, "UTC")).toBe("2023-08-07T01:12");
+      expect(wallClockIn(moment, "Asia/Tokyo")).toBe("2023-08-07T10:12");
+      expect(wallClockIn(moment, "America/Los_Angeles")).toBe(
+        "2023-08-06T18:12",
+      );
+    });
+
+    test("uses 24-hour time, with 00 at midnight", () => {
+      expect(wallClockIn("2023-01-16T00:05:00Z", "UTC")).toBe(
+        "2023-01-16T00:05",
+      );
+      expect(wallClockIn("2023-01-16T13:45:00Z", "UTC")).toBe(
+        "2023-01-16T13:45",
+      );
+    });
+
+    test("is null for something that is not a moment", () => {
+      expect(wallClockIn(null, "UTC")).toBeNull();
+      expect(wallClockIn(undefined, "UTC")).toBeNull();
+      expect(wallClockIn("", "UTC")).toBeNull();
+      expect(wallClockIn("not a date", "UTC")).toBeNull();
+    });
+  });
+
+  describe("formatPacificMoment tests", () => {
+    test("shows a moment in Pacific standard time in winter", () => {
+      expect(formatPacificMoment("2023-01-15T20:00:00Z")).toBe(
+        "01/15/2023, 12:00 PM",
+      );
+    });
+
+    test("shows a moment in Pacific daylight time in summer, on the Pacific day", () => {
+      expect(formatPacificMoment("2023-08-07T01:12:54.767+00:00")).toBe(
+        "08/06/2023, 6:12 PM",
+      );
+    });
+
+    test("reads moments with any number of decimals, or none, and any offset", () => {
+      expect(formatPacificMoment("2023-08-07T01:12:54.767123Z")).toBe(
+        "08/06/2023, 6:12 PM",
+      );
+      expect(formatPacificMoment("2023-08-07T01:12:54Z")).toBe(
+        "08/06/2023, 6:12 PM",
+      );
+      expect(formatPacificMoment("2023-08-07T10:12:54+09:00")).toBe(
+        "08/06/2023, 6:12 PM",
+      );
+    });
+
+    test("shows midnight as 12 AM", () => {
+      expect(formatPacificMoment("2023-01-16T08:05:00Z")).toBe(
+        "01/16/2023, 12:05 AM",
+      );
+    });
+
+    test("is empty for something that is not a moment", () => {
+      expect(formatPacificMoment(null)).toBe("");
+      expect(formatPacificMoment(undefined)).toBe("");
+      expect(formatPacificMoment("not a date")).toBe("");
     });
   });
 

@@ -74,7 +74,7 @@ describe("ChatDisplay tests", () => {
     expect(screen.queryByText("Anonymous")).not.toBeInTheDocument();
     expect(screen.queryByText("George Washington (1)")).not.toBeInTheDocument();
     expect(screen.queryByText("Hello World")).not.toBeInTheDocument();
-    expect(screen.queryByText("2023-08-17 23:57:46")).not.toBeInTheDocument();
+    expect(screen.queryByText("08/17/2023, 4:57 PM")).not.toBeInTheDocument();
   });
 
   test("displays three messages correctly with usernames in the correct order", async () => {
@@ -119,7 +119,7 @@ describe("ChatDisplay tests", () => {
       screen.getByTestId("ChatMessageDisplay-1-Message"),
     ).toHaveTextContent("Hello World");
     expect(screen.getByTestId("ChatMessageDisplay-1-Date")).toHaveTextContent(
-      "2023-08-17 23:57:46",
+      "08/17/2023, 4:57 PM",
     );
 
     expect(screen.getByTestId("ChatMessageDisplay-2-User")).toHaveTextContent(
@@ -129,7 +129,7 @@ describe("ChatDisplay tests", () => {
       screen.getByTestId("ChatMessageDisplay-2-Message"),
     ).toHaveTextContent("Hello World How are you doing???");
     expect(screen.getByTestId("ChatMessageDisplay-2-Date")).toHaveTextContent(
-      "2023-08-18 02:59:11",
+      "08/17/2023, 7:59 PM",
     );
 
     expect(screen.getByTestId("ChatMessageDisplay-3-User")).toHaveTextContent(
@@ -139,7 +139,7 @@ describe("ChatDisplay tests", () => {
       screen.getByTestId("ChatMessageDisplay-3-Message"),
     ).toHaveTextContent("This is another test for chat messaging");
     expect(screen.getByTestId("ChatMessageDisplay-3-Date")).toHaveTextContent(
-      "2023-08-18 02:59:28",
+      "08/17/2023, 7:59 PM",
     );
 
     expect(
@@ -180,7 +180,7 @@ describe("ChatDisplay tests", () => {
       screen.getByTestId("ChatMessageDisplay-1-Message"),
     ).toHaveTextContent("Hello World");
     expect(screen.getByTestId("ChatMessageDisplay-1-Date")).toHaveTextContent(
-      "2023-08-17 23:57:46",
+      "08/17/2023, 4:57 PM",
     );
 
     expect(

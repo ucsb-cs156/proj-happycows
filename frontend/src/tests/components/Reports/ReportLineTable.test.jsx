@@ -81,7 +81,7 @@ describe("ReportLineTable tests", () => {
     ).toHaveTextContent("0");
     expect(
       screen.getByTestId(`${testId}-cell-row-0-col-createDate`),
-    ).toHaveTextContent("2023-08-07T01:12:54.767+00:00");
+    ).toHaveTextContent("08/06/2023, 6:12 PM");
   });
 
   test("Has numeric values right-justified", () => {

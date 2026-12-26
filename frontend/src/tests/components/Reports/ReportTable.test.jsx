@@ -86,10 +86,12 @@ describe("ReportTable tests", () => {
     );
     const renderedDates = createDateCells.map((cell) => cell.textContent);
 
+    // In Pacific time (see issue #325): daylight time in June, standard time
+    // in March and January.
     expect(renderedDates).toEqual([
-      "2023-06-01T00:00:00.000+00:00",
-      "2023-03-01T00:00:00.000+00:00",
-      "2023-01-01T00:00:00.000+00:00",
+      "05/31/2023, 5:00 PM",
+      "02/28/2023, 4:00 PM",
+      "12/31/2022, 4:00 PM",
     ]);
   });
 
@@ -212,7 +214,7 @@ describe("ReportTable tests", () => {
     ).toHaveTextContent("3");
     expect(
       screen.getByTestId(`${testId}-cell-row-1-col-createDate`),
-    ).toHaveTextContent("2023-08-07T01:12:09.088+00:00");
+    ).toHaveTextContent("08/06/2023, 6:12 PM");
   });
 
   test("When not on storybook, navigates to view page", () => {

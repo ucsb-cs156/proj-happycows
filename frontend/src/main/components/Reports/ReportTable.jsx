@@ -6,6 +6,7 @@ import usePageSize from "main/utils/usePageSize";
 import { useNavigate } from "react-router";
 import { useViewPath } from "main/utils/instructorView";
 import { useBackendMutation } from "main/utils/useBackend";
+import { formatPacificMoment } from "main/utils/dateUtils";
 import {
   cellToAxiosParamsDeleteReport,
   cellToAxiosParamsPurgeReports,
@@ -100,6 +101,9 @@ export default function ReportTable({
     {
       Header: "Create Date",
       accessor: "createDate",
+      // In Pacific time (see issue #325). The column is still sorted by the
+      // moment itself.
+      Cell: (props) => formatPacificMoment(props.value),
     },
     {
       Header: "Num Users",
