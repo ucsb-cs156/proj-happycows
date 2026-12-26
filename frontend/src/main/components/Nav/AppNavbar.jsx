@@ -3,6 +3,15 @@ import { Link } from "react-router";
 import { canManageCourses, hasRole } from "main/utils/currentUser";
 import AppNavbarLocalhost from "main/components/Nav/AppNavbarLocalhost";
 
+// A menu item that changes the page without loading it again (#326). Its
+// eventKey lets the Navbar close the menu of a narrow screen when it is
+// chosen (collapseOnSelect): without a key, Nav does not pass the choice on.
+const MenuItem = ({ to, children }) => (
+  <NavDropdown.Item as={Link} to={to} eventKey={to}>
+    {children}
+  </NavDropdown.Item>
+);
+
 export default function AppNavbar({
   currentUser,
   systemInfo,
@@ -17,6 +26,9 @@ export default function AppNavbar({
         <AppNavbarLocalhost url={currentUrl} />
       )}
       <Navbar
+        // A link changes the page without loading it again, so the menu of a
+        // narrow screen must be closed when one of its items is chosen (#326)
+        collapseOnSelect
         expand="xl"
         variant="dark"
         bg="dark"
@@ -67,31 +79,17 @@ export default function AppNavbar({
                   id="appnavbar-admin-dropdown"
                   data-testid="appnavbar-admin-dropdown"
                 >
-                  <NavDropdown.Item href="/admin/creategame">
-                    Create Game
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/admin/listgamev2">
-                    List Games
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/admin/listcourses">
-                    Courses
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/admin/consent-briefings">
+                  <MenuItem to="/admin/creategame">Create Game</MenuItem>
+                  <MenuItem to="/admin/listgamev2">List Games</MenuItem>
+                  <MenuItem to="/admin/listcourses">Courses</MenuItem>
+                  <MenuItem to="/admin/consent-briefings">
                     Consent Briefings
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/admin/users">Users</NavDropdown.Item>
-                  <NavDropdown.Item href="/admin/bannedwords">
-                    Banned Words
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/admin/jobs">
-                    Manage Jobs
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/admin/reports">
-                    Instructor Reports
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/developer">
-                    Developer Info
-                  </NavDropdown.Item>
+                  </MenuItem>
+                  <MenuItem to="/admin/users">Users</MenuItem>
+                  <MenuItem to="/admin/bannedwords">Banned Words</MenuItem>
+                  <MenuItem to="/admin/jobs">Manage Jobs</MenuItem>
+                  <MenuItem to="/admin/reports">Instructor Reports</MenuItem>
+                  <MenuItem to="/developer">Developer Info</MenuItem>
                 </NavDropdown>
               )}
               {/* Only your own things, for an admin too (#500) */}
@@ -101,27 +99,17 @@ export default function AppNavbar({
                   id="appnavbar-instructor-dropdown"
                   data-testid="appnavbar-instructor-dropdown"
                 >
-                  <NavDropdown.Item href="/instructor/creategame">
-                    Create Game
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/instructor/listgamev2">
-                    List Games
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/instructor/listcourses">
-                    Courses
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/instructor/consent-briefings">
+                  <MenuItem to="/instructor/creategame">Create Game</MenuItem>
+                  <MenuItem to="/instructor/listgamev2">List Games</MenuItem>
+                  <MenuItem to="/instructor/listcourses">Courses</MenuItem>
+                  <MenuItem to="/instructor/consent-briefings">
                     Consent Briefings
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/instructor/bannedwords">
-                    Banned Words
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/instructor/jobs">
-                    Manage Jobs
-                  </NavDropdown.Item>
-                  <NavDropdown.Item href="/instructor/reports">
+                  </MenuItem>
+                  <MenuItem to="/instructor/bannedwords">Banned Words</MenuItem>
+                  <MenuItem to="/instructor/jobs">Manage Jobs</MenuItem>
+                  <MenuItem to="/instructor/reports">
                     Instructor Reports
-                  </NavDropdown.Item>
+                  </MenuItem>
                 </NavDropdown>
               )}
             </Nav>

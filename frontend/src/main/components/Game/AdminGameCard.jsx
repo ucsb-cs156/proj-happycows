@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, Button, Modal, Row, Col } from "react-bootstrap";
 import { useBackendMutation } from "main/utils/useBackend";
 import { onDeleteSuccess } from "main/utils/gameUtils";
-import { useNavigate } from "react-router";
+import { useNavigate, Link } from "react-router";
 import { canManageCourses } from "main/utils/currentUser";
 import {
   useAdminView,
@@ -264,7 +264,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={viewPath(`/admin/announcements/${game.id}`)}
+              as={Link}
+              to={viewPath(`/admin/announcements/${game.id}`)}
               data-testid={`AdminGameCard-Announcements-${game.id}`}
             >
               Announcements
@@ -272,7 +273,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={viewPath(`/admin/chat/${game.id}`)}
+              as={Link}
+              to={viewPath(`/admin/chat/${game.id}`)}
               data-testid={`AdminGameCard-Chat-${game.id}`}
             >
               Chat
@@ -280,7 +282,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={viewPath(`/admin/dashboard/${game.id}`)}
+              as={Link}
+              to={viewPath(`/admin/dashboard/${game.id}`)}
               data-testid={`AdminGameCard-Dashboard-${game.id}`}
             >
               Dashboard
@@ -288,7 +291,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
             <Button
               variant="info"
               size="sm"
-              href={viewPath(`/admin/game-consent-briefings/${game.id}`)}
+              as={Link}
+              to={viewPath(`/admin/game-consent-briefings/${game.id}`)}
               data-testid={`AdminGameCard-ConsentBriefings-${game.id}`}
             >
               Consent Briefings
@@ -297,7 +301,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
               <Button
                 variant="info"
                 size="sm"
-                href={viewPath(`/admin/gameactivity/${game.id}`)}
+                as={Link}
+                to={viewPath(`/admin/gameactivity/${game.id}`)}
                 data-testid={`AdminGameCard-Activity-${game.id}`}
               >
                 Activity
@@ -308,7 +313,8 @@ export default function AdminGameCard({ commonItem, currentUser }) {
               <Button
                 variant="info"
                 size="sm"
-                href={`/admin/researchdata/${game.id}`}
+                as={Link}
+                to={`/admin/researchdata/${game.id}`}
                 data-testid={`AdminGameCard-ResearchData-${game.id}`}
               >
                 Research Data

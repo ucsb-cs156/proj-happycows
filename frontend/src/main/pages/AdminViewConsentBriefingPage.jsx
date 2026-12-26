@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Button, ButtonGroup } from "react-bootstrap";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, Link } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import BriefingApproval from "main/components/ConsentBriefings/BriefingApproval";
@@ -55,13 +55,18 @@ export default function AdminViewConsentBriefingPage() {
   return (
     <BasicLayout>
       <ButtonGroup className="mb-3">
-        <Button variant="secondary" href={viewPath("/admin/consent-briefings")}>
+        <Button
+          variant="secondary"
+          as={Link}
+          to={viewPath("/admin/consent-briefings")}
+        >
           All Consent Briefings
         </Button>
         {briefing && !briefing.locked && (
           <Button
             variant="primary"
-            href={viewPath(`/admin/consent-briefings/${briefing.id}/edit`)}
+            as={Link}
+            to={viewPath(`/admin/consent-briefings/${briefing.id}/edit`)}
           >
             Edit
           </Button>

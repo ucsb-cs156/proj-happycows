@@ -1,4 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as renderWithoutRouter,
+  screen,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import GameCard from "main/components/Game/GameCard";
 import { isFutureDate } from "main/components/Game/gameCardUtils";
 import gameFixtures from "fixtures/gameFixtures";
@@ -6,6 +11,9 @@ import { vi } from "vitest";
 import "@testing-library/jest-dom";
 
 const curr = new Date();
+
+// The link to the consent briefing is a router link (#326).
+const render = (ui) => renderWithoutRouter(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe("GameCard tests", () => {
   test("renders without crashing when button text is set", async () => {

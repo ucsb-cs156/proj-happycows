@@ -2,7 +2,7 @@ import React from "react";
 import Button from "react-bootstrap/Button";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import { Row, Col } from "react-bootstrap";
-import { useParams } from "react-router";
+import { useParams, Link } from "react-router";
 import { useBackend } from "main/utils/useBackend";
 import { useCurrentUser } from "main/utils/currentUser";
 import { useViewPath } from "main/utils/instructorView";
@@ -54,7 +54,8 @@ export default function AdminAnnouncementsPage() {
           <Col style={buttonStyle}>
             <Button
               variant="primary"
-              href={viewPath(`/admin/announcements/${gameId}/create`)}
+              as={Link}
+              to={viewPath(`/admin/announcements/${gameId}/create`)}
             >
               Create Announcement
             </Button>

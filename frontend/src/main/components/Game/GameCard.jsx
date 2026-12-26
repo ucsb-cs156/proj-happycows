@@ -1,6 +1,7 @@
 import React from "react";
 import { Card, Button, Container, Row, Col } from "react-bootstrap";
 import { isFutureDate } from "./gameCardUtils";
+import { Link } from "react-router";
 
 const GameCard = ({ buttonText, buttonLink, game }) => {
   const testIdPrefix = "gameCard";
@@ -50,7 +51,8 @@ const GameCard = ({ buttonText, buttonLink, game }) => {
             <Col>
               <Button
                 variant="link"
-                href={`/game/${game.id}/consent-briefing`}
+                as={Link}
+                to={`/game/${game.id}/consent-briefing`}
                 data-testid={`${testIdPrefix}-consent-briefing-${game.id}`}
               >
                 Read consent briefing
