@@ -1,0 +1,18 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "035-drop-cowdeath-table",
+        "author": "pconrad",
+        "comment": "Drop the table cowdeath (see issue #536). No version of the app ever wrote to it or read it. The number of cows that died is kept in farmer.cow_deaths, which stays.",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          { "tableExists": { "tableName": "cowdeath" } }
+        ],
+        "changes": [
+          { "dropTable": { "tableName": "cowdeath" } }
+        ]
+      }
+    }
+  ]
+}

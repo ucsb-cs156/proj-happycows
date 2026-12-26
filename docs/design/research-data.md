@@ -23,7 +23,7 @@ This document says what data researchers get from HappyCows, and how far it is a
 | Visits, purchases and sales (`FarmerActivity`) | Yes, as numbers for each player and day | The exact times are left out. They are not needed to count, and they show when somebody was awake or in class. |
 | Current herds (`Herd`) | No | Herds that were sold or died are deleted, so there is no history to study. |
 | Instructor reports (`Report`, `ReportLine`) | No | They exist only for the moments when somebody ran a report. |
-| Deaths with their times (`CowDeath`) | No | The app never writes to this table. Only each player's total is known, in `Farmer`. |
+| Deaths with their times | No | The app never records them. The table `cowdeath`, which was meant for them, was never written to, and was removed in [#536](https://github.com/ucsb-cs156/proj-happycows/issues/536). Only each player's total is known, in `Farmer`. |
 | Totals for the whole game (`GameStats`) | Only whether the pasture was over capacity | See decision 3. |
 | Chat messages (`ChatMessage`) | Only how many each player wrote | See decision 2. |
 
