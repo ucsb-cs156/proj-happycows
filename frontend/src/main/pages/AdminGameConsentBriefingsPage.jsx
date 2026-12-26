@@ -1,5 +1,5 @@
 import { Alert, Button } from "react-bootstrap";
-import { useParams } from "react-router";
+import { useParams, Link } from "react-router";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import BriefingOfGame from "main/components/ConsentBriefings/BriefingOfGame";
 import {
@@ -56,7 +56,7 @@ export default function AdminGameConsentBriefingsPage() {
       {!newest && (
         <p>
           This game has no consent briefing. To choose one,{" "}
-          <a href={viewPath(`/admin/editgame/${gameId}`)}>edit the game</a>.
+          <Link to={viewPath(`/admin/editgame/${gameId}`)}>edit the game</Link>.
         </p>
       )}
       {newest?.active && (

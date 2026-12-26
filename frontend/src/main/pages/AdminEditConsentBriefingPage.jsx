@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "react-bootstrap";
-import { Navigate, useParams } from "react-router";
+import { Navigate, useParams, Link } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import ConsentBriefingForm from "main/components/ConsentBriefings/ConsentBriefingForm";
@@ -45,7 +45,7 @@ export default function AdminEditConsentBriefingPage() {
         <p className="alert alert-info" role="note">
           {WHY_LOCKED}
         </p>
-        <Button href={viewPath(`/admin/consent-briefings/${id}`)}>
+        <Button as={Link} to={viewPath(`/admin/consent-briefings/${id}`)}>
           View briefing
         </Button>
       </BasicLayout>

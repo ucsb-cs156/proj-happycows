@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button, Modal } from "react-bootstrap";
-import { useNavigate } from "react-router";
+import { useNavigate, Link } from "react-router";
 import { toast } from "react-toastify";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import OurTable from "main/components/OurTable";
@@ -95,7 +95,8 @@ export default function AdminConsentBriefingsPage() {
       Cell: ({ row }) => (
         <Button
           variant="secondary"
-          href={`${PAGE_URL}/${row.original.id}`}
+          as={Link}
+          to={`${PAGE_URL}/${row.original.id}`}
           data-testid={`ConsentBriefingsTable-row-${row.index}-view`}
         >
           View
@@ -112,7 +113,8 @@ export default function AdminConsentBriefingsPage() {
         ) : (
           <Button
             variant="primary"
-            href={`${PAGE_URL}/${row.original.id}/edit`}
+            as={Link}
+            to={`${PAGE_URL}/${row.original.id}/edit`}
             data-testid={`ConsentBriefingsTable-row-${row.index}-edit`}
           >
             Edit
@@ -158,7 +160,8 @@ export default function AdminConsentBriefingsPage() {
       <div className="pt-2">
         <Button
           variant="primary"
-          href={`${PAGE_URL}/create`}
+          as={Link}
+          to={`${PAGE_URL}/create`}
           className="float-end"
         >
           Create Consent Briefing

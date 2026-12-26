@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import AppNavbar from "main/components/Nav/AppNavbar";
 import { currentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
@@ -115,6 +121,64 @@ describe("AppNavbar tests", () => {
         ["Developer Info", "/developer"],
       ]),
     );
+  });
+
+  // Shows where the router is, so that a test can tell that a link changed
+  // the page without loading it again (#326).
+  const Location = () => (
+    <span data-testid="location">{useLocation().pathname}</span>
+  );
+
+  const renderInRoutes = (currentUser) =>
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/"]}>
+          <AppNavbar
+            currentUser={currentUser}
+            currentUrl="http://localhost:8080/"
+          />
+          <Routes>
+            <Route path="*" element={<Location />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  test("a menu item changes the page without loading it again (#326)", async () => {
+    renderInRoutes(currentUserFixtures.adminUser);
+
+    fireEvent.click(await screen.findByText("Admin"));
+    fireEvent.click(await screen.findByText("Manage Jobs"));
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/admin\/jobs$/);
+
+    const instructorMenu = screen.getByTestId("appnavbar-instructor-dropdown");
+    fireEvent.click(screen.getByText("Instructor"));
+    fireEvent.click(
+      await within(instructorMenu).findByText("Instructor Reports"),
+    );
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      /^\/instructor\/reports$/,
+    );
+  });
+
+  // On a narrow screen the menus are behind the toggle. A full page load
+  // used to close it; now choosing an item must close it (#326).
+  test("choosing a menu item closes the menu of a narrow screen", async () => {
+    renderInRoutes(currentUserFixtures.adminUser);
+
+    const toggle = screen.getByRole("button", { name: "Toggle navigation" });
+    // react-bootstrap marks the toggle of a closed menu with "collapsed"
+    expect(toggle).toHaveClass("collapsed");
+    fireEvent.click(toggle);
+    expect(toggle).not.toHaveClass("collapsed");
+
+    fireEvent.click(await screen.findByText("Admin"));
+    fireEvent.click(await screen.findByText("Users"));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      /^\/admin\/users$/,
+    );
+    expect(toggle).toHaveClass("collapsed");
   });
 
   test("renders correctly for admin user", async () => {

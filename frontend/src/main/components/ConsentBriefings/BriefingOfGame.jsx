@@ -2,6 +2,7 @@ import { Badge, Button, Card } from "react-bootstrap";
 import { formatDateTime } from "main/utils/dateUtils";
 import { describeStatus } from "main/utils/consentBriefings";
 import { useViewPath } from "main/utils/instructorView";
+import { Link } from "react-router";
 
 const count = (names, verb) =>
   names.length === 1
@@ -46,7 +47,7 @@ export default function BriefingOfGame({
     <Card className="mb-3" data-testid={`BriefingOfGame-${id}`}>
       <Card.Body>
         <Card.Title as="h2" className="h5">
-          <a href={viewPath(`/admin/consent-briefings/${id}`)}>{title}</a>{" "}
+          <Link to={viewPath(`/admin/consent-briefings/${id}`)}>{title}</Link>{" "}
           <Badge bg={active ? "success" : "secondary"}>
             {active ? "Active" : "Not active"}
           </Badge>

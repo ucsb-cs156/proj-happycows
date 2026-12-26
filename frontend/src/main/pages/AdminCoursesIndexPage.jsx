@@ -6,6 +6,7 @@ import CoursesTable from "main/components/Courses/CoursesTable";
 import { useCurrentUser } from "main/utils/currentUser";
 import { useOwnOnlyParams, useViewPath } from "main/utils/instructorView";
 import { Button } from "react-bootstrap";
+import { Link } from "react-router";
 
 export default function AdminCoursesIndexPage() {
   const { data: currentUser } = useCurrentUser();
@@ -30,7 +31,8 @@ export default function AdminCoursesIndexPage() {
     return (
       <Button
         variant="primary"
-        href={viewPath("/admin/createcourses")}
+        as={Link}
+        to={viewPath("/admin/createcourses")}
         style={{ float: "right" }}
       >
         Create New Course
