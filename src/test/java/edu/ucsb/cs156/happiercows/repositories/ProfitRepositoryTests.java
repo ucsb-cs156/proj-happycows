@@ -10,6 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import edu.ucsb.cs156.happiercows.entities.Farmer;
 import edu.ucsb.cs156.happiercows.entities.Game;
@@ -126,5 +129,24 @@ public class ProfitRepositoryTests {
                         LocalDateTime.parse("2026-01-01T00:00:00"), LocalDateTime.parse("2026-01-11T00:00:00"));
 
         assertEquals(0, results.size());
+    }
+
+    // The paged query behind the profits table (see issue #533). The profits
+    // are saved out of date order, so that the order they were saved in does
+    // not pass.
+    @Test
+    void finds_one_page_of_one_farmers_profits_in_the_order_asked_for() {
+        Profit middle = save(farmer, "2026-01-02T12:00:00");
+        Profit oldest = save(farmer, "2026-01-01T12:00:00");
+        Profit newest = save(farmer, "2026-01-03T12:00:00");
+        save(otherGameFarmer, "2026-01-04T12:00:00");
+        Sort newestFirst = Sort.by(Sort.Order.desc("timestamp"));
+
+        Page<Profit> first = profitRepository.findAllByFarmer(farmer, PageRequest.of(0, 2, newestFirst));
+        Page<Profit> second = profitRepository.findAllByFarmer(farmer, PageRequest.of(1, 2, newestFirst));
+
+        assertEquals(List.of(newest.getId(), middle.getId()), first.map(Profit::getId).getContent());
+        assertEquals(List.of(oldest.getId()), second.map(Profit::getId).getContent());
+        assertEquals(3, first.getTotalElements());
     }
 }
