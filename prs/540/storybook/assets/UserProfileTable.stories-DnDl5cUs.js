@@ -1,0 +1,3 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{r,t as i}from"./currentUserFixtures-h_nXz-OU.js";import{n as a,t as o}from"./UserProfileTable-ByfSYhe4.js";var s,c,l,u,d;function f(){return(f=e((()=>{t(),a(),r(),s=n(),c={title:`components/UserProfileTable`,component:o},l=e=>(0,s.jsx)(o,{...e}),u=l.bind({}),u.args={user:i.adminUser.user},d=[`Sample`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <UserProfileTable {...args} />;
+}`,...u.parameters?.docs?.source}}}})))()}f();export{u as Sample,d as __namedExportsOrder,c as default};

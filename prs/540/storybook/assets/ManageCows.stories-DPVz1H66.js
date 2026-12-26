@@ -1,0 +1,5 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./farmerFixtures-DpaiTxJq.js";import{n as a,t as o}from"./gameFixtures-DaZoFzsl.js";import{n as s,t as c}from"./ManageCows-B98PvVtz.js";var l,u,d,f,p,m,h;function g(){return(g=e((()=>{t(),s(),a(),r(),l=n(),{action:u}=__STORYBOOK_MODULE_ACTIONS__,d={title:`components/Game/ManageCows`,component:c},f=e=>(0,l.jsx)(c,{...e}),p=f.bind({}),p.args={game:o.oneGame[0],farmer:i.oneFarmer[0],onBuyClick:u(`onBuyClick`),onSellClick:u(`onSellClick`)},m=f.bind({}),m.args={game:o.oneGame[0],farmer:i.oneFarmer[0],readOnly:!0},h=[`Uncontrolled`,`ReadOnly`],p.parameters={...p.parameters,docs:{...p.parameters?.docs,source:{originalSource:`args => {
+  return <ManageCows {...args} />;
+}`,...p.parameters?.docs?.source}}},m.parameters={...m.parameters,docs:{...m.parameters?.docs,source:{originalSource:`args => {
+  return <ManageCows {...args} />;
+}`,...m.parameters?.docs?.source}}}})))()}g();export{m as ReadOnly,p as Uncontrolled,h as __namedExportsOrder,d as default};
